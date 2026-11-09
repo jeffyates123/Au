@@ -241,6 +241,14 @@ namespace Austerlitz.Services
                     break;
                 }
 
+                // Fleets under a coastal defence order print an interstitial header
+                // line ("The following fleets have a coastal defence order") between
+                // warship rows; skip it like the "destroyed by overrun" line in brigades.
+                if (lineToProcess.IndexOf("coastal defence order", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    continue;
+                }
+
                 // The warship table prints two warships per report line, side by side.
                 var leftWarship = ParseWarshipColumn(lineToProcess, 0, turnId);
                 if (leftWarship != null)

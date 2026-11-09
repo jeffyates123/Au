@@ -7,10 +7,13 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Http;
+using System.Web.Hosting;
 
 namespace Austerlitz.Controllers
 {
@@ -177,6 +180,8 @@ namespace Austerlitz.Controllers
                 using (var dataContext = new AusterlitzDbContext())
                 {
                     turnDetails = dataContext.TS_00TurnDetails.FirstOrDefault(x => x.TurnId == turnId);
+                    PopulateMissingTurnHeaderFromTurnsFolder(turnId, turnDetails);
+                    dataContext.SaveChanges();
                 }
 
                 turnsheetExcelService.SaveTurnsheet(turnId, new[]
@@ -241,6 +246,295 @@ namespace Austerlitz.Controllers
             }
 
             return sb.ToString();
+        }
+
+        private static void PopulateMissingTurnHeaderFromTurnsFolder(string turnId, TS_00TurnDetails turnDetails)
+        {
+            if (turnDetails == null || string.IsNullOrWhiteSpace(turnId) || turnId.Length < 8)
+            {
+                return;
+            }
+
+            var needsAccount = string.IsNullOrWhiteSpace(turnDetails.AccountNo);
+            var needsPlayer = string.IsNullOrWhiteSpace(turnDetails.PlayerName);
+            var needsProcessDate = !turnDetails.ProcessDate.HasValue;
+            if (!needsAccount && !needsPlayer && !needsProcessDate)
+            {
+                return;
+            }
+
+            TurnHeaderSnapshot snapshot;
+            if (!TryFindTurnHeaderSnapshot(turnId, out snapshot))
+            {
+                return;
+            }
+
+            if (needsAccount && !string.IsNullOrWhiteSpace(snapshot.AccountNo))
+            {
+                turnDetails.AccountNo = snapshot.AccountNo;
+            }
+
+            if (needsPlayer && !string.IsNullOrWhiteSpace(snapshot.PlayerName))
+            {
+                turnDetails.PlayerName = Truncate(snapshot.PlayerName, 50);
+            }
+
+            if (needsProcessDate && snapshot.ProcessDate.HasValue)
+            {
+                turnDetails.ProcessDate = snapshot.ProcessDate.Value;
+            }
+        }
+
+        private static bool TryFindTurnHeaderSnapshot(string turnId, out TurnHeaderSnapshot snapshot)
+        {
+            snapshot = null;
+
+            var turnsDirectory = HostingEnvironment.MapPath("~/Turns");
+            if (string.IsNullOrWhiteSpace(turnsDirectory) || !Directory.Exists(turnsDirectory))
+            {
+                return false;
+            }
+
+            var gameNo = turnId.Substring(0, 3);
+            var stateLetter = turnId.Substring(3, 1).ToUpperInvariant();
+            var monthToken = turnId.Substring(4, turnId.Length - 8);
+
+            int turnYear;
+            if (!int.TryParse(turnId.Substring(turnId.Length - 4), out turnYear))
+            {
+                return false;
+            }
+
+            var targetMonth = ParseMonthNumber(monthToken);
+            if (!targetMonth.HasValue)
+            {
+                return false;
+            }
+
+            var files = Directory.GetFiles(turnsDirectory, "*.txt", SearchOption.TopDirectoryOnly);
+            foreach (var file in files)
+            {
+                TurnHeaderSnapshot candidate;
+                if (!TryParseTurnHeaderSnapshot(file, out candidate))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(candidate.GameNo, gameNo, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(candidate.State, stateLetter, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (!candidate.MonthNo.HasValue || candidate.MonthNo.Value != targetMonth.Value || candidate.Year != turnYear)
+                {
+                    continue;
+                }
+
+                snapshot = candidate;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryParseTurnHeaderSnapshot(string filePath, out TurnHeaderSnapshot snapshot)
+        {
+            snapshot = null;
+            if (!File.Exists(filePath))
+            {
+                return false;
+            }
+
+            var gameRegex = new Regex(@"Game:\s*AU-(?<gameNo>\d{3})(?<stateName>.*)$", RegexOptions.IgnoreCase);
+            var compactRegex = new Regex(@"\bAU\s*(?<gameNo>\d{3})\s*(?<state>[A-Z])\b", RegexOptions.IgnoreCase);
+            var monthRegex = new Regex(@"Month:\s*(?<month>[A-Za-z]{3,})\s+(?<year>\d{4})", RegexOptions.IgnoreCase);
+            var accountRegex = new Regex(@"ACCOUNT:\s*(?<account>\d+)", RegexOptions.IgnoreCase);
+            var playerRegex = new Regex(@"^\s*(?:Mr|Mrs|Miss|Ms|Dr)\.?\s+(?<name>.+?)\.?\s*$", RegexOptions.IgnoreCase);
+            var processDateRegex = new Regex(@"Next turn due:\s*[A-Za-z]+\s+(?<day>\d{1,2})(?:ST|ND|RD|TH)\s+(?<month>[A-Za-z]+)", RegexOptions.IgnoreCase);
+
+            string gameNo = null;
+            string state = null;
+            int? monthNo = null;
+            int? year = null;
+            string accountNo = null;
+            string playerName = null;
+            DateTime? processDate = null;
+
+            foreach (var line in File.ReadLines(filePath).Take(60))
+            {
+                if (string.IsNullOrWhiteSpace(gameNo))
+                {
+                    var gameMatch = gameRegex.Match(line);
+                    if (gameMatch.Success)
+                    {
+                        gameNo = gameMatch.Groups["gameNo"].Value;
+                        string mappedState;
+                        if (TurnReportImportParsingUtils.TryGetStateLetter(gameMatch.Groups["stateName"].Value.Trim(), out mappedState))
+                        {
+                            state = mappedState;
+                        }
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(state))
+                {
+                    var compactMatch = compactRegex.Match(line);
+                    if (compactMatch.Success)
+                    {
+                        if (string.IsNullOrWhiteSpace(gameNo))
+                        {
+                            gameNo = compactMatch.Groups["gameNo"].Value;
+                        }
+                        state = compactMatch.Groups["state"].Value.ToUpperInvariant();
+                    }
+                }
+
+                if (!monthNo.HasValue || !year.HasValue)
+                {
+                    var monthMatch = monthRegex.Match(line);
+                    if (monthMatch.Success)
+                    {
+                        monthNo = ParseMonthNumber(monthMatch.Groups["month"].Value);
+                        int parsedYear;
+                        if (int.TryParse(monthMatch.Groups["year"].Value, out parsedYear))
+                        {
+                            year = parsedYear;
+                        }
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(accountNo))
+                {
+                    var accountMatch = accountRegex.Match(line);
+                    if (accountMatch.Success)
+                    {
+                        accountNo = accountMatch.Groups["account"].Value;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(playerName))
+                {
+                    var playerMatch = playerRegex.Match(line);
+                    if (playerMatch.Success)
+                    {
+                        playerName = CleanPlayerName(playerMatch.Groups["name"].Value);
+                    }
+                }
+
+                if (!processDate.HasValue)
+                {
+                    var processDateMatch = processDateRegex.Match(line);
+                    if (processDateMatch.Success)
+                    {
+                        processDate = ParseProcessDate(processDateMatch.Groups["day"].Value, processDateMatch.Groups["month"].Value);
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(gameNo) || string.IsNullOrWhiteSpace(state) || !monthNo.HasValue || !year.HasValue)
+            {
+                return false;
+            }
+
+            snapshot = new TurnHeaderSnapshot
+            {
+                GameNo = gameNo,
+                State = state,
+                MonthNo = monthNo,
+                Year = year.Value,
+                AccountNo = accountNo,
+                PlayerName = playerName,
+                ProcessDate = processDate
+            };
+            return true;
+        }
+
+        private static int? ParseMonthNumber(string monthToken)
+        {
+            if (string.IsNullOrWhiteSpace(monthToken))
+            {
+                return null;
+            }
+
+            DateTime parsedMonth;
+            if (DateTime.TryParseExact(monthToken.Trim(), new[] { "MMM", "MMMM" }, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out parsedMonth))
+            {
+                return parsedMonth.Month;
+            }
+
+            return null;
+        }
+
+        private static DateTime? ParseProcessDate(string dayValue, string monthValue)
+        {
+            int day;
+            if (!int.TryParse(dayValue, out day))
+            {
+                return null;
+            }
+
+            var monthNo = ParseMonthNumber(monthValue);
+            if (!monthNo.HasValue)
+            {
+                return null;
+            }
+
+            try
+            {
+                return new DateTime(2000, monthNo.Value, day);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string Truncate(string value, int maxLength)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength);
+        }
+
+        private static string CleanPlayerName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            var cleaned = value.Trim();
+            var warningIndex = cleaned.IndexOf("SEND SOME CREDIT BEFORE", StringComparison.OrdinalIgnoreCase);
+            if (warningIndex >= 0)
+            {
+                cleaned = cleaned.Substring(0, warningIndex).Trim();
+            }
+
+            if (cleaned.EndsWith(".", StringComparison.Ordinal))
+            {
+                cleaned = cleaned.Substring(0, cleaned.Length - 1).TrimEnd();
+            }
+
+            return cleaned;
+        }
+
+        private sealed class TurnHeaderSnapshot
+        {
+            public string GameNo { get; set; }
+            public string State { get; set; }
+            public int? MonthNo { get; set; }
+            public int Year { get; set; }
+            public string AccountNo { get; set; }
+            public string PlayerName { get; set; }
+            public DateTime? ProcessDate { get; set; }
         }
 
         [HttpPost]

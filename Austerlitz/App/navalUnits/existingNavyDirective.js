@@ -128,8 +128,14 @@ austerlitzModule.directive("existingNavy", function () {
       function refreshExistingNavyData() {
         $scope.buildWarshipRows();
         $scope.buildMerchantRows();
+        $scope.buildEligibleShipyardOptions();
         return $q
-          .all([loadRefShips(), loadBoardingRows(), replayWarshipRenames()])
+          .all([
+            loadRefShips(),
+            loadBoardingRows(),
+            replayWarshipRenames(),
+            $scope.loadNavyRepairOrders(),
+          ])
           .then(function () {
             return $scope.replayNavyFormFederations();
           });

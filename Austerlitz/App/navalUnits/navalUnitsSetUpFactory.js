@@ -2,11 +2,12 @@
 
 austerlitzModule.factory(
   "navalUnitsSetUpFactory",
-  function (ts01TransferGoodsUtilsFactory) {
+  function (ts01TransferGoodsUtilsFactory, navalUnitsRepairFactory) {
   var MAX_BUILD_ROWS = 8;
   var MAX_TRANSFER_GOODS_ROWS = 10;
   var WARSHIP_MAX_TYPE = 25;
-  var TS_NAVY_TRANSFER_SECTION = "10";
+  var TS_NAVY_BUILD_SECTION = "10";
+  var TS_NAVY_REPAIR_SECTION = "9";
 
   function toInt(value, fallback) {
     var parsed = parseInt(value, 10);
@@ -49,8 +50,17 @@ austerlitzModule.factory(
     return isNaN(parsed) ? null : parsed;
   }
 
-  function isManagedNavyTransferSection(sectionNo) {
+  function isNavyBuildCostSection(sectionNo) {
     return getSectionNumber(sectionNo) === 10;
+  }
+
+  function isNavyRepairCostSection(sectionNo) {
+    return getSectionNumber(sectionNo) === 9;
+  }
+
+  function isVisibleNavyCostSection(sectionNo) {
+    var section = getSectionNumber(sectionNo);
+    return section === 9 || section === 10;
   }
 
   function isTransferGoodsRowEmpty(row) {
@@ -202,7 +212,7 @@ austerlitzModule.factory(
       $scope.refreshNavyTransferGoodsRows = function () {
         $scope.tsNavyTransferGoodsRows = ($scope.tsNavyTransferGoodsList || [])
           .filter(function (r) {
-            return isManagedNavyTransferSection(r.turnSheetSectionNo);
+            return isVisibleNavyCostSection(r.turnSheetSectionNo);
           })
           .sort(function (a, b) {
             return toInt(a.orderNo, 0) - toInt(b.orderNo, 0);
@@ -219,6 +229,7 @@ austerlitzModule.factory(
           return;
         }
 
+        var includeRepair = !!$scope.hasLoadedNavyRepairRows;
         var groupedByShipyard = {};
         angular.forEach($scope.tsNavyBuildRows || [], function (row) {
           var shipyard = toInt(row && row.shipyard, 0);
@@ -244,12 +255,75 @@ austerlitzModule.factory(
           groupedByShipyard[shipyard].textiles += toInt(refShip.textiles, 0);
         });
 
-        var allRows = $scope.tsNavyTransferGoodsList || [];
-        var keptRows = allRows.filter(function (row) {
-          return (
-            !isManagedNavyTransferSection(row.turnSheetSectionNo) &&
-            !isTransferGoodsRowEmpty(row)
+        var repairGroups = {};
+        if (includeRepair) {
+          var repairItemNos = [];
+          angular.forEach($scope.tsNavyRepairList || [], function (row) {
+            var itemNo = toInt(row && row.itemNo, 0);
+            if (itemNo > 0) repairItemNos.push(itemNo);
+          });
+          var repairShips = ($scope.warshipRows || []).concat(
+            $scope.merchantRows || [],
           );
+          var repairLines = navalUnitsRepairFactory.costRepairOrders(
+            repairItemNos,
+            repairShips,
+            $scope.getRefShipByType,
+          );
+          angular.forEach(repairLines, function (line) {
+            var yard = null;
+            var yards = $scope.eligibleShipyards || [];
+            for (var yi = 0; yi < yards.length; yi++) {
+              if (
+                toInt(yards[yi] && yards[yi].x, 0) === toInt(line.x, 0) &&
+                toInt(yards[yi] && yards[yi].y, 0) === toInt(line.y, 0)
+              ) {
+                yard = yards[yi];
+                break;
+              }
+            }
+            var key = yard
+              ? "yard-" + toInt(yard.itemNo, 0)
+              : "pos-" + toInt(line.x, 0) + "-" + toInt(line.y, 0);
+            if (!repairGroups[key]) {
+              repairGroups[key] = {
+                shipyard: yard ? toInt(yard.itemNo, 0) : 0,
+                x: line.x,
+                y: line.y,
+                louisdore: 0,
+                citizens: 0,
+                ecPts: 0,
+                wood: 0,
+                textiles: 0,
+              };
+            }
+            repairGroups[key].louisdore += toInt(line.louisdore, 0);
+            repairGroups[key].citizens += toInt(line.citizens, 0);
+            repairGroups[key].ecPts += toInt(line.ecPts, 0);
+            repairGroups[key].wood += toInt(line.wood, 0);
+            repairGroups[key].textiles += toInt(line.textiles, 0);
+          });
+        }
+
+        var allRows = $scope.tsNavyTransferGoodsList || [];
+        var hadManagedCosts = false;
+        for (var rowIndex = 0; rowIndex < allRows.length; rowIndex++) {
+          var existingSection = allRows[rowIndex] && allRows[rowIndex].turnSheetSectionNo;
+          if (
+            !isTransferGoodsRowEmpty(allRows[rowIndex]) &&
+            (isNavyBuildCostSection(existingSection) ||
+              (includeRepair && isNavyRepairCostSection(existingSection)))
+          ) {
+            hadManagedCosts = true;
+          }
+        }
+        var keptRows = allRows.filter(function (row) {
+          if (isTransferGoodsRowEmpty(row)) return false;
+          if (isNavyBuildCostSection(row.turnSheetSectionNo)) return false;
+          if (includeRepair && isNavyRepairCostSection(row.turnSheetSectionNo)) {
+            return false;
+          }
+          return true;
         });
 
         var usedOrderNos = {};
@@ -303,7 +377,7 @@ austerlitzModule.factory(
           managedRows.push({
             turnId: $scope.masterData && $scope.masterData.turnId,
             orderNo: nextOrderNo,
-            turnSheetSectionNo: TS_NAVY_TRANSFER_SECTION,
+            turnSheetSectionNo: TS_NAVY_BUILD_SECTION,
             from: fromWarehouse,
             to: row.shipyard,
             louisdore: row.louisdore || null,
@@ -315,9 +389,74 @@ austerlitzModule.factory(
           });
         });
 
+        var repairGroupedRows = Object.keys(repairGroups)
+          .map(function (key) {
+            return repairGroups[key];
+          })
+          .sort(function (a, b) {
+            return a.shipyard - b.shipyard;
+          });
+        angular.forEach(repairGroupedRows, function (row) {
+          var fromWarehouse = ts01TransferGoodsUtilsFactory.getWarehouseNoForCoordinate(
+            row.x,
+            row.y,
+          );
+          var nextOrderNo = null;
+          for (var i = 1; i <= MAX_TRANSFER_GOODS_ROWS; i++) {
+            if (!usedOrderNos[i]) {
+              nextOrderNo = i;
+              usedOrderNos[i] = true;
+              break;
+            }
+          }
+          if (nextOrderNo == null) {
+            overflowCount++;
+            return;
+          }
+          managedRows.push({
+            turnId: $scope.masterData && $scope.masterData.turnId,
+            orderNo: nextOrderNo,
+            turnSheetSectionNo: TS_NAVY_REPAIR_SECTION,
+            from: fromWarehouse,
+            to: row.shipyard || null,
+            louisdore: row.louisdore || null,
+            citizens: row.citizens || null,
+            ecPts: row.ecPts || null,
+            wood: row.wood || null,
+            textiles: row.textiles || null,
+            horses: null,
+          });
+        });
+
+        angular.forEach(allRows, function (row) {
+          if (isTransferGoodsRowEmpty(row)) return;
+          var sectionNo = row.turnSheetSectionNo;
+          var wasBuild = isNavyBuildCostSection(sectionNo);
+          var wasRepair = includeRepair && isNavyRepairCostSection(sectionNo);
+          if (!wasBuild && !wasRepair) return;
+          var orderNo = toInt(row.orderNo, 0);
+          if (orderNo < 1 || orderNo > MAX_TRANSFER_GOODS_ROWS || usedOrderNos[orderNo]) {
+            return;
+          }
+          usedOrderNos[orderNo] = true;
+          managedRows.push({
+            turnId: $scope.masterData && $scope.masterData.turnId,
+            orderNo: orderNo,
+            turnSheetSectionNo: null,
+            from: null,
+            to: null,
+            louisdore: null,
+            citizens: null,
+            ecPts: null,
+            wood: null,
+            textiles: null,
+            horses: null,
+          });
+        });
+
         $scope.tsNavyTransferGoodsList = keptRows.concat(managedRows);
         $scope.refreshNavyTransferGoodsRows();
-        if (!$scope.tsNavyTransferGoodsList.length) {
+        if (!$scope.tsNavyTransferGoodsList.length && !hadManagedCosts) {
           return;
         }
         console.log(
@@ -341,6 +480,7 @@ austerlitzModule.factory(
         if (!turnId || turnId === "Unknown") return;
         $scope.hasLoadedNavyBuildRows = false;
         $scope.hasLoadedNavyTransferGoodsRows = false;
+        $scope.hasLoadedNavyRepairRows = false;
 
         turnSheetFactory.getTSBuildShips(turnId).then(function (rows) {
           $scope.tsNavyBuildList = $scope.normalizeBuildShipsRows(rows);
@@ -355,6 +495,26 @@ austerlitzModule.factory(
           $scope.hasLoadedNavyTransferGoodsRows = true;
           $scope.recalculateNavyBuildCostRows();
         });
+
+        $scope.reloadNavyRepairCosts();
+      };
+
+      $scope.navyCostKind = function (row) {
+        if (isNavyRepairCostSection(row && row.turnSheetSectionNo)) return "Repair";
+        if (isNavyBuildCostSection(row && row.turnSheetSectionNo)) return "Build";
+        return "";
+      };
+
+      $scope.reloadNavyRepairCosts = function () {
+        var turnId = $scope.masterData && $scope.masterData.turnId;
+        if (!turnId || turnId === "Unknown") return;
+        return turnSheetFactory
+          .getTSRepairShips_BaggageTrains(turnId)
+          .then(function (rows) {
+            $scope.tsNavyRepairList = rows || [];
+            $scope.hasLoadedNavyRepairRows = true;
+            $scope.recalculateNavyBuildCostRows();
+          });
       };
     },
   };

@@ -44,8 +44,20 @@ austerlitzModule.factory("navalUnitsStateFactory", function () {
         },
         navyRepairModal: {
           isOpen: false,
-          stagedItemNos: {},
+          title: "",
+          shipyardLabel: "",
+          lines: [],
+          totals: {
+            wood: 0,
+            ecPts: 0,
+            textiles: 0,
+            louisdore: 0,
+            marines: 0,
+          },
+          itemNo: null,
+          target: null,
         },
+        navyRepairOrderedItemNos: {},
         navyPositionFilter: null,
         navySphereFilter: null,
       };

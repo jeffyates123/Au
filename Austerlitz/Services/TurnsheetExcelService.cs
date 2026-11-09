@@ -17,9 +17,26 @@ namespace Austerlitz.Services
 
         private static readonly SectionLayout[] Layouts =
         {
-            Layout("TS_01", 12, 10, Col(2, "From"), Col(3, "To"), Col(4, "Louisdore"), Col(5, "Citizens"), Col(6, "EcPts"), Col(7, "Wood"), Col(8, "Horses"), Col(9, "Textiles")),
+            Layout("TS_01", 12, 10,
+                Col(2, GetNullableIntOrBlankWhenZero("From")),
+                Col(3, GetNullableIntOrBlankWhenZero("To")),
+                Col(4, GetNullableIntOrBlankWhenZero("Louisdore")),
+                Col(5, GetNullableIntOrBlankWhenZero("Citizens")),
+                Col(6, GetNullableIntOrBlankWhenZero("EcPts")),
+                Col(7, GetNullableIntOrBlankWhenZero("Wood")),
+                Col(8, GetNullableIntOrBlankWhenZero("Horses")),
+                Col(9, GetNullableIntOrBlankWhenZero("Textiles"))),
             Layout("TS_02", 25, 6, Col(2, "ItemNo"), Col(3, "BrigadeNo")),
-            Layout("TS_03", 34, 8, Col(2, "Depot"), Col(3, "Batt1"), Col(4, "Batt2"), Col(5, "Batt3"), Col(6, "Batt4"), Col(7, "Batt5"), Col(8, "Batt6"), Col(9, "Batt7"), Col(10, "BrigadeName")),
+            Layout("TS_03", 34, 8,
+                Col(2, "Depot"),
+                Col(3, "Batt1"),
+                Col(4, "Batt2"),
+                Col(5, "Batt3"),
+                Col(6, "Batt4"),
+                Col(7, "Batt5"),
+                Col(8, GetNullableIntOrBlankWhenZero("Batt6")),
+                Col(9, GetNullableIntOrBlankWhenZero("Batt7")),
+                Col(10, GetBrigadeNameOrBlank)),
             Layout("TS_04", 45, 6, Col(2, "BrigadeNo"), Col(3, "BattType")),
             Layout("TS_05", 54, 12, Col(2, "BrigadeOrFederation"), Col(3, "IncreaseAmount")),
             Layout("TS_06", 69, 16, Col(2, "BrigadeOrFederation")),
@@ -257,6 +274,45 @@ namespace Austerlitz.Services
             }
 
             return null;
+        }
+
+        private static Func<object, object> GetNullableIntOrBlankWhenZero(string propertyName)
+        {
+            return row =>
+            {
+                var value = GetPropertyValue(row, propertyName);
+                if (value == null)
+                {
+                    return null;
+                }
+
+                int parsed;
+                if (!int.TryParse(value.ToString(), out parsed))
+                {
+                    return value;
+                }
+
+                return parsed == 0 ? null : (object)parsed;
+            };
+        }
+
+        private static object GetBrigadeNameOrBlank(object row)
+        {
+            var value = GetPropertyValue(row, "BrigadeName");
+            if (value == null)
+            {
+                return null;
+            }
+
+            var brigadeName = value.ToString().Trim();
+            if (string.IsNullOrWhiteSpace(brigadeName))
+            {
+                return null;
+            }
+
+            return string.Equals(brigadeName, "<Brigade Name>", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : brigadeName;
         }
 
         private static void WriteCell(IXLCell cell, object value)

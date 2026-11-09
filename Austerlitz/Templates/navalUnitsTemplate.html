@@ -114,7 +114,7 @@
       class="alert alert-info landUnitsAlert"
       ng-show="!tsNavyTransferGoodsRows.length"
     >
-      No navy build costs generated yet.
+      No navy build or repair costs yet.
     </div>
 
     <div class="landUnitsTableWrap" ng-show="tsNavyTransferGoodsRows.length > 0">
@@ -122,6 +122,7 @@
         <thead>
           <tr>
             <th style="width:30px">#</th>
+            <th style="width:60px">Kind</th>
             <th style="width:80px">From</th>
             <th style="width:80px">To</th>
             <th style="width:70px">LD</th>
@@ -134,6 +135,7 @@
         <tbody>
           <tr ng-repeat="row in tsNavyTransferGoodsRows track by row.orderNo">
             <td>{{row.orderNo}}</td>
+            <td>{{navyCostKind(row)}}</td>
             <td>{{row.from || '-'}}</td>
             <td>{{row.to || '-'}}</td>
             <td>{{row.louisdore || 0}}</td>
@@ -336,7 +338,7 @@
                 type="button"
                 class="landUnitsToggleButton"
                 ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(pair.left) }"
-                ng-click="openNavyRepairModal()"
+                ng-click="repairNavyTarget(pair.left)"
                 ng-disabled="!isShipEligibleForRepair(pair.left)"
                 title="Repair this ship"
               >Repair</button>
@@ -381,7 +383,7 @@
                 type="button"
                 class="landUnitsToggleButton"
                 ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(pair.right) }"
-                ng-click="openNavyRepairModal()"
+                ng-click="repairNavyTarget(pair.right)"
                 ng-disabled="!isShipEligibleForRepair(pair.right)"
                 title="Repair this ship"
               >Repair</button>
@@ -471,7 +473,7 @@
                 type="button"
                 class="landUnitsToggleButton"
                 ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(pair.left) }"
-                ng-click="openNavyRepairModal()"
+                ng-click="repairNavyTarget(pair.left)"
                 ng-disabled="!isShipEligibleForRepair(pair.left)"
                 title="Repair"
               >Repair</button>
@@ -508,7 +510,7 @@
                 type="button"
                 class="landUnitsToggleButton"
                 ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(pair.right) }"
-                ng-click="openNavyRepairModal()"
+                ng-click="repairNavyTarget(pair.right)"
                 ng-disabled="!isShipEligibleForRepair(pair.right)"
                 title="Repair"
               >Repair</button>
@@ -651,74 +653,6 @@
         type="button"
         class="btn btn-default btn-sm"
         ng-click="closeNavyFederationModal()"
-        style="margin-left:6px"
-      >Cancel</button>
-    </div>
-  </div>
-
-  <!-- ====== REPAIR MODAL ====== -->
-  <div
-    class="landUnitsModalBackdrop"
-    ng-show="navyRepairModal.isOpen"
-    ng-click="closeNavyRepairModal()"
-  ></div>
-  <div class="landUnitsModal" ng-show="navyRepairModal.isOpen">
-    <div class="landUnitsModalHeader">
-      <h4>Repair Ships (TS_09)</h4>
-      <button
-        type="button"
-        class="btn btn-link btn-xs"
-        ng-click="closeNavyRepairModal()"
-      >&times;</button>
-    </div>
-    <div class="landUnitsModalBody">
-      <p style="font-size:11px;color:#666">
-        Only ships with Condition &lt; 100% at an eligible shipyard (sea access) are shown.
-      </p>
-      <div ng-show="getEligibleRepairShips().length === 0" class="alert alert-info">
-        No eligible ships for repair at this time.
-      </div>
-      <table
-        class="table table-condensed"
-        style="font-size:11px"
-        ng-show="getEligibleRepairShips().length > 0"
-      >
-        <thead>
-          <tr>
-            <th></th><th>No</th><th>Type</th><th>Name</th>
-            <th>x/y</th><th>Cond</th><th>Age</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr ng-repeat="ship in getEligibleRepairShips()">
-            <td>
-              <button
-                type="button"
-                class="btn btn-xs"
-                ng-class="isRepairShipStaged(ship) ? 'btn-primary' : 'btn-default'"
-                ng-click="toggleRepairShipStaged(ship)"
-              >{{isRepairShipStaged(ship) ? '&#10003;' : '+'}}</button>
-            </td>
-            <td>{{ship.id}}</td>
-            <td>{{ship.type}}</td>
-            <td>{{ship.name || '(merchant)'}}</td>
-            <td>{{ship.position}}</td>
-            <td>{{ship.condition}}</td>
-            <td>{{ship.age}}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="landUnitsModalFooter">
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        ng-click="saveNavyRepairModal()"
-      >Save</button>
-      <button
-        type="button"
-        class="btn btn-default btn-sm"
-        ng-click="closeNavyRepairModal()"
         style="margin-left:6px"
       >Cancel</button>
     </div>

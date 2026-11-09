@@ -95,7 +95,7 @@ austerlitzModule.factory('turnSheetFactory', function ($http, $q) {
         },
         getTSRepairShips_BaggageTrains: function (turnId) {
             var deferred = $q.defer();
-            $http.get('/Api/TurnSheetApi/getTSRepairShips_BaggageTrains?turnId=' + turnId).success(deferred.resolve).error(deferred.reject);
+            $http.get('/Api/TurnSheetApi/getTSRepairShips_BaggageTrains?turnId=' + turnId + '&_=' + new Date().getTime()).success(deferred.resolve).error(deferred.reject);
             return deferred.promise;
         },
         getTSBuildShips: function (turnId) {

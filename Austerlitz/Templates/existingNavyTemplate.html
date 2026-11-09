@@ -21,7 +21,10 @@
       </thead>
       <tbody>
         <tr ng-repeat="pair in fleetSummaryPairRows track by $index">
-          <td>{{pair.left.fleetNo}}</td>
+          <td>
+            {{pair.left.fleetNo}}
+            <button type="button" class="landUnitsToggleButton" ng-if="isFleetEligibleForRepair(pair.left) || isNavyRepairOrdered(pair.left)" ng-style="getNavyRepairButtonStyle(pair.left)" ng-click="repairNavyTarget(pair.left)">Repair</button>
+          </td>
           <td ng-dblclick="toggleNavyPositionFilter(pair.left)" title="Double-click to toggle between this X/Y and this sphere">{{pair.left.position}}</td>
           <td>{{pair.left.maxMp}}</td>
           <td>{{pair.left.warships}}</td>
@@ -29,7 +32,10 @@
           <td>{{pair.left.loadingCap}}</td>
           <td>{{pair.left.boardedCap}}</td>
           <td>{{pair.left.availableCap}}</td>
-          <td>{{pair.right ? pair.right.fleetNo : ''}}</td>
+          <td>
+            {{pair.right ? pair.right.fleetNo : ''}}
+            <button type="button" class="landUnitsToggleButton" ng-if="pair.right && (isFleetEligibleForRepair(pair.right) || isNavyRepairOrdered(pair.right))" ng-style="getNavyRepairButtonStyle(pair.right)" ng-click="repairNavyTarget(pair.right)">Repair</button>
+          </td>
           <td ng-dblclick="pair.right && toggleNavyPositionFilter(pair.right)" title="Double-click to toggle between this X/Y and this sphere">{{pair.right ? pair.right.position : ''}}</td>
           <td>{{pair.right ? pair.right.maxMp : ''}}</td>
           <td>{{pair.right ? pair.right.warships : ''}}</td>
@@ -71,7 +77,7 @@
             <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementShip(ship, 'fleet')" ng-disabled="!ship.fleet">Move Fleet</button>
           </td>
           <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.marines}}</td><td>{{(ship.brigade1 || 0) + ' ' + (ship.brigade2 || 0)}}</td>
-          <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) }" ng-click="openNavyRepairModal()" ng-disabled="!isShipEligibleForRepair(ship)">Repair</button></td>
+          <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship) }" ng-style="getNavyRepairButtonStyle(ship)" ng-click="$event.stopPropagation(); repairNavyTarget(ship)" ng-disabled="!isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship)">Repair</button></td>
         </tr>
       </tbody>
     </table>
@@ -96,7 +102,7 @@
             <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementShip(ship, 'fleet')" ng-disabled="!ship.fleet">Move Fleet</button>
           </td>
           <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.goods1}}</td><td>{{ship.qty1}}</td><td>{{ship.goods2}}</td><td>{{ship.qty2}}</td><td>{{ship.money}}</td>
-          <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) }" ng-click="openNavyRepairModal()" ng-disabled="!isShipEligibleForRepair(ship)">Repair</button></td>
+          <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship) }" ng-style="getNavyRepairButtonStyle(ship)" ng-click="$event.stopPropagation(); repairNavyTarget(ship)" ng-disabled="!isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship)">Repair</button></td>
         </tr>
       </tbody>
     </table>
@@ -123,10 +129,46 @@
     <div class="landUnitsModalFooter"><button type="button" class="btn btn-primary btn-sm" ng-click="saveNavyFederationModal()" ng-disabled="!navyFormFederationModal.stagedOrders.length">Save</button><button type="button" class="btn btn-default btn-sm" ng-click="closeNavyFederationModal()">Cancel</button></div>
   </div>
 
-  <div class="landUnitsModalBackdrop" ng-show="!isModalMode() && navyRepairModal.isOpen" ng-click="closeNavyRepairModal()"></div>
-  <div class="landUnitsModal" ng-show="!isModalMode() && navyRepairModal.isOpen">
-    <div class="landUnitsModalHeader"><h4>Repair Ships (TS_09)</h4><button type="button" class="btn btn-link btn-xs" ng-click="closeNavyRepairModal()">&times;</button></div>
-    <div class="landUnitsModalBody"><table class="table table-condensed"><tbody><tr ng-repeat="ship in getEligibleRepairShips()"><td><button type="button" class="btn btn-xs" ng-class="isRepairShipStaged(ship) ? 'btn-primary' : 'btn-default'" ng-click="toggleRepairShipStaged(ship)">{{isRepairShipStaged(ship) ? '&#10003;' : '+'}}</button></td><td>{{ship.id}}</td><td>{{ship.type}}</td><td>{{ship.name || '(merchant)'}}</td><td>{{ship.position}}</td><td>{{ship.condition}}</td></tr></tbody></table></div>
-    <div class="landUnitsModalFooter"><button type="button" class="btn btn-primary btn-sm" ng-click="saveNavyRepairModal()">Save</button><button type="button" class="btn btn-default btn-sm" ng-click="closeNavyRepairModal()">Cancel</button></div>
+  <div class="landUnitsModalBackdrop" ng-show="navyRepairModal.isOpen" ng-click="closeNavyRepairModal()"></div>
+  <div class="landUnitsModal" ng-show="navyRepairModal.isOpen">
+    <div class="landUnitsModalHeader">
+      <h4>{{navyRepairModal.title}}</h4>
+      <button type="button" class="btn btn-link btn-xs" ng-click="closeNavyRepairModal()">&times;</button>
+    </div>
+    <div class="landUnitsModalBody">
+      <p style="font-size:11px">{{navyRepairModal.shipyardLabel}}</p>
+      <p style="font-size:11px;color:#666">Wood, economic points, textiles, louis d'or, and merchant citizens are one fifth of the missing condition. Warship marines are the build complement minus marines already aboard.</p>
+      <table class="table table-condensed" style="font-size:11px">
+        <thead>
+          <tr>
+            <th>Ship</th><th>Cond</th><th>Wood</th><th>EcPts</th><th>Textiles</th><th>Louis d'or</th><th>Marines</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="line in navyRepairModal.lines">
+            <td>{{line.label}}</td>
+            <td>{{line.condition}}</td>
+            <td>{{line.wood | number:0}}</td>
+            <td>{{line.ecPts | number:0}}</td>
+            <td>{{line.textiles | number:0}}</td>
+            <td>{{line.louisdore | number:0}}</td>
+            <td>{{line.marines | number:0}}</td>
+          </tr>
+          <tr ng-if="navyRepairModal.lines.length > 1">
+            <td colspan="2"><strong>Total</strong></td>
+            <td><strong>{{navyRepairModal.totals.wood | number:0}}</strong></td>
+            <td><strong>{{navyRepairModal.totals.ecPts | number:0}}</strong></td>
+            <td><strong>{{navyRepairModal.totals.textiles | number:0}}</strong></td>
+            <td><strong>{{navyRepairModal.totals.louisdore | number:0}}</strong></td>
+            <td><strong>{{navyRepairModal.totals.marines | number:0}}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="landUnitsModalFooter">
+      <button type="button" class="btn btn-primary btn-sm" ng-click="confirmNavyRepair()">Confirm</button>
+      <button type="button" class="btn btn-default btn-sm" ng-click="closeNavyRepairModal()">Cancel</button>
+    </div>
   </div>
+
 </div>

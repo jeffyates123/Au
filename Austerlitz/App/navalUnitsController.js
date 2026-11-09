@@ -60,6 +60,12 @@ austerlitzModule.controller(
       $scope.activeNavyTab = tabKey || "setUpNavy";
     };
 
+    $scope.$on("navyRepairOrdersChanged", function () {
+      if (typeof $scope.reloadNavyRepairCosts === "function") {
+        $scope.reloadNavyRepairCosts();
+      }
+    });
+
     function replayWarshipRenames() {
       return $scope.replayUnitRenameOrders(function (itemNo) {
         return typeof $scope.getWarshipById === "function"
@@ -127,9 +133,14 @@ austerlitzModule.controller(
         $scope.buildWarshipRows();
         $scope.buildMerchantRows();
         var replayRenamePromise = replayWarshipRenames();
-        $scope.replayNavyFormFederations();
+        var replayFleetPromise = $scope.replayNavyFormFederations();
         $scope.buildEligibleShipyardOptions();
-        $q.all([refShipsPromise, tsBoardingPromise, replayRenamePromise]).then(function () {
+        $q.all([
+          refShipsPromise,
+          tsBoardingPromise,
+          replayRenamePromise,
+          replayFleetPromise,
+        ]).then(function () {
           $scope.loadNavySetUpData();
         });
         return;
@@ -144,9 +155,14 @@ austerlitzModule.controller(
             $scope.buildWarshipRows();
             $scope.buildMerchantRows();
             var replayRenamePromise = replayWarshipRenames();
-            $scope.replayNavyFormFederations();
+            var replayFleetPromise = $scope.replayNavyFormFederations();
             $scope.buildEligibleShipyardOptions();
-            $q.all([refShipsPromise, tsBoardingPromise, replayRenamePromise]).then(function () {
+            $q.all([
+              refShipsPromise,
+              tsBoardingPromise,
+              replayRenamePromise,
+              replayFleetPromise,
+            ]).then(function () {
               $scope.loadNavySetUpData();
             });
           },

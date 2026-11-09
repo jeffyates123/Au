@@ -183,7 +183,7 @@ namespace Austerlitz.Services
 
             if (!string.IsNullOrWhiteSpace(turnHeader.PlayerName))
             {
-                turnDetails.PlayerName = turnHeader.PlayerName;
+                turnDetails.PlayerName = Truncate(turnHeader.PlayerName, 50);
             }
 
             if (turnHeader.ProcessDate.HasValue)
@@ -250,7 +250,7 @@ namespace Austerlitz.Services
                     var playerMatch = playerRegex.Match(line);
                     if (playerMatch.Success)
                     {
-                        result.PlayerName = playerMatch.Groups["name"].Value.Trim();
+                        result.PlayerName = CleanPlayerName(playerMatch.Groups["name"].Value);
                     }
                 }
 
@@ -369,6 +369,28 @@ namespace Austerlitz.Services
             }
 
             return value.Length <= maxLength ? value : value.Substring(0, maxLength);
+        }
+
+        private static string CleanPlayerName(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            var cleaned = value.Trim();
+            var warningIndex = cleaned.IndexOf("SEND SOME CREDIT BEFORE", StringComparison.OrdinalIgnoreCase);
+            if (warningIndex >= 0)
+            {
+                cleaned = cleaned.Substring(0, warningIndex).Trim();
+            }
+
+            if (cleaned.EndsWith(".", StringComparison.Ordinal))
+            {
+                cleaned = cleaned.Substring(0, cleaned.Length - 1).TrimEnd();
+            }
+
+            return cleaned;
         }
 
         private ArrayList LoadTurnFile(string filePath)
