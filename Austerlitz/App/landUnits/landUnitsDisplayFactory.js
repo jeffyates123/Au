@@ -95,6 +95,13 @@ austerlitzModule.factory("landUnitsDisplayFactory", function (boardingSharedFact
           return "";
         }
 
+        if (
+          unit.kind === "commander" &&
+          typeof $scope.getCommanderPosition === "function"
+        ) {
+          return $scope.trimValue($scope.getCommanderPosition(unit));
+        }
+
         if (unit.position) {
           return $scope.trimValue(unit.position);
         }

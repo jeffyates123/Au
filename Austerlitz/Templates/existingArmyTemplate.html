@@ -229,7 +229,7 @@
             ng-dblclick="togglePositionFilter(pair.left)"
             title="Double-click to toggle between this X/Y and this sphere"
           >
-            {{pair.left.position || '-'}}
+            {{getCommanderPosition(pair.left) || '-'}}
           </td>
           <td class="landUnitsFedCol">
             <button
@@ -302,7 +302,7 @@
             ng-dblclick="pair.right && togglePositionFilter(pair.right)"
             title="Double-click to toggle between this X/Y and this sphere"
           >
-            {{pair.right ? (pair.right.position || '-') : ''}}
+            {{pair.right ? (getCommanderPosition(pair.right) || '-') : ''}}
           </td>
           <td class="landUnitsFedCol">
             <button
@@ -386,7 +386,7 @@
         >
           <td class="landUnitsIdCol">{{commander.id}}</td>
           <td class="landUnitsNameCol">{{commander.name}}</td>
-          <td class="landUnitsPositionCol">{{commander.position || '-'}}</td>
+          <td class="landUnitsPositionCol">{{getCommanderPosition(commander) || '-'}}</td>
           <td class="landUnitsFedCol landUnitsMovementFederationCol">
             <button
               type="button"

@@ -61,7 +61,7 @@
   <div class="alert alert-info landUnitsAlert" ng-show="!isLoading && !loadError && !filteredWarshipRows().length">No warships found for selected position.</div>
   <div class="landUnitsTableWrap" ng-show="filteredWarshipRows().length && !warshipsSectionCollapsed">
     <table class="table landUnitsTable navyWarshipsTable" ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }" style="font-size:11px">
-      <thead><tr><th>No</th><th>Type</th><th>Name</th><th>x/y</th><th>Flt</th><th>MP</th><th>Cond</th><th>Age</th><th>Mar</th><th>Brigade</th><th ng-if="!isModalMode()"></th></tr></thead>
+      <thead><tr><th>No</th><th>Type</th><th>Name</th><th>x/y</th><th ng-if="isMovementSelectionMode()" class="navyLoadedCol" title="Loaded units"></th><th>Flt</th><th>MP</th><th>Cond</th><th>Age</th><th>Mar</th><th>Brigade</th><th ng-if="isMovementSelectionMode()">Load Cap</th><th ng-if="!isModalMode()"></th></tr></thead>
       <tbody>
         <tr ng-repeat="ship in filteredWarshipRows() track by ship.id"
             ng-class="{ landUnitsMovementSelectionRow: isMovementSelectionMode(), landUnitsMovementOrderExists: hasMovementOrder(ship), itemGridRowSelected: isMovementShipSelected(ship) }"
@@ -72,11 +72,16 @@
             <input ng-show="ship.isRenaming" class="form-control input-sm landUnitsRenameInput" ng-model="ship.pendingName" maxlength="15" ng-keydown="onRenameKeydown($event, ship)" ng-blur="applyRename(ship)" />
           </td>
           <td ng-dblclick="!isMovementSelectionMode() && toggleNavyPositionFilter(ship)" title="Double-click to toggle between this X/Y and this sphere">{{ship.position}}</td>
+          <td ng-if="isMovementSelectionMode()" class="navyLoadedCol">
+            <span class="navyLoadedMarkers">
+              <span class="navyLoadedMarker" ng-repeat="marker in ship.loadedMarkers track by marker.key" title="{{marker.title}}" ng-click="$event.stopPropagation()">{{marker.letter}}</span>
+            </span>
+          </td>
           <td>
             <button type="button" class="landUnitsFederationChip" ng-class="{ landUnitsFederationChipChanged: ship.fleetChanged }" ng-click="$event.stopPropagation(); openNavyFederationModal(ship, $event)" title="Click to assign fleet">{{ship.fleet || '-'}}</button>
             <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementShip(ship, 'fleet')" ng-disabled="!ship.fleet">Move Fleet</button>
           </td>
-          <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.marines}}</td><td>{{(ship.brigade1 || 0) + ' ' + (ship.brigade2 || 0)}}</td>
+          <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.marines}}</td><td>{{(ship.brigade1 || 0) + ' ' + (ship.brigade2 || 0)}}</td><td ng-if="isMovementSelectionMode()">{{getShipLoadingCapacity(ship)}}</td>
           <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship) }" ng-style="getNavyRepairButtonStyle(ship)" ng-click="$event.stopPropagation(); repairNavyTarget(ship)" ng-disabled="!isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship)">Repair</button></td>
         </tr>
       </tbody>
@@ -91,17 +96,22 @@
   <div class="alert alert-info landUnitsAlert" ng-show="!isLoading && !loadError && !filteredMerchantRows().length">No merchant ships found for selected position.</div>
   <div class="landUnitsTableWrap" ng-show="filteredMerchantRows().length && !merchantsSectionCollapsed">
     <table class="table landUnitsTable navyMerchantsTable" ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }" style="font-size:11px">
-      <thead><tr><th>No</th><th>Type</th><th>x/y</th><th>Flt</th><th>MP</th><th>Cond</th><th>Age</th><th>Gds1</th><th>Qty1</th><th>Gds2</th><th>Qty2</th><th>Money</th><th ng-if="!isModalMode()"></th></tr></thead>
+      <thead><tr><th>No</th><th>Type</th><th>x/y</th><th ng-if="isMovementSelectionMode()" class="navyLoadedCol" title="Loaded units"></th><th>Flt</th><th>MP</th><th>Cond</th><th>Age</th><th>Gds1</th><th>Qty1</th><th>Gds2</th><th>Qty2</th><th>Money</th><th ng-if="isMovementSelectionMode()">Load Cap</th><th ng-if="!isModalMode()"></th></tr></thead>
       <tbody>
         <tr ng-repeat="ship in filteredMerchantRows() track by ship.id"
             ng-class="{ landUnitsMovementSelectionRow: isMovementSelectionMode(), landUnitsMovementOrderExists: hasMovementOrder(ship), itemGridRowSelected: isMovementShipSelected(ship) }"
             ng-click="isMovementSelectionMode() && selectMovementShip(ship, 'item')">
           <td>{{ship.id}}</td><td>{{ship.type}}</td><td ng-dblclick="!isMovementSelectionMode() && toggleNavyPositionFilter(ship)" title="Double-click to toggle between this X/Y and this sphere">{{ship.position}}</td>
+          <td ng-if="isMovementSelectionMode()" class="navyLoadedCol">
+            <span class="navyLoadedMarkers">
+              <span class="navyLoadedMarker" ng-repeat="marker in ship.loadedMarkers track by marker.key" title="{{marker.title}}" ng-click="$event.stopPropagation()">{{marker.letter}}</span>
+            </span>
+          </td>
           <td>
             <button type="button" class="landUnitsFederationChip" ng-class="{ landUnitsFederationChipChanged: ship.fleetChanged }" ng-click="$event.stopPropagation(); openNavyFederationModal(ship, $event)" title="Click to assign fleet">{{ship.fleet || '-'}}</button>
             <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementShip(ship, 'fleet')" ng-disabled="!ship.fleet">Move Fleet</button>
           </td>
-          <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.goods1}}</td><td>{{ship.qty1}}</td><td>{{ship.goods2}}</td><td>{{ship.qty2}}</td><td>{{ship.money}}</td>
+          <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.goods1}}</td><td>{{ship.qty1}}</td><td>{{ship.goods2}}</td><td>{{ship.qty2}}</td><td>{{ship.money}}</td><td ng-if="isMovementSelectionMode()">{{getShipLoadingCapacity(ship)}}</td>
           <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship) }" ng-style="getNavyRepairButtonStyle(ship)" ng-click="$event.stopPropagation(); repairNavyTarget(ship)" ng-disabled="!isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship)">Repair</button></td>
         </tr>
       </tbody>
@@ -109,9 +119,9 @@
   </div>
 
   <div class="landUnitsModalBackdrop" ng-show="navyFormFederationModal.isOpen" ng-click="closeNavyFederationModal()"></div>
-  <div class="landUnitsModal" ng-show="navyFormFederationModal.isOpen">
+  <div class="landUnitsModal existingNavyFleetModal" ng-show="navyFormFederationModal.isOpen" style="width:760px;margin-left:-380px;max-height:calc(100vh - 120px);display:flex;flex-direction:column;">
     <div class="landUnitsModalHeader"><h4>Assign Fleet Number (11&ndash;30)</h4><button type="button" class="btn btn-link btn-xs" ng-click="closeNavyFederationModal()">&times;</button></div>
-    <div class="landUnitsModalBody">
+    <div class="landUnitsModalBody" style="overflow-y:auto;">
       <label>Fleet No:</label>
       <input type="number" class="form-control input-sm" style="display:inline-block;width:80px;margin-left:8px" ng-model="navyFormFederationModal.targetFleetNo" ng-change="onNavyFleetTargetChanged()" min="0" max="30" />
       <button type="button" class="btn btn-default btn-xs" ng-click="selectNextAvailableFleetNo()">Next available</button>

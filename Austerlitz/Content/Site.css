@@ -2022,6 +2022,35 @@ textarea {
     padding: 1px 6px;
 }
 
+.navyLoadedCol {
+    width: 72px;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.navyLoadedMarkers {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.navyLoadedMarker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-right: 2px;
+    border: 1px solid #666666;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #333333;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: default;
+}
+
 .navyWarshipsTable .landUnitsToggleButton,
 .navyMerchantsTable .landUnitsToggleButton {
     min-width: 40px;
@@ -2338,6 +2367,18 @@ textarea {
 .landUnitsFormFederationModal {
     width: 760px;
     margin-left: -380px;
+}
+
+.existingNavyFleetModal {
+    width: 760px;
+    margin-left: -380px;
+    max-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+}
+
+.existingNavyFleetModal .landUnitsModalBody {
+    overflow-y: auto;
 }
 
 .landUnitsBoardingModal {

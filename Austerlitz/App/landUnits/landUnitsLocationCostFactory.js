@@ -209,12 +209,61 @@ austerlitzModule.factory("landUnitsLocationCostFactory", function (boardingShare
         );
       };
 
+      function getCommanderTransportNo(commander) {
+        var boardingFleetNo = parseInt(commander && commander.boardingFleetNo, 10);
+        if (!isNaN(boardingFleetNo) && boardingFleetNo > 0) {
+          return boardingFleetNo;
+        }
+
+        var reportBoarded = parseInt(
+          commander && commander.source && commander.source.boarded,
+          10,
+        );
+        return !isNaN(reportBoarded) && reportBoarded > 0 ? reportBoarded : null;
+      }
+
+      function findCommanderShip(commander) {
+        var transportNo = getCommanderTransportNo(commander);
+        if (transportNo == null) {
+          return null;
+        }
+
+        var turnReport =
+          ($scope.masterData && $scope.masterData.turnReport) || {};
+        var ships = boardingSharedFactory.collectTurnReportShips(turnReport);
+        for (var i = 0; i < ships.length; i++) {
+          if (parseInt(ships[i] && ships[i].itemNo, 10) === transportNo) {
+            return ships[i];
+          }
+        }
+
+        return null;
+      }
+
+      $scope.getCommanderPosition = function (commander) {
+        var ship = findCommanderShip(commander);
+        if (ship) {
+          var shipX = parseInt(ship.x, 10);
+          var shipY = parseInt(ship.y, 10);
+          if (!isNaN(shipX) && !isNaN(shipY) && shipX > 0 && shipY > 0) {
+            return shipX + "/" + shipY;
+          }
+        }
+
+        return commander && commander.position ? commander.position : "";
+      };
+
       $scope.getCommanderSphere = function (commander) {
         if (!commander || !commander.source) {
           return "Unknown";
         }
 
-        if ((parseInt(commander.source.boarded, 10) || 0) > 0) {
+        var ship = findCommanderShip(commander);
+        if (ship) {
+          return $scope.getSphereFromCoordinates(ship.x, ship.y);
+        }
+
+        if (getCommanderTransportNo(commander) != null) {
           return "Unknown";
         }
 

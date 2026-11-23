@@ -28,6 +28,180 @@ austerlitzModule.factory(
         return isNaN(px) || isNaN(py) ? "" : px + "/" + py;
       };
 
+      $scope.getShipLoadingCapacity = function (ship) {
+        if (!ship) {
+          return 0;
+        }
+
+        return boardingSharedFactory.getCatalogShipLoadCapacity(
+          ship,
+          $scope.refShipsByType || {},
+        );
+      };
+
+      function positiveItemNo(value) {
+        var parsed = parseInt(value, 10);
+        return !isNaN(parsed) && parsed > 0 ? parsed : null;
+      }
+
+      $scope.refreshShipLoadedMarkers = function () {
+        var report =
+          ($scope.masterData && $scope.masterData.turnReport) || {};
+        var boardingByItem = {};
+        angular.forEach($scope.tsBoardingList || [], function (row) {
+          var itemNo = positiveItemNo(row && row.itemNo);
+          var transportNo = positiveItemNo(row && row.fleetNo);
+          if (itemNo == null || transportNo == null) {
+            return;
+          }
+          if (boardingSharedFactory.isBoardingCommandE(row)) {
+            boardingByItem[itemNo] = transportNo;
+          }
+        });
+
+        var brigadeHulls = {};
+        angular.forEach($scope.warshipRows || [], function (warship) {
+          var hullId = positiveItemNo(warship && warship.id);
+          if (hullId == null) {
+            return;
+          }
+          angular.forEach([warship.brigade1, warship.brigade2], function (value) {
+            var brigadeNo = positiveItemNo(value);
+            if (brigadeNo == null) {
+              return;
+            }
+            if (!brigadeHulls[brigadeNo]) {
+              brigadeHulls[brigadeNo] = {};
+            }
+            brigadeHulls[brigadeNo][hullId] = true;
+          });
+        });
+
+        function markersForShip(ship) {
+          var shipId = positiveItemNo(ship && ship.id);
+          var fleetNo = positiveItemNo(ship && ship.fleet);
+          var seen = {};
+          var markers = [];
+          if (shipId == null) {
+            return markers;
+          }
+
+          function addMarker(letter, label, itemNo) {
+            if (itemNo == null || seen[letter + "-" + itemNo]) {
+              return;
+            }
+            seen[letter + "-" + itemNo] = true;
+            markers.push({
+              key: letter + "-" + itemNo,
+              letter: letter,
+              itemNo: itemNo,
+              title: label + " " + itemNo,
+            });
+          }
+
+          function transportMatches(transportNo, allowFleet) {
+            if (transportNo == null) {
+              return false;
+            }
+            if (transportNo === shipId) {
+              return true;
+            }
+            return allowFleet && fleetNo != null && transportNo === fleetNo;
+          }
+
+          function addPassenger(letter, label, itemNo, reportTransportNo, allowFleet) {
+            if (itemNo == null) {
+              return;
+            }
+            if (Object.prototype.hasOwnProperty.call(boardingByItem, itemNo)) {
+              if (transportMatches(boardingByItem[itemNo], allowFleet)) {
+                addMarker(letter, label, itemNo);
+              }
+              return;
+            }
+            if (transportMatches(reportTransportNo, allowFleet)) {
+              addMarker(letter, label, itemNo);
+            }
+          }
+
+          angular.forEach(report.commanders || [], function (commander) {
+            addPassenger(
+              "C",
+              "Commander",
+              positiveItemNo(commander && commander.itemNo),
+              positiveItemNo(commander && commander.boarded),
+              false,
+            );
+          });
+          angular.forEach(report.spies || [], function (spy) {
+            addPassenger(
+              "S",
+              "Spy",
+              positiveItemNo(spy && spy.itemNo),
+              positiveItemNo(spy && spy.boarded),
+              false,
+            );
+          });
+          angular.forEach(report.brigades || [], function (brigade) {
+            var itemNo = positiveItemNo(brigade && brigade.itemNo);
+            if (itemNo == null) {
+              return;
+            }
+            if (Object.prototype.hasOwnProperty.call(boardingByItem, itemNo)) {
+              addPassenger("B", "Brigade", itemNo, null, true);
+              return;
+            }
+            var hulls = brigadeHulls[itemNo];
+            if (hulls && hulls[shipId]) {
+              addMarker("B", "Brigade", itemNo);
+              return;
+            }
+            if (hulls) {
+              return;
+            }
+            addPassenger(
+              "B",
+              "Brigade",
+              itemNo,
+              boardingSharedFactory.getReportBoardedFleetNo(brigade),
+              true,
+            );
+          });
+
+          angular.forEach([ship.brigade1, ship.brigade2], function (value) {
+            var brigadeNo = positiveItemNo(value);
+            if (brigadeNo == null) {
+              return;
+            }
+            var movedTo = boardingByItem[brigadeNo];
+            if (
+              movedTo != null &&
+              movedTo !== shipId &&
+              movedTo !== fleetNo
+            ) {
+              return;
+            }
+            addMarker("B", "Brigade", brigadeNo);
+          });
+
+          markers.sort(function (left, right) {
+            var rank = { C: 1, S: 2, B: 3 };
+            if (rank[left.letter] !== rank[right.letter]) {
+              return rank[left.letter] - rank[right.letter];
+            }
+            return left.itemNo - right.itemNo;
+          });
+          return markers;
+        }
+
+        angular.forEach(
+          ($scope.warshipRows || []).concat($scope.merchantRows || []),
+          function (ship) {
+            ship.loadedMarkers = markersForShip(ship);
+          },
+        );
+      };
+
       $scope.formatCondition = function (condition) {
         var c = parseInt(condition, 10);
         return isNaN(c) ? "" : c + "%";
@@ -271,6 +445,7 @@ austerlitzModule.factory(
           pairRows.push({ left: summaries[i], right: summaries[i + 1] || null });
         }
         $scope.fleetSummaryPairRows = pairRows;
+        $scope.refreshShipLoadedMarkers();
       };
 
       $scope.toggleNavyPositionFilter = function (ship) {
