@@ -2,7 +2,9 @@
 
 ## Scope
 
-Route `/TurnMaps` renders regional maps and overlays for Terrain, State, Production Site, Intelligence, and Movement. Movement edits TS18 orders.
+Route `/TurnMaps` renders regional maps and overlays for Terrain, State, Production Site, Inc. Pop. Density, Intelligence, and Movement. The Mode menu defaults to Movement. Movement edits TS18 orders.
+
+The TS18 strip is shown in Terrain, State, and Movement, and hidden in Production Site, Inc. Pop. Density, and Intelligence. The Army/Navy picker opens only in Movement mode. Changing Mode closes it.
 
 ## Main files
 
@@ -12,7 +14,7 @@ Route `/TurnMaps` renders regional maps and overlays for Terrain, State, Product
 
 ## Rules
 
-The map supports Europe, Caribbean, and India with coordinate/sphere-aware data. Selecting a movement item writes the TS18 row and autosaves immediately. Leaving an unrouted row clears it and autosaves the clear. A route consumes movement points and autosaves again.
+The map supports Europe, Caribbean, and India with coordinate/sphere-aware data. Selecting a movement item that already has a routed TS18 jumps to that row. Any other selection writes the TS18 row and autosaves immediately. Leaving an unrouted row clears it and autosaves the clear. A route consumes movement points and autosaves again. Double-clicking the selected item’s own square clears that route.
 
 Movement embeds reusable Existing Army and Existing Navy views:
 

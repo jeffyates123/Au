@@ -43,7 +43,9 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 
 ### Movement picker
 
-- Map defaults to Movement.
+- The Mode menu is Terrain, State, Prod.Site, Inc. Pop. Density, Intelligence, and Movement. It defaults to Movement.
+- The TS18 strip is shown in Terrain, State, and Movement. It is hidden in Prod.Site, Inc. Pop. Density, and Intelligence.
+- Coordinate clicks open the picker only while Mode is Movement. Switching Mode closes the picker.
 - Picker does not open initially. Item button or a coordinate click opens it.
 - Item button clears the position filter, sets the sphere from the current map’s minimum X/Y, and does not show a yellow selection.
 - Coordinate click:
@@ -54,7 +56,7 @@ This is separate from Army > Existing Army, which always renders inline (no moda
   - sea with ships → Navy view; coastal shipyard still has the Army/Navy toggle, and a shipyard with only ships opens on Navy
   - no unit starts yellow-selected (`movementXPickerShowCurrentSelection` starts false)
 - Display mode (`orderUi.movementPickerDisplayMode`):
-  - `panel` when wide-screen setting is on, not Production Site mode, and viewport width ≥ `wideScreenMinViewportWidth` (1500 from `turnMapsConfigFactory`)
+  - `panel` when wide-screen setting is on, Mode is Movement, and viewport width ≥ `wideScreenMinViewportWidth` (1500 from `turnMapsConfigFactory`)
   - otherwise `modal` overlay
 - Intelligence mode forces the picker closed and does not show Movement hosts.
 - Row click selects the individual unit (brigade / commander / spy / baggage train / ship).
@@ -67,9 +69,10 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 
 ### Provisional TS18 selection
 
-- Selecting a unit, federation, or fleet writes the TS18 row and autosaves immediately, before a route exists.
-- That write uses the current row when it is empty or still unrouted. A routed current row uses the next empty row.
-- A route from a map click, or a manual direction/distance edit, autosaves again.
+- Selecting a unit, federation, or fleet that already has a routed TS18 (any direction or distance) jumps to that row and does not write a new one.
+- Otherwise the selection writes the TS18 row and autosaves immediately, before a route exists. That write uses the current row when it is empty or still unrouted. A routed current row uses the next empty row.
+- A route from a map click, or a manual direction/distance edit, autosaves again. In Movement mode, the click that applies a route also opens the picker.
+- Double-clicking the selected item’s own square clears its route segments and autosaves. Double-click route layout still works in Terrain, State, and Movement.
 - Navigating away from an unrouted row clears it and autosaves the clear.
 - Light-blue “moved” status requires direction/distance data, not selection alone.
 
