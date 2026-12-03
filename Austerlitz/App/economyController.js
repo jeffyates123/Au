@@ -673,6 +673,61 @@ austerlitzModule.controller(
       return totalLd;
     }
 
+    function estimateArmyHeadcountLdFromTs05ForEurope() {
+      var headcountPlanByBrigadeId = buildTs05HeadcountPlanByBrigadeId();
+      var brigadeIds = Object.keys(headcountPlanByBrigadeId || {});
+      if (!brigadeIds.length) {
+        return 0;
+      }
+
+      var totalLd = 0;
+      var brigades = getTurnReportBrigades();
+      (brigades || []).forEach(function (brigade) {
+        var brigadeId = toInt(brigade && (brigade.itemNo != null ? brigade.itemNo : brigade.ItemNo), 0);
+        var plannedHeadcount = headcountPlanByBrigadeId[brigadeId];
+        if (plannedHeadcount == null) {
+          return;
+        }
+
+        var x = toInt(brigade && (brigade.x_OrState != null ? brigade.x_OrState : brigade.X_OrState), 0);
+        var y = toInt(brigade && (brigade.y_OrFleet != null ? brigade.y_OrFleet : brigade.Y_OrFleet), 0);
+        if (!isEuropeCoordinate(x, y)) {
+          return;
+        }
+
+        var targetHeadcount = Math.max(1, Math.min(800, toInt(plannedHeadcount, 0)));
+        for (var slot = 1; slot <= 7; slot++) {
+          var typeKey = "batt" + slot + "Type";
+          var sizeKey = "batt" + slot + "Size";
+          var battType = toText(
+            brigade && (brigade[typeKey] != null ? brigade[typeKey] : brigade[typeKey.charAt(0).toUpperCase() + typeKey.slice(1)]),
+            "",
+          );
+          if (!battType || battType === "--") {
+            continue;
+          }
+          var armyItem = getArmyItemByShortName(battType);
+          if (!armyItem) {
+            continue;
+          }
+          var currentSize = Math.max(
+            0,
+            toInt(
+              brigade && (brigade[sizeKey] != null ? brigade[sizeKey] : brigade[sizeKey.charAt(0).toUpperCase() + sizeKey.slice(1)]),
+              0,
+            ),
+          );
+          var missingMen = Math.max(0, targetHeadcount - currentSize);
+          if (missingMen <= 0) {
+            continue;
+          }
+          totalLd += Math.round(missingMen * toFloat(armyItem.cost != null ? armyItem.cost : armyItem.Cost, 0));
+        }
+      });
+
+      return totalLd;
+    }
+
     function estimateArmyBuildingLdFromTs03Ts04ForEurope() {
       var totalLd = 0;
       var ts03Rows = getTurnSheetRows("tsSetUpBrigades", "TSSetUpBrigades");
@@ -886,6 +941,9 @@ austerlitzModule.controller(
       if (tabKey === "europe" && ts01ArmyTrainingLd <= 0 && computedArmyTrainingLd > 0 && armyBuildingLd > 0) {
         armyBuildingLd = Math.max(0, armyBuildingLd - computedArmyTrainingLd);
       }
+      var ts01ArmyHeadcountLd = sumTransferGoodsLdForSections([5], tabKey);
+      var computedArmyHeadcountLd = tabKey === "europe" ? estimateArmyHeadcountLdFromTs05ForEurope() : 0;
+      var armyHeadcountLd = computedArmyHeadcountLd > 0 ? computedArmyHeadcountLd : ts01ArmyHeadcountLd;
       var navyBuildRepairLd = sumTransferGoodsLdForSections([9, 10], tabKey);
       var tradeSummary = estimateTradeSummaryForSphere(tabKey);
       var directSelling = toInt(tradeSummary && tradeSummary.directSelling, 0);
@@ -905,6 +963,7 @@ austerlitzModule.controller(
         productionBuildLd -
         armyTrainingLd -
         armyBuildingLd -
+        armyHeadcountLd -
         armyMaintTotal -
         navyMaintenance -
         navyBuildRepairLd;
@@ -916,6 +975,7 @@ austerlitzModule.controller(
         navyMaintenance +
         productionMaintenanceLd +
         armyBuildingLd +
+        armyHeadcountLd +
         armyTrainingLd +
         navyBuildRepairLd +
         productionBuildLd;
@@ -930,6 +990,7 @@ austerlitzModule.controller(
       var rows = [
         { label: "Starting Revenue", value: startingRevenue, totalLine: true },
         { label: "Army Building", value: armyBuildingLd },
+        { label: "Increase Headcount", value: armyHeadcountLd },
         { label: "Army Training", value: armyTrainingLd },
         { label: "Navy Build & Repair", value: navyBuildRepairLd },
         { label: "Production Build", value: productionBuildLd },
@@ -967,6 +1028,7 @@ austerlitzModule.controller(
         label === "Navy Maint" ||
         label === "Production Maint." ||
         label === "Army Building" ||
+        label === "Increase Headcount" ||
         label === "Army Training" ||
         label === "Navy Build & Repair" ||
         label === "Production Build" ||
