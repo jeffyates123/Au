@@ -53,15 +53,21 @@ This is separate from Army > Existing Army, which always renders inline (no moda
   - land unit presence includes brigades (`x_OrState` / `y_OrFleet`), not only `x` / `y`
   - empty land → Army view of every land unit in that square’s sphere
   - empty sea → Navy view of every ship in that square’s sphere
-  - sea with ships → Navy view; coastal shipyard still has the Army/Navy toggle, and a shipyard with only ships opens on Navy
+  - sea with ships → Navy view
+  - a port with your ships and no land units opens Navy, including a foreign shipyard you do not own
+  - a coastal barracks or shipyard symbol (`&` or `$`) keeps the Army/Navy toggle, and a shipyard with only ships opens on Navy
   - no unit starts yellow-selected (`movementXPickerShowCurrentSelection` starts false)
 - Display mode (`orderUi.movementPickerDisplayMode`):
   - `panel` when wide-screen setting is on, Mode is Movement, and viewport width ≥ `wideScreenMinViewportWidth` (1500 from `turnMapsConfigFactory`)
   - otherwise `modal` overlay
 - Intelligence mode forces the picker closed and does not show Movement hosts.
 - Row click selects the individual unit (brigade / commander / spy / baggage train / ship).
-- `Move Fed` beside Fed selects land federation movement (disabled when no fed). It also clears the position filter and sets the sphere to All.
-- `Move Fleet` beside Fleet selects fleet movement (disabled when no fleet).
+- `Move Fed` selects that federation for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked.
+- When that federation already has a route, the button is `Reset Fed`. Reset clears that route, autosaves the clear, and shows where the federation can move. It keeps the coordinate filter and leaves the clicked unit selected.
+- Clicking an individual unit that already has its own route shows that route and selects its TS18. If that unit is in a federation that already has a route, the click shows the federation route and selects the federation order instead.
+- `Move Fleet` selects that fleet for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked. The button is disabled when there is no fleet.
+- When that fleet already has a route, the button is `Reset Fleet`. Reset clears that route, autosaves the clear, and shows where the fleet can move. It keeps the coordinate filter and leaves the clicked ship selected.
+- Clicking a ship that already has its own route shows that route. If that ship is in a fleet that already has a route, the click shows the fleet route and selects the fleet order instead.
 - After a selection, the overlay closes. The wide pane stays open.
 - Current selection: yellow (`itemGridRowSelected`).
 - Routed TS18 covering that unit/fed/fleet: light blue (`landUnitsMovementOrderExists`).
@@ -69,9 +75,11 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 
 ### Provisional TS18 selection
 
-- Selecting a unit, federation, or fleet that already has a routed TS18 (any direction or distance) jumps to that row and does not write a new one.
-- Otherwise the selection writes the TS18 row and autosaves immediately, before a route exists. That write uses the current row when it is empty or still unrouted. A routed current row uses the next empty row.
-- A route from a map click, or a manual direction/distance edit, autosaves again. In Movement mode, the click that applies a route also opens the picker.
+- Selecting a unit, federation, or fleet reuses its existing TS18 when one exists. Otherwise the selection writes the current empty or unrouted row, or the next empty row, and autosaves before a route exists.
+- A unit or ship that already has its own route shows that route. A unit in a federation that already has a route shows the federation route and order. A ship in a fleet that already has a route shows the fleet route and order. A new move shows the reachable zone. The next map click, and only that click, uses the zone. A click on a reachable square writes that route and autosaves. It does not open the unit picker, even when another of your units is on that square and even when you do not own the square.
+- A first click outside the zone cancels the attempt. An unrouted order is cleared and autosaved. An order that already had a route is left as it was. The click then behaves as a normal map click.
+- A normal map click on a square that shows one of your units opens the position-filtered picker. Square ownership is not required.
+- A manual direction/distance edit still autosaves.
 - Double-clicking the selected item’s own square clears its route segments and autosaves. Double-click route layout still works in Terrain, State, and Movement.
 - Navigating away from an unrouted row clears it and autosaves the clear.
 - Light-blue “moved” status requires direction/distance data, not selection alone.

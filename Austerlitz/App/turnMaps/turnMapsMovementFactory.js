@@ -7,7 +7,39 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
     turnMapsMovementPickerFactory) {
     return {
         attach: function ($scope) {
-            $scope.movementClickRow = function (row) {
+            function readExistingRouteSegments(movementRow) {
+                var segments = [];
+                if (!movementRow) return segments;
+
+                for (var segmentNo = 1; segmentNo <= 3; segmentNo++) {
+                    var direction = parseInt(movementRow['direction' + segmentNo], 10);
+                    var distance = parseInt(movementRow['distance' + segmentNo], 10);
+                    if (!direction || !distance || isNaN(direction) || isNaN(distance)) break;
+                    segments.push({ dir: direction, dist: distance });
+                }
+
+                return segments;
+            }
+
+            $scope.armMovementDestinationForCurrentRow = function () {
+                var row = $scope.getCurrentMovementOrderRow && $scope.getCurrentMovementOrderRow();
+                if (!$scope.hasMovementItemNo(row)) return;
+                if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = true;
+                $scope.movementClickRow({ entity: row }, true);
+            };
+
+            $scope.beginMovementDestination = function (row) {
+                if (!row || !$scope.hasMovementItemNo(row.entity)) {
+                    if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
+                    if (row) $scope.movementClickRow(row, false);
+                    return;
+                }
+
+                if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = true;
+                $scope.movementClickRow(row, true);
+            };
+
+            $scope.movementClickRow = function (row, showReachableZone) {
                 $scope.clearDisplayField();
                 $scope.clearRouteCandidates();
                 $scope.pendingRouteSelection = null;
@@ -41,6 +73,31 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                         row.entity.mp = item.mp;
                         initialCoord.displayField = 'moveStart';
 
+                        if (showReachableZone) {
+                            if (!item.x || !item.y || item.x <= 0 || item.y <= 0) {
+                                $scope.selectedCoordinateDetails = 'Selected unit has no valid map coordinate (possibly boarded).';
+                                if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
+                                return;
+                            }
+
+                            var reachableRoutes = $scope.calculateReachableRoutes(initialCoord, selectedItem);
+                            if (Object.keys(reachableRoutes).length === 0) {
+                                $scope.selectedCoordinateDetails = 'No reachable coordinates found for this unit with current movement allowance.';
+                                if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
+                                return;
+                            }
+
+                            $scope.markRouteCandidates(reachableRoutes);
+                            $scope.pendingRouteSelection = {
+                                row: row.entity,
+                                routesByCoord: reachableRoutes,
+                                previousSegments: readExistingRouteSegments(row.entity)
+                            };
+                            row.entity.xy = item.x + '/' + item.y;
+                            row.entity.mp = item.mp;
+                            return;
+                        }
+
                         if (row.entity.direction1 > 0 && row.entity.distance1 > 0) {
                             var beginCoordinate = $scope.getCoordinatesInADirection(row.entity.direction1, row.entity.distance1, initialCoord, item, 'moveDir1');
 
@@ -51,20 +108,6 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                                     beginCoordinate = $scope.getCoordinatesInADirection(row.entity.direction3, row.entity.distance3, beginCoordinate, item, 'moveDir3');
                                 }
                             }
-                        } else {
-                            if (!item.x || !item.y || item.x <= 0 || item.y <= 0) {
-                                $scope.selectedCoordinateDetails = 'Selected unit has no valid map coordinate (possibly boarded).';
-                                return;
-                            }
-
-                            var routesByCoord = $scope.calculateReachableRoutes(initialCoord, selectedItem);
-                            if (Object.keys(routesByCoord).length === 0) {
-                                $scope.selectedCoordinateDetails = 'No reachable coordinates found for this unit with current movement allowance.';
-                                return;
-                            }
-
-                            $scope.markRouteCandidates(routesByCoord);
-                            $scope.pendingRouteSelection = { row: row.entity, routesByCoord: routesByCoord };
                         }
 
                         row.entity.mpUsed = item.mpUsed;
@@ -297,6 +340,7 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                     $scope.selectedMovementRow = null;
                     $scope.selectedMovementItemCoordinate = null;
                     $scope.pendingRouteSelection = null;
+                    if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
                     $scope.clearDisplayField();
                     $scope.clearRouteCandidates();
                 }

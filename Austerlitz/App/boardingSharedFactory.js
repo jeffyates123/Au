@@ -529,6 +529,25 @@ austerlitzModule.factory("boardingSharedFactory", function () {
     return Math.floor(baseCapacity * (condition / 100));
   }
 
+  function readShipMp(ship) {
+    var mp = toInt(ship && (ship.mp != null ? ship.mp : ship.MP), null);
+    return mp == null ? "-" : mp;
+  }
+
+  function readShipName(ship, kind, shipLookupByType) {
+    var name = toKey(ship && ship.name);
+    if (name) return name;
+
+    var catalogKey = toKey(ship && ship.type).toUpperCase();
+    var catalog = shipLookupByType && catalogKey ? shipLookupByType[catalogKey] : null;
+    var catalogName = toKey(
+      catalog && (catalog.shipClass || catalog.ShipClass || catalog.name || catalog.Name),
+    );
+    if (catalogName) return catalogName;
+    if (kind === "merchant") return "Merchant";
+    return "-";
+  }
+
   function buildIndividualShipOptions(config) {
     var cfg = config || {};
     var ships = cfg.ships || [];
@@ -590,8 +609,9 @@ austerlitzModule.factory("boardingSharedFactory", function () {
           kind === "warship" && ship.type != null && ship.type !== ""
             ? toKey(ship.type)
             : "-",
-        warshipName:
-          kind === "warship" && toKey(ship.name) ? toKey(ship.name) : "-",
+        shipName: readShipName(ship, kind, shipLookupByType),
+        mp: readShipMp(ship),
+        warshipName: readShipName(ship, kind, shipLookupByType),
         conditionLabel: (toInt(ship.condition, 100) || 100).toString() + "%",
         isIndividualShip: true,
         isCurrentlyAssigned: isCurrentlyAssigned,
@@ -643,6 +663,8 @@ austerlitzModule.factory("boardingSharedFactory", function () {
     buildShipCapacityLookupByType: buildShipCapacityLookupByType,
     getCatalogShipLoadCapacity: getCatalogShipLoadCapacity,
     getConditionAdjustedShipCapacity: getConditionAdjustedShipCapacity,
+    readShipMp: readShipMp,
+    readShipName: readShipName,
     buildIndividualShipOptions: buildIndividualShipOptions,
   };
 });

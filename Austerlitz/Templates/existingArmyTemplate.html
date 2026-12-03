@@ -400,10 +400,10 @@
             <button
               type="button"
               class="btn btn-default btn-xs"
-              ng-click="$event.stopPropagation(); selectMovementUnit(commander, 'fed')"
+              ng-click="$event.stopPropagation(); selectMovementFed(commander)"
               ng-disabled="commander.fed == null || commander.fed === ''"
             >
-              Move Fed
+              {{movementFedButtonLabel(commander)}}
             </button>
           </td>
           <td class="landUnitsMpCol">{{commander.mp}}</td>
@@ -543,10 +543,10 @@
               ng-if="isMovementSelectionMode()"
               type="button"
               class="btn btn-default btn-xs"
-              ng-click="$event.stopPropagation(); selectMovementUnit(brigade, 'fed')"
+              ng-click="$event.stopPropagation(); selectMovementFed(brigade)"
               ng-disabled="brigade.fed == null || brigade.fed === ''"
             >
-              Move Fed
+              {{movementFedButtonLabel(brigade)}}
             </button>
           </td>
           <td class="landUnitsMpCol">{{brigade.mp}}</td>
@@ -839,6 +839,8 @@
           <thead>
             <tr>
               <th>Ship</th>
+              <th>Name</th>
+              <th>MP</th>
               <th>Type</th>
               <th>Position</th>
               <th>Condition</th>
@@ -851,6 +853,8 @@
           <tbody>
             <tr ng-repeat="ship in spyBoardingModal.fleets track by ship.fleetNo">
               <td>{{ship.fleetNo}}</td>
+              <td>{{ship.shipName}}</td>
+              <td>{{ship.mp}}</td>
               <td>{{ship.typeLabel}}</td>
               <td>{{ship.position}}</td>
               <td>{{ship.conditionLabel}}</td>
@@ -1240,6 +1244,8 @@
                 {{isCommanderBoardingUnit(boardingModal.brigade) ? 'Ship' : 'Fleet'}}
               </th>
               <th>X/Y</th>
+              <th>Name</th>
+              <th>MP</th>
               <th ng-if="!isCommanderBoardingUnit(boardingModal.brigade)">
                 Warships
               </th>
@@ -1254,9 +1260,6 @@
               </th>
               <th ng-if="isCommanderBoardingUnit(boardingModal.brigade)">
                 Warship type
-              </th>
-              <th ng-if="isCommanderBoardingUnit(boardingModal.brigade)">
-                Warship name
               </th>
               <th ng-if="isCommanderBoardingUnit(boardingModal.brigade)">
                 Condition
@@ -1275,6 +1278,8 @@
             <tr ng-repeat="fleet in boardingModal.fleets track by fleet.fleetNo">
               <td>{{fleet.fleetNo}}</td>
               <td>{{fleet.position}}</td>
+              <td>{{fleet.shipName}}</td>
+              <td>{{fleet.mp}}</td>
               <td ng-if="!isCommanderBoardingUnit(boardingModal.brigade)">
                 {{fleet.warshipCount}}
               </td>
@@ -1289,9 +1294,6 @@
               </td>
               <td ng-if="isCommanderBoardingUnit(boardingModal.brigade)">
                 {{fleet.warshipType}}
-              </td>
-              <td ng-if="isCommanderBoardingUnit(boardingModal.brigade)">
-                {{fleet.warshipName}}
               </td>
               <td ng-if="isCommanderBoardingUnit(boardingModal.brigade)">
                 {{fleet.conditionLabel}}

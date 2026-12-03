@@ -113,6 +113,20 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
             terrain === 'WATER';
     }
 
+    function listedUnitIds(coord) {
+        var units = coord && (coord.units || coord.Units);
+        return units && units.length ? units : [];
+    }
+
+    function hasAdjacentSea(x, y) {
+        return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]
+            .some(function (position) {
+                return isSeaCoordinate(
+                    $scope.getCoordinateByXY(position[0], position[1]),
+                );
+            });
+    }
+
     function isCoastalBarracks(x, y) {
         var report = $scope.masterData && $scope.masterData.turnReport;
         var hasBarracks = (report && report.barracks || []).some(function (barracks) {
@@ -120,12 +134,26 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
         });
         if (!hasBarracks) return false;
 
-        return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]
-            .some(function (position) {
-                return isSeaCoordinate(
-                    $scope.getCoordinateByXY(position[0], position[1]),
-                );
+        return hasAdjacentSea(x, y);
+    }
+
+    function isCoastalShipyardSite(coord) {
+        if (!coord || !$scope.isShipyardCoordinate || !$scope.isShipyardCoordinate(coord)) return false;
+        return hasAdjacentSea(coord.x, coord.y);
+    }
+
+    function listedUnitsIncludeShip(coord) {
+        var ids = listedUnitIds(coord);
+        if (!ids.length) return false;
+
+        var report = ($scope.masterData && $scope.masterData.turnReport) || {};
+        return (report.movementItemList || []).some(function (item) {
+            var itemNo = item.originalItemNo != null ? item.originalItemNo : item.itemNo;
+            var isListed = ids.some(function (id) {
+                return id == itemNo || id == item.itemNo;
             });
+            return isListed && $scope.isNavalMovementItem(item);
+        });
     }
 
     $scope.selectMovementXPickerView = function (view) {
@@ -145,19 +173,36 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
 
         if ($scope.pendingRouteSelection && !$scope.isProductionSiteMode() && !($scope.isPopulationDensityMode && $scope.isPopulationDensityMode())) {
             var routeKey = x + '_' + y;
-            var selectedRoute = $scope.pendingRouteSelection.routesByCoord[routeKey];
-            var movementRow = $scope.pendingRouteSelection.row;
+            var pendingMovement = $scope.pendingRouteSelection;
+            var selectedRoute = pendingMovement.routesByCoord[routeKey];
+            var movementRow = pendingMovement.row;
 
-            if (selectedRoute) {
-                $scope.applyRouteToMovementRow(movementRow, selectedRoute.segments);
-                $scope.queueAutoSaveTsGrid('Movement');
-            }
-
+            if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
             $scope.pendingRouteSelection = null;
             $scope.clearRouteCandidates();
 
             if (selectedRoute) {
-                $scope.movementClickRow({ entity: movementRow });
+                $scope.applyRouteToMovementRow(movementRow, selectedRoute.segments);
+                $scope.movementClickRow({ entity: movementRow }, false);
+                $scope.queueAutoSaveTsGrid('Movement');
+                return;
+            }
+
+            if ($scope.orderUi) $scope.orderUi.suppressCoordinatePickerOpenUntil = 0;
+
+            if (pendingMovement.previousSegments && pendingMovement.previousSegments.length) {
+                $scope.applyRouteToMovementRow(movementRow, pendingMovement.previousSegments);
+                $scope.movementClickRow({ entity: movementRow }, false);
+            } else if ($scope.shouldAutoClearUnroutedMovementOrder(movementRow)) {
+                $scope.clearMovementOrderRowValues(movementRow);
+                $scope.selectedMovementRow = null;
+                $scope.selectedMovementItemCoordinate = null;
+                $scope.clearDisplayField();
+                $scope.queueAutoSaveTsGrid('Movement');
+            } else {
+                $scope.selectedMovementRow = null;
+                $scope.selectedMovementItemCoordinate = null;
+                $scope.clearDisplayField();
             }
         }
 
@@ -176,19 +221,22 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
 
         if ($scope.isMovementXMode()) {
             var isSea = isSeaCoordinate(coord);
-            var isShipyard = !isSea && isCoastalBarracks(x, y);
+            var isShipyard = !isSea && (isCoastalBarracks(x, y) || isCoastalShipyardSite(coord));
             var hasArmyAtCoordinate =
                 $scope.hasMovementXArmyUnitAtCoordinate(x, y);
             var hasShipsAtCoordinate =
                 $scope.hasMovementXShipAtCoordinate(x, y);
+            var hasListedUnit = listedUnitIds(coord).length > 0;
+            if (hasListedUnit && !hasArmyAtCoordinate && !hasShipsAtCoordinate) {
+                if (isSea || listedUnitsIncludeShip(coord)) hasShipsAtCoordinate = true;
+                else hasArmyAtCoordinate = true;
+            }
             var hasUnitsAtCoordinate = hasArmyAtCoordinate || hasShipsAtCoordinate;
 
             $scope.movementXPickerIsShipyard = isShipyard;
-            $scope.movementXPickerView = isSea
+            $scope.movementXPickerView = isSea || (hasShipsAtCoordinate && !hasArmyAtCoordinate)
                 ? 'navy'
-                : isShipyard && !hasArmyAtCoordinate && hasShipsAtCoordinate
-                    ? 'navy'
-                    : 'army';
+                : 'army';
             $scope.movementXPickerPositionFilter = hasUnitsAtCoordinate
                 ? parseInt(x, 10) + '/' + parseInt(y, 10)
                 : null;

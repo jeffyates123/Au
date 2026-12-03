@@ -1818,6 +1818,10 @@ textarea {
     gap: 12px;
 }
 
+.tradeCalculatorHeader .tradePhasePicker {
+    margin: 0;
+}
+
 .tradeCalculatorCity {
     font-size: 12px;
     color: #333;
@@ -1873,6 +1877,34 @@ textarea {
     margin-right: 6px;
 }
 
+.tradePickerChoiceLabel {
+    margin-right: 8px;
+    font-weight: 600;
+}
+
+.tradePickerRadio {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 10px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.tradePickerRadio input {
+    margin-right: 4px;
+}
+
+.tradePickerTypeRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    overflow-x: hidden;
+}
+
+.tradePickerTypeRow .tradePickerChoiceLabel {
+    flex: 0 0 auto;
+}
+
 .tradeOwnedCityRow > td {
     font-weight: 700;
 }
@@ -1896,6 +1928,68 @@ textarea {
 .tradeTurnSheetsCounts {
     font-size: 12px;
     color: #666;
+}
+
+.tradePickerModal {
+    left: 50%;
+    right: auto;
+    width: 50vw;
+    max-width: 50vw;
+    min-width: 720px;
+    margin-left: 0;
+    transform: translateX(-50%);
+}
+
+.tradePickerModal .landUnitsTableWrap {
+    overflow-x: hidden;
+}
+
+.tradePickerModal .landUnitsTable {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 11px;
+}
+
+.tradePickerModal .landUnitsTable > thead > tr > th,
+.tradePickerModal .landUnitsTable > tbody > tr > td {
+    padding: 4px 3px;
+}
+
+.tradePickerCityTable .landUnitsPositionCol {
+    width: 34px;
+}
+
+.tradePickerCityTable .landUnitsNameCol {
+    width: 96px;
+    white-space: nowrap;
+}
+
+.tradePickerCityTable > thead > tr > th:nth-child(1) { width: 44px; }
+.tradePickerCityTable > thead > tr > th:nth-child(5) { width: 42px; }
+.tradePickerCityTable > thead > tr > th:nth-child(n+6) { width: 44px; }
+
+.tradePickerWarehouseTable .landUnitsPositionCol {
+    width: 48px;
+}
+
+.tradePickerWarehouseTable .landUnitsNameCol {
+    width: 52px;
+}
+
+.tradePickerWarehouseTable > thead > tr > th:nth-child(1) { width: 64px; }
+.tradePickerWarehouseTable > thead > tr > th:nth-child(n+5) { width: 46px; }
+
+.tradePickerCarrierTable .landUnitsPositionCol {
+    width: 52px;
+}
+
+.tradePickerCarrierTable > thead > tr > th:nth-child(1) { width: 62px; }
+.tradePickerCarrierTable > thead > tr > th:nth-child(n+4) { width: 66px; }
+
+.tradePickerModal .landUnitsModalBody {
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
 }
 
 .tradeTurnSheetsGrid {

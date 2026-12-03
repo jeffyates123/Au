@@ -209,7 +209,24 @@
 
   <div class="landUnitsTabPane" ng-show="activeTradeTab === 'trading'">
     <div class="tradeCalculatorHeader">
-      <div class="tradeCalculatorCity">{{getTradeSelectionTitle()}}</div>
+      <div class="tradePhasePicker">
+        <button
+          type="button"
+          class="btn btn-sm"
+          ng-class="getTradePickButtonClass('from')"
+          ng-click="openTradePicker('from')"
+        >
+          {{getTradePickButtonLabel('from')}}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          ng-class="getTradePickButtonClass('to')"
+          ng-click="openTradePicker('to')"
+        >
+          {{getTradePickButtonLabel('to')}}
+        </button>
+      </div>
       <div class="tradeCalculatorActions">
         <button
           type="button"
@@ -217,13 +234,6 @@
           ng-click="clearTradingGridInputs()"
         >
           Clear
-        </button>
-        <button
-          type="button"
-          class="btn btn-default btn-sm"
-          ng-click="startNewTrade()"
-        >
-          New Trade
         </button>
         <button
           type="button"
@@ -254,260 +264,23 @@
       {{tradeSyncMessage}}
     </div>
 
-    <div class="tradePhasePicker">
-      <button
-        type="button"
-        class="btn btn-sm"
-        ng-class="selectedTradeSection === 'ts17' ? 'btn-primary' : 'btn-default'"
-        ng-click="selectTradeSection('ts17')"
-      >
-        Trade 17
-      </button>
-      <button
-        type="button"
-        class="btn btn-sm"
-        ng-class="selectedTradeSection === 'ts19' ? 'btn-primary' : 'btn-default'"
-        ng-click="selectTradeSection('ts19')"
-      >
-        Trade 19
-      </button>
-    </div>
-    <div class="tradePhasePicker" ng-show="selectedTradeSection">
-      <button
-        type="button"
-        class="btn btn-sm"
-        ng-repeat="sphere in tradeSphereChoices"
-        ng-class="selectedTradeSphere === sphere.key ? 'btn-primary' : 'btn-default'"
-        ng-click="selectTradeSphere(sphere.key)"
-      >
-        {{sphere.label}}
-      </button>
-    </div>
-
-    <div class="alert alert-info" ng-show="!selectedTradeSection">
-      Select Trade 17 or Trade 19.
-    </div>
-    <div class="alert alert-info" ng-show="selectedTradeSection && !selectedTradeSphere">
-      Select a sphere.
-    </div>
-    <div class="alert alert-info" ng-show="selectedTradeSection && selectedTradeSphere && !selectedTradeFrom">
-      Select the From item: warehouse, baggage train, merchant ship, or trade city.
-      <span ng-show="selectedTradeSection === 'ts19'">Goods include every TS17 order.</span>
+    <div class="alert alert-info" ng-show="!selectedTradeFrom && !selectedTradeTo">
+      Pick From or Pick To to begin.
     </div>
     <div class="alert alert-info" ng-show="selectedTradeFrom && !selectedTradeTo">
-      {{getTradeToPrompt()}}
+      Pick To in the same sphere.
     </div>
+    <div class="alert alert-info" ng-show="selectedTradeTo && !selectedTradeFrom">
+      Pick From in the same sphere.
+    </div>
+
     <div
       class="alert"
       ng-class="tradePositionHintIsWarning() ? 'alert-warning' : 'alert-info'"
-      ng-show="isTradeReadyForInput()"
+      ng-show="isTradeReadyForInput() && !tradeSyncMessage && tradePositionHintIsWarning()"
     >
       {{getTradePositionHint()}}
     </div>
-
-    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="getVisibleTradeCityRows().length">
-      <span class="landUnitsSectionTitle">Trade Cities</span>
-      <span class="landUnitsSectionMeta">{{getVisibleTradeCityRows().length}}</span>
-    </div>
-    <div class="landUnitsTableWrap" ng-show="getVisibleTradeCityRows().length && !isLoading">
-      <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable">
-        <thead>
-          <tr>
-            <th>ItemNo</th>
-            <th class="landUnitsPositionCol">X</th>
-            <th class="landUnitsPositionCol">Y</th>
-            <th class="landUnitsNameCol">Name</th>
-            <th>Owned</th>
-            <th>Rate</th>
-            <th>EctPts</th>
-            <th>Food</th>
-            <th>Stone</th>
-            <th>Wood</th>
-            <th>Ore</th>
-            <th>Zinc</th>
-            <th>Horses</th>
-            <th>Textiles</th>
-            <th>Wool</th>
-            <th>Gold</th>
-            <th>Wine</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            ng-repeat="city in getVisibleTradeCityRows() track by city.id"
-            ng-click="selectTradeEndpoint('city', city)"
-            ng-class="{ active: isTradeEndpointSelected('city', city.itemNo), tradeOwnedCityRow: city.isOwned }"
-          >
-            <td>{{city.itemNo}}</td>
-            <td class="landUnitsPositionCol">{{city.x}}</td>
-            <td class="landUnitsPositionCol">{{city.y}}</td>
-            <td class="landUnitsNameCol">{{city.name}}</td>
-            <td>{{city.isOwned ? 'Yes' : 'No'}}</td>
-            <td>{{city.rate}}</td>
-            <td>{{city.ectPts}}</td>
-            <td>{{city.food}}</td>
-            <td>{{city.stone}}</td>
-            <td>{{city.wood}}</td>
-            <td>{{city.ore}}</td>
-            <td>{{city.zinc}}</td>
-            <td>{{city.horses}}</td>
-            <td>{{city.textiles}}</td>
-            <td>{{city.wool}}</td>
-            <td>{{city.gold}}</td>
-            <td>{{city.wine}}</td>
-          </tr>
-          <tr ng-if="getVisibleTradeCityRows().length === 0">
-            <td colspan="17" class="text-muted">
-              No trade cities found for this turn.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="getVisibleTradeWarehouseRows().length">
-      <span class="landUnitsSectionTitle">Warehouses</span>
-      <span class="landUnitsSectionMeta">{{getVisibleTradeWarehouseRows().length}}</span>
-    </div>
-    <div class="landUnitsTableWrap" ng-show="getVisibleTradeWarehouseRows().length && !isLoading">
-      <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable">
-        <thead>
-          <tr>
-            <th></th>
-            <th class="landUnitsPositionCol">Inhab.</th>
-            <th class="landUnitsPositionCol">-Foreign</th>
-            <th class="landUnitsNameCol">Mny</th>
-            <th>Citz</th>
-            <th>EcPt</th>
-            <th>Food</th>
-            <th>Stone</th>
-            <th>Wood</th>
-            <th>Ore</th>
-            <th>Zinc</th>
-            <th>Horses</th>
-            <th>Textiles</th>
-            <th>Wool</th>
-            <th>Gold</th>
-            <th>Wine</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            ng-repeat="warehouse in getVisibleTradeWarehouseRows() track by warehouse.itemNo"
-            ng-click="selectTradeEndpoint('warehouse', warehouse)"
-            ng-class="{ active: isTradeEndpointSelected('warehouse', warehouse.itemNo) }"
-          >
-            <td>{{warehouse.warehouseLabel}}</td>
-            <td class="landUnitsPositionCol">{{warehouse.inhabitants}}</td>
-            <td class="landUnitsPositionCol">{{warehouse.foreign}}</td>
-            <td class="landUnitsNameCol">{{warehouse.money}}</td>
-            <td>{{warehouse.citizens}}</td>
-            <td>{{warehouse.ectPts}}</td>
-            <td>{{warehouse.food}}</td>
-            <td>{{warehouse.stone}}</td>
-            <td>{{warehouse.wood}}</td>
-            <td>{{warehouse.ore}}</td>
-            <td>{{warehouse.zinc}}</td>
-            <td>{{warehouse.horses}}</td>
-            <td>{{warehouse.textiles}}</td>
-            <td>{{warehouse.wool}}</td>
-            <td>{{warehouse.gold}}</td>
-            <td>{{warehouse.wine}}</td>
-          </tr>
-          <tr ng-if="getVisibleTradeWarehouseRows().length === 0">
-            <td colspan="16" class="text-muted">
-              No warehouse in this sphere.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="getVisibleTradeBaggageTrainRows().length">
-      <span class="landUnitsSectionTitle">Baggage Trains</span>
-      <span class="landUnitsSectionMeta">{{getVisibleTradeBaggageTrainRows().length}}</span>
-    </div>
-    <div class="landUnitsTableWrap" ng-show="getVisibleTradeBaggageTrainRows().length && !isLoading">
-      <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable">
-        <thead>
-          <tr>
-            <th>ItemNo</th>
-            <th class="landUnitsPositionCol">X</th>
-            <th class="landUnitsPositionCol">Y</th>
-            <th>Goods 1</th>
-            <th>Quantity 1</th>
-            <th>Goods 2</th>
-            <th>Quantity 2</th>
-            <th>Money</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            ng-repeat="train in getVisibleTradeBaggageTrainRows() track by train.id"
-            ng-click="selectTradeEndpoint('train', train)"
-            ng-class="{ active: isTradeEndpointSelected('train', train.itemNo) }"
-          >
-            <td>{{train.itemNo}}</td>
-            <td class="landUnitsPositionCol">{{train.x}}</td>
-            <td class="landUnitsPositionCol">{{train.y}}</td>
-            <td>{{formatTradeGoodsWithName(train.goods1)}}</td>
-            <td>{{train.quantity1}}</td>
-            <td>{{formatTradeGoodsWithName(train.goods2)}}</td>
-            <td>{{train.quantity2}}</td>
-            <td>{{train.money}}</td>
-          </tr>
-          <tr ng-if="getVisibleTradeBaggageTrainRows().length === 0">
-            <td colspan="8" class="text-muted">
-              No baggage trains found in this sphere.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="getVisibleTradeMerchantShipRows().length">
-      <span class="landUnitsSectionTitle">Merchant Ships</span>
-      <span class="landUnitsSectionMeta">{{getVisibleTradeMerchantShipRows().length}}</span>
-    </div>
-    <div class="landUnitsTableWrap" ng-show="getVisibleTradeMerchantShipRows().length && !isLoading">
-      <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable">
-        <thead>
-          <tr>
-            <th>ItemNo</th>
-            <th class="landUnitsPositionCol">X</th>
-            <th class="landUnitsPositionCol">Y</th>
-            <th>Goods 1</th>
-            <th>Quantity 1</th>
-            <th>Goods 2</th>
-            <th>Quantity 2</th>
-            <th>Money</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            ng-repeat="ship in getVisibleTradeMerchantShipRows() track by ship.id"
-            ng-click="selectTradeEndpoint('merchant', ship)"
-            ng-class="{ active: isTradeEndpointSelected('merchant', ship.itemNo) }"
-          >
-            <td>{{ship.itemNo}}</td>
-            <td class="landUnitsPositionCol">{{ship.x}}</td>
-            <td class="landUnitsPositionCol">{{ship.y}}</td>
-            <td>{{formatTradeGoodsWithName(ship.goods1)}}</td>
-            <td>{{ship.quantity1}}</td>
-            <td>{{formatTradeGoodsWithName(ship.goods2)}}</td>
-            <td>{{ship.quantity2}}</td>
-            <td>{{ship.money}}</td>
-          </tr>
-          <tr ng-if="getVisibleTradeMerchantShipRows().length === 0">
-            <td colspan="8" class="text-muted">
-              No merchant ships found in this sphere.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
 
     <div class="landUnitsTableWrap" ng-show="isTradeReadyForInput()">
       <table class="table landUnitsTable tradeCalculatorTable">
@@ -578,106 +351,9 @@
       </table>
     </div>
 
-    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary">
-      <span class="landUnitsSectionTitle">Saved Trades</span>
-      <span class="landUnitsSectionMeta">{{savedTradingRows.length}}</span>
-    </div>
-    <div class="landUnitsTableWrap">
-      <table class="table landUnitsTable tradeCalculatorTable">
-        <thead>
-          <tr>
-            <th>Id</th>
-            <th>Good</th>
-            <th>GF</th>
-            <th>Rate</th>
-            <th>Stock</th>
-            <th>WH/BagT</th>
-            <th>Stock+W/H</th>
-            <th>D. Buy Qty</th>
-            <th>Total Direct</th>
-            <th>Net Stock</th>
-            <th>Qty</th>
-            <th>n</th>
-            <th>Total Sell</th>
-            <th>Profit LD</th>
-            <th>Trade City</th>
-            <th>Id</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr ng-repeat="row in savedTradingRows track by row.key">
-            <td>{{getTradingGoodsCode(row)}}</td>
-            <td>{{row.label}}</td>
-            <td>{{row.goodsFactor}}</td>
-            <td>{{row.rate}}</td>
-            <td>{{row.stock}}</td>
-            <td>{{row.warehouse}}</td>
-            <td>{{getTradingStockPlusWarehouse(row)}}</td>
-            <td>{{row.directBuyQty}}</td>
-            <td>{{row.totalDirect == null ? 0 : row.totalDirect}}</td>
-            <td>{{row.netStock}}</td>
-            <td>{{row.qty}}</td>
-            <td>{{row.n}}</td>
-            <td>{{row.totalSell == null ? 0 : row.totalSell}}</td>
-            <td>{{row.profitLd == null ? 0 : row.profitLd}}</td>
-            <td>{{row.cityName}}</td>
-            <td>{{row.cityItemNo}}</td>
-          </tr>
-          <tr ng-if="!savedTradingRows || savedTradingRows.length === 0">
-            <td colspan="16" class="text-muted">
-              No saved city trades in TS17/TS19.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary">
-      <span class="landUnitsSectionTitle">Saved Transfers</span>
-      <span class="landUnitsSectionMeta">{{savedTransferRows.length}}</span>
-    </div>
-    <div class="landUnitsTableWrap">
-      <table class="table landUnitsTable tradeCalculatorTable">
-        <thead>
-          <tr>
-            <th>Id</th>
-            <th>Good</th>
-            <th>Qty</th>
-            <th>From</th>
-            <th>To</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr ng-repeat="row in savedTransferRows track by row.key">
-            <td>{{row.goodsId}}</td>
-            <td>{{row.label}}</td>
-            <td>{{row.quantity}}</td>
-            <td>{{row.fromLabel}}</td>
-            <td>{{row.toLabel}}</td>
-          </tr>
-          <tr ng-if="!savedTransferRows || savedTransferRows.length === 0">
-            <td colspan="5" class="text-muted">
-              No saved warehouse, baggage train, or merchant ship transfers in TS17/TS19.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="tradeTurnSheetsHeader">
-      <button type="button" class="btn btn-link btn-sm tradeTurnSheetsToggle" ng-click="toggleTradeTurnSheets()">
-        <span ng-show="tradeTurnSheetsCollapsed">&#9654;</span>
-        <span ng-show="!tradeTurnSheetsCollapsed">&#9660;</span>
-        TS17 / TS19 Rows
-      </button>
-      <span class="tradeTurnSheetsCounts">
-        TS17: {{ts17Rows.length}} rows | TS19: {{ts19Rows.length}} rows
-      </span>
-    </div>
-
-    <div class="tradeTurnSheetsGrid" ng-show="!tradeTurnSheetsCollapsed">
+    <div class="tradeTurnSheetsGrid">
       <div class="tradeTurnSheetsPane">
-        <div class="tradeTurnSheetsPaneTitle">TS17 TradeAndLoading1</div>
+        <div class="tradeTurnSheetsPaneTitle">TS17 - Trade and Loading 1</div>
         <div class="landUnitsTableWrap">
           <table class="table landUnitsTable tradeTurnSheetsTable">
             <thead>
@@ -725,7 +401,7 @@
         </div>
       </div>
       <div class="tradeTurnSheetsPane">
-        <div class="tradeTurnSheetsPaneTitle">TS19 TradeAndLoading2</div>
+        <div class="tradeTurnSheetsPaneTitle">TS19 - Trade and Loading 2</div>
         <div class="landUnitsTableWrap">
           <table class="table landUnitsTable tradeTurnSheetsTable">
             <thead>
@@ -773,6 +449,253 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div
+    class="landUnitsModalBackdrop"
+    ng-show="tradePickerModal.isOpen"
+    ng-click="closeTradePickerModal()"
+  ></div>
+  <div class="landUnitsModal tradePickerModal" ng-show="tradePickerModal.isOpen">
+    <div class="landUnitsModalHeader">
+      <div>
+        <h3>{{tradePickerModal.side === 'to' ? 'Pick To' : 'Pick From'}}</h3>
+      </div>
+      <button type="button" class="close" ng-click="closeTradePickerModal()">
+        &times;
+      </button>
+    </div>
+    <div class="landUnitsModalBody">
+      <div class="tradePhasePicker">
+        <span class="tradePickerChoiceLabel">Sphere:</span>
+        <button
+          type="button"
+          class="btn btn-sm"
+          ng-repeat="sphere in tradeSphereChoices"
+          ng-class="tradePickerModal.selectedSphere === sphere.key ? 'btn-primary' : 'btn-default'"
+          ng-click="selectTradePickerSphere(sphere.key)"
+          ng-disabled="isTradePickerSphereDisabled(sphere.key)"
+        >
+          {{sphere.label}}
+        </button>
+      </div>
+      <div class="tradePhasePicker tradePickerTypeRow">
+        <span class="tradePickerChoiceLabel">Type:</span>
+        <label class="tradePickerRadio" ng-repeat="choice in tradePickerKindChoices">
+          <input
+            type="radio"
+            name="tradePickerType"
+            ng-checked="tradePickerModal.selectedKind === choice.key"
+            ng-click="selectTradePickerKind(choice.key)"
+            ng-disabled="isTradePickerKindDisabled(choice.key)"
+          />
+          {{choice.label}}
+        </label>
+      </div>
+
+      <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="tradePickerModal.selectedKind === 'city'">
+        <span class="landUnitsSectionTitle">Trade Cities</span>
+        <span class="landUnitsSectionMeta">{{getVisibleTradeCityRows().length}}</span>
+      </div>
+      <div class="landUnitsTableWrap" ng-show="tradePickerModal.selectedKind === 'city' && !isLoading">
+        <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable tradePickerCityTable">
+          <thead>
+            <tr>
+              <th>ItemNo</th>
+              <th class="landUnitsPositionCol">X</th>
+              <th class="landUnitsPositionCol">Y</th>
+              <th class="landUnitsNameCol">Name</th>
+              <th>Owned</th>
+              <th>Rate</th>
+              <th>EctPts</th>
+              <th>Food</th>
+              <th>Stone</th>
+              <th>Wood</th>
+              <th>Ore</th>
+              <th>Zinc</th>
+              <th>Horses</th>
+              <th>Textiles</th>
+              <th>Wool</th>
+              <th>Gold</th>
+              <th>Wine</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              ng-repeat="city in getVisibleTradeCityRows() track by city.id"
+              ng-click="pickTradeEndpointFromModal('city', city)"
+              ng-class="{ active: isTradeEndpointSelected('city', city.itemNo), tradeOwnedCityRow: city.isOwned }"
+            >
+              <td>{{city.itemNo}}</td>
+              <td class="landUnitsPositionCol">{{city.x}}</td>
+              <td class="landUnitsPositionCol">{{city.y}}</td>
+              <td class="landUnitsNameCol">{{city.name}}</td>
+              <td>{{city.isOwned ? 'Yes' : 'No'}}</td>
+              <td>{{city.rate}}</td>
+              <td>{{city.ectPts}}</td>
+              <td>{{city.food}}</td>
+              <td>{{city.stone}}</td>
+              <td>{{city.wood}}</td>
+              <td>{{city.ore}}</td>
+              <td>{{city.zinc}}</td>
+              <td>{{city.horses}}</td>
+              <td>{{city.textiles}}</td>
+              <td>{{city.wool}}</td>
+              <td>{{city.gold}}</td>
+              <td>{{city.wine}}</td>
+            </tr>
+            <tr ng-if="getVisibleTradeCityRows().length === 0">
+              <td colspan="17" class="text-muted">
+                No trade cities found for this pick.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="tradePickerModal.selectedKind === 'warehouse'">
+        <span class="landUnitsSectionTitle">Warehouses</span>
+        <span class="landUnitsSectionMeta">{{getVisibleTradeWarehouseRows().length}}</span>
+      </div>
+      <div class="landUnitsTableWrap" ng-show="tradePickerModal.selectedKind === 'warehouse' && !isLoading">
+        <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable tradePickerWarehouseTable">
+          <thead>
+            <tr>
+              <th></th>
+              <th class="landUnitsPositionCol">Inhab.</th>
+              <th class="landUnitsPositionCol">-Foreign</th>
+              <th class="landUnitsNameCol">Mny</th>
+              <th>Citz</th>
+              <th>EcPt</th>
+              <th>Food</th>
+              <th>Stone</th>
+              <th>Wood</th>
+              <th>Ore</th>
+              <th>Zinc</th>
+              <th>Horses</th>
+              <th>Textiles</th>
+              <th>Wool</th>
+              <th>Gold</th>
+              <th>Wine</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              ng-repeat="warehouse in getVisibleTradeWarehouseRows() track by warehouse.itemNo"
+              ng-click="pickTradeEndpointFromModal('warehouse', warehouse)"
+              ng-class="{ active: isTradeEndpointSelected('warehouse', warehouse.itemNo) }"
+            >
+              <td>{{warehouse.warehouseLabel}}</td>
+              <td class="landUnitsPositionCol">{{warehouse.inhabitants}}</td>
+              <td class="landUnitsPositionCol">{{warehouse.foreign}}</td>
+              <td class="landUnitsNameCol">{{warehouse.money}}</td>
+              <td>{{warehouse.citizens}}</td>
+              <td>{{warehouse.ectPts}}</td>
+              <td>{{warehouse.food}}</td>
+              <td>{{warehouse.stone}}</td>
+              <td>{{warehouse.wood}}</td>
+              <td>{{warehouse.ore}}</td>
+              <td>{{warehouse.zinc}}</td>
+              <td>{{warehouse.horses}}</td>
+              <td>{{warehouse.textiles}}</td>
+              <td>{{warehouse.wool}}</td>
+              <td>{{warehouse.gold}}</td>
+              <td>{{warehouse.wine}}</td>
+            </tr>
+            <tr ng-if="getVisibleTradeWarehouseRows().length === 0">
+              <td colspan="16" class="text-muted">
+                No warehouses found for this pick.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="tradePickerModal.selectedKind === 'train'">
+        <span class="landUnitsSectionTitle">Baggage Trains</span>
+        <span class="landUnitsSectionMeta">{{getVisibleTradeBaggageTrainRows().length}}</span>
+      </div>
+      <div class="landUnitsTableWrap" ng-show="tradePickerModal.selectedKind === 'train' && !isLoading">
+        <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable tradePickerCarrierTable">
+          <thead>
+            <tr>
+              <th>ItemNo</th>
+              <th class="landUnitsPositionCol">X</th>
+              <th class="landUnitsPositionCol">Y</th>
+              <th>Goods 1</th>
+              <th>Quantity 1</th>
+              <th>Goods 2</th>
+              <th>Quantity 2</th>
+              <th>Money</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              ng-repeat="train in getVisibleTradeBaggageTrainRows() track by train.id"
+              ng-click="pickTradeEndpointFromModal('train', train)"
+              ng-class="{ active: isTradeEndpointSelected('train', train.itemNo) }"
+            >
+              <td>{{train.itemNo}}</td>
+              <td class="landUnitsPositionCol">{{train.x}}</td>
+              <td class="landUnitsPositionCol">{{train.y}}</td>
+              <td>{{formatTradeGoodsWithName(train.goods1)}}</td>
+              <td>{{train.quantity1}}</td>
+              <td>{{formatTradeGoodsWithName(train.goods2)}}</td>
+              <td>{{train.quantity2}}</td>
+              <td>{{train.money}}</td>
+            </tr>
+            <tr ng-if="getVisibleTradeBaggageTrainRows().length === 0">
+              <td colspan="8" class="text-muted">
+                No baggage trains found for this pick.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="tradePickerModal.selectedKind === 'merchant'">
+        <span class="landUnitsSectionTitle">Merchant Ships</span>
+        <span class="landUnitsSectionMeta">{{getVisibleTradeMerchantShipRows().length}}</span>
+      </div>
+      <div class="landUnitsTableWrap" ng-show="tradePickerModal.selectedKind === 'merchant' && !isLoading">
+        <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable tradePickerCarrierTable">
+          <thead>
+            <tr>
+              <th>ItemNo</th>
+              <th class="landUnitsPositionCol">X</th>
+              <th class="landUnitsPositionCol">Y</th>
+              <th>Goods 1</th>
+              <th>Quantity 1</th>
+              <th>Goods 2</th>
+              <th>Quantity 2</th>
+              <th>Money</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              ng-repeat="ship in getVisibleTradeMerchantShipRows() track by ship.id"
+              ng-click="pickTradeEndpointFromModal('merchant', ship)"
+              ng-class="{ active: isTradeEndpointSelected('merchant', ship.itemNo) }"
+            >
+              <td>{{ship.itemNo}}</td>
+              <td class="landUnitsPositionCol">{{ship.x}}</td>
+              <td class="landUnitsPositionCol">{{ship.y}}</td>
+              <td>{{formatTradeGoodsWithName(ship.goods1)}}</td>
+              <td>{{ship.quantity1}}</td>
+              <td>{{formatTradeGoodsWithName(ship.goods2)}}</td>
+              <td>{{ship.quantity2}}</td>
+              <td>{{ship.money}}</td>
+            </tr>
+            <tr ng-if="getVisibleTradeMerchantShipRows().length === 0">
+              <td colspan="8" class="text-muted">
+                No merchant ships found for this pick.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
   <div
     class="landUnitsModalBackdrop"
@@ -812,6 +735,8 @@
           <thead>
             <tr>
               <th>Ship</th>
+              <th>Name</th>
+              <th>MP</th>
               <th>Type</th>
               <th>Position</th>
               <th>Condition</th>
@@ -824,6 +749,8 @@
           <tbody>
             <tr ng-repeat="ship in boardingModal.fleets track by ship.fleetNo">
               <td>{{ship.fleetNo}}</td>
+              <td>{{ship.shipName}}</td>
+              <td>{{ship.mp}}</td>
               <td>{{ship.typeLabel}}</td>
               <td>{{ship.position}}</td>
               <td>{{ship.conditionLabel}}</td>

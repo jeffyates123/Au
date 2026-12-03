@@ -14,7 +14,7 @@ The TS18 strip is shown in Terrain, State, and Movement, and hidden in Productio
 
 ## Rules
 
-The map supports Europe, Caribbean, and India with coordinate/sphere-aware data. Selecting a movement item that already has a routed TS18 jumps to that row. Any other selection writes the TS18 row and autosaves immediately. Leaving an unrouted row clears it and autosaves the clear. A route consumes movement points and autosaves again. Double-clicking the selected item’s own square clears that route.
+The map supports Europe, Caribbean, and India with coordinate/sphere-aware data. Selecting a movement item reuses its existing TS18 when one exists, shows the reachable zone, and autosaves a new row only when none exists. The next click inside that zone writes the route and does not select another unit there. A click outside the zone cancels the attempt, then acts as a normal map click. A square that shows one of your units opens movement even when you do not own it. Leaving an unrouted row clears it and autosaves the clear. Double-clicking the selected item’s own square clears that route.
 
 Movement embeds reusable Existing Army and Existing Navy views:
 

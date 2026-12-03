@@ -62,6 +62,7 @@ austerlitzModule.controller('turnMapsController', function (
         populationDensityIndex: 0,
         movementInitialAutoSelectionDone: false,
         suppressCoordinatePickerOpenUntil: 0,
+        awaitingMovementDestination: false,
         movementPickerDisplayMode: 'modal',
         allOrdersModal: {
             isOpen: false,
@@ -251,6 +252,17 @@ austerlitzModule.controller('turnMapsController', function (
         });
     }
 
+    $scope.isMovementXFleetMoved = function (ship) {
+        var fleetNo = toMovementXAssignmentNo(ship && ship.fleet);
+        if (fleetNo == null || fleetNo < 11 || fleetNo > 30) return false;
+
+        return ($scope.tsMovementList || []).some(function (movementRow) {
+            return $scope.hasMovementItemNo(movementRow)
+                && $scope.hasAnyMovementDirectionOrDistance(movementRow)
+                && movementRow.itemNo == fleetNo;
+        });
+    };
+
     $scope.selectMovementXNavyShip = function (ship, selectionType) {
         if (!ship || ship.id == null) return;
 
@@ -262,25 +274,49 @@ austerlitzModule.controller('turnMapsController', function (
 
         var effectiveFleetNo = toMovementXAssignmentNo(ship.fleet);
         var selectedItem = withMovementXAssignment(movementItem, effectiveFleetNo);
+        var isFleetNumber = effectiveFleetNo != null && effectiveFleetNo >= 11 && effectiveFleetNo <= 30;
 
-        if (selectionType === 'fleet') {
-            if (effectiveFleetNo == null || effectiveFleetNo < 11 || effectiveFleetNo > 30) return;
+        if (selectionType === 'resetFleet' || selectionType === 'fleet') {
+            if (!isFleetNumber) return;
+            if (selectionType === 'resetFleet') {
+                $scope.movementXSelectedItemNo = ship.id;
+                $scope.movementXSelectedType = 'Item';
+            } else {
+                $scope.movementXSelectedItemNo = effectiveFleetNo;
+                $scope.movementXSelectedType = 'Fleet';
+            }
+            $scope.movementXPickerShowCurrentSelection = true;
+
+            var fleetSummary = $scope.getFederationMovementSummary(effectiveFleetNo);
+            if (!fleetSummary || fleetSummary.itemNo == null) {
+                selectedItem = angular.extend({}, selectedItem, {
+                    itemNo: effectiveFleetNo,
+                    originalItemNo: effectiveFleetNo,
+                    itemTypeName: 'Fed',
+                    fed: null
+                });
+            }
+            $scope.selectMovementOrderItem(selectedItem, selectionType);
+            return;
+        }
+
+        var fleetMovedIndex = isFleetNumber
+            ? $scope.findRoutedMovementOrderIndexByItemNo(effectiveFleetNo)
+            : -1;
+        if (fleetMovedIndex >= 0) {
             $scope.movementXSelectedItemNo = effectiveFleetNo;
             $scope.movementXSelectedType = 'Fleet';
             $scope.movementXPickerShowCurrentSelection = true;
+            $scope.showExistingMovementOrder(fleetMovedIndex);
+            return;
+        }
 
-            var federationSummary = $scope.getFederationMovementSummary(effectiveFleetNo);
-            if (federationSummary && federationSummary.itemNo != null) {
-                $scope.selectMovementOrderItem(selectedItem, 'fed');
-                return;
-            }
-
-            selectedItem = angular.extend({}, selectedItem, {
-                itemNo: effectiveFleetNo,
-                originalItemNo: effectiveFleetNo,
-                itemTypeName: 'Fed'
-            });
-            $scope.selectMovementOrderItem(selectedItem, 'item');
+        var shipMovedIndex = $scope.findRoutedMovementOrderIndexByItemNo(ship.id);
+        if (shipMovedIndex >= 0) {
+            $scope.movementXSelectedItemNo = ship.id;
+            $scope.movementXSelectedType = 'Item';
+            $scope.movementXPickerShowCurrentSelection = true;
+            $scope.showExistingMovementOrder(shipMovedIndex);
             return;
         }
 
@@ -309,6 +345,17 @@ austerlitzModule.controller('turnMapsController', function (
         });
     };
 
+    $scope.isMovementXFederationMoved = function (unit) {
+        var federationNo = toMovementXAssignmentNo(unit && unit.fed);
+        if (federationNo == null || federationNo < 61 || federationNo > 90) return false;
+
+        return ($scope.tsMovementList || []).some(function (movementRow) {
+            return $scope.hasMovementItemNo(movementRow)
+                && $scope.hasAnyMovementDirectionOrDistance(movementRow)
+                && movementRow.itemNo == federationNo;
+        });
+    };
+
     $scope.selectMovementXArmyUnit = function (unit, selectionType) {
         if (!unit || unit.id == null) {
             return;
@@ -323,22 +370,48 @@ austerlitzModule.controller('turnMapsController', function (
 
         var effectiveFederationNo = toMovementXAssignmentNo(unit.fed);
         var selectedItem = withMovementXAssignment(movementItem, effectiveFederationNo);
+        var isFederationAction = selectionType === "fed" || selectionType === "resetFed";
 
-        if (selectionType === "fed") {
-            $scope.movementXPickerPositionFilter = null;
-            $scope.movementXPickerSphereFilter = "All";
-            $scope.movementXSelectedItemNo = unit.fed;
-            $scope.movementXSelectedType = "Fed";
-        } else {
+        if (selectionType === "resetFed") {
             $scope.movementXSelectedItemNo = unit.id;
             $scope.movementXSelectedType = "Item";
+            $scope.movementXPickerShowCurrentSelection = true;
+            $scope.selectMovementOrderItem(selectedItem, selectionType);
+            return;
         }
 
+        if (isFederationAction) {
+            $scope.movementXSelectedItemNo = unit.fed;
+            $scope.movementXSelectedType = "Fed";
+            $scope.movementXPickerShowCurrentSelection = true;
+            $scope.selectMovementOrderItem(selectedItem, selectionType);
+            return;
+        }
+
+        var fedMovedIndex = effectiveFederationNo != null
+            ? $scope.findRoutedMovementOrderIndexByItemNo(effectiveFederationNo)
+            : -1;
+        if (fedMovedIndex >= 0 && effectiveFederationNo >= 61 && effectiveFederationNo <= 90) {
+            $scope.movementXSelectedItemNo = effectiveFederationNo;
+            $scope.movementXSelectedType = "Fed";
+            $scope.movementXPickerShowCurrentSelection = true;
+            $scope.showExistingMovementOrder(fedMovedIndex);
+            return;
+        }
+
+        var unitMovedIndex = $scope.findRoutedMovementOrderIndexByItemNo(unit.id);
+        if (unitMovedIndex >= 0) {
+            $scope.movementXSelectedItemNo = unit.id;
+            $scope.movementXSelectedType = "Item";
+            $scope.movementXPickerShowCurrentSelection = true;
+            $scope.showExistingMovementOrder(unitMovedIndex);
+            return;
+        }
+
+        $scope.movementXSelectedItemNo = unit.id;
+        $scope.movementXSelectedType = "Item";
         $scope.movementXPickerShowCurrentSelection = true;
-        $scope.selectMovementOrderItem(
-            selectedItem,
-            selectionType === "fed" ? "fed" : "item",
-        );
+        $scope.selectMovementOrderItem(selectedItem, "item");
     };
 
     $scope.isMovementXArmyUnitMoved = function (unit) {
@@ -410,6 +483,7 @@ austerlitzModule.controller('turnMapsController', function (
             currentRow.mpUsed = $scope.calculateMovementRowUsedMp(currentRow, selectedItem);
         }
 
+        if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
         $scope.queueAutoSaveTsGrid('Movement');
         $scope.focusCurrentMovementOrder();
     };

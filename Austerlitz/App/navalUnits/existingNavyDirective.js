@@ -13,6 +13,7 @@ austerlitzModule.directive("existingNavy", function () {
       pickerSphereFilter: "=?",
       onMovementSelect: "&",
       isMovementUnitMoved: "&",
+      isMovementFleetMoved: "&?",
       onFormFederationSaved: "&",
     },
     templateUrl: "/Templates/existingNavyTemplate.html",
@@ -50,12 +51,31 @@ austerlitzModule.directive("existingNavy", function () {
       $scope.selectMovementShip = function (ship, selectionType) {
         if (!ship || !$scope.isMovementSelectionMode()) return;
         if (
-          selectionType === "fleet" &&
+          (selectionType === "fleet" || selectionType === "resetFleet") &&
           (ship.fleet == null || ship.fleet === "")
         ) {
           return;
         }
         $scope.onMovementSelect({ ship: ship, selectionType: selectionType });
+      };
+
+      $scope.fleetHasMoved = function (ship) {
+        if (!$scope.isMovementSelectionMode() || !$scope.isMovementFleetMoved) {
+          return false;
+        }
+
+        return !!$scope.isMovementFleetMoved({ ship: ship });
+      };
+
+      $scope.movementFleetButtonLabel = function (ship) {
+        return $scope.fleetHasMoved(ship) ? "Reset Fleet" : "Move Fleet";
+      };
+
+      $scope.selectMovementFleet = function (ship) {
+        $scope.selectMovementShip(
+          ship,
+          $scope.fleetHasMoved(ship) ? "resetFleet" : "fleet",
+        );
       };
 
       $scope.isMovementShipSelected = function (ship) {

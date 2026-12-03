@@ -122,7 +122,7 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
             return;
         }
         if (row) {
-            $scope.movementClickRow({ entity: row });
+            $scope.movementClickRow({ entity: row }, $scope.orderUi && $scope.orderUi.awaitingMovementDestination === true);
         } else {
             $scope.selectedMovementRow = null;
             $scope.selectedMovementItemCoordinate = null;
@@ -170,6 +170,7 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         if (mode === 'movement') {
             var currentIndex = $scope.ensureCurrentOrderIndexForMode('movement');
             if (currentIndex !== nextIndex) {
+                if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
                 var currentRow = list[currentIndex];
                 if ($scope.shouldAutoClearUnroutedMovementOrder(currentRow)) {
                     $scope.clearMovementOrderRowValues(currentRow);
@@ -408,18 +409,18 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
     $scope.findMovementOrderIndexByItemNo = function (itemNo) {
         if (itemNo == null || itemNo === '' || !$scope.tsMovementList || !$scope.tsMovementList.length) return -1;
 
-        var foundIndex = -1;
+        var routedIndex = -1;
+        var unroutedIndex = -1;
         angular.forEach($scope.tsMovementList, function (movementRow, idx) {
-            if (foundIndex !== -1) return;
-            if (!$scope.hasMovementItemNo(movementRow)) return;
-            if (!$scope.hasAnyMovementDirectionOrDistance(movementRow)) return;
-
-            if (movementRow.itemNo == itemNo) {
-                foundIndex = idx;
+            if (!$scope.hasMovementItemNo(movementRow) || movementRow.itemNo != itemNo) return;
+            if ($scope.hasAnyMovementDirectionOrDistance(movementRow)) {
+                if (routedIndex === -1) routedIndex = idx;
+                return;
             }
+            if (unroutedIndex === -1) unroutedIndex = idx;
         });
 
-        return foundIndex;
+        return routedIndex >= 0 ? routedIndex : unroutedIndex;
     };
 
     $scope.getNextEmptyMovementOrderIndex = function () {
@@ -467,6 +468,43 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         return true;
     };
 
+    $scope.findRoutedMovementOrderIndexByItemNo = function (itemNo) {
+        if (itemNo == null || itemNo === '' || !$scope.tsMovementList || !$scope.tsMovementList.length) return -1;
+
+        var foundIndex = -1;
+        angular.forEach($scope.tsMovementList, function (movementRow, idx) {
+            if (foundIndex !== -1) return;
+            if (!$scope.hasMovementItemNo(movementRow)) return;
+            if (!$scope.hasAnyMovementDirectionOrDistance(movementRow)) return;
+            if (movementRow.itemNo == itemNo) foundIndex = idx;
+        });
+
+        return foundIndex;
+    };
+
+    $scope.showExistingMovementOrder = function (index) {
+        if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
+        $scope.selectOrderByIndex('movement', index);
+        if (!$scope.isMovementPickerPanelMode()) {
+            $scope.closeMovementPickerModal();
+        }
+    };
+
+    $scope.openMovementOrderForDestination = function (index, clearExistingRoute) {
+        $scope.selectOrderByIndex('movement', index);
+        if (!$scope.isMovementPickerPanelMode()) {
+            $scope.closeMovementPickerModal();
+        }
+
+        var targetRow = $scope.getCurrentMovementOrderRow();
+        if (clearExistingRoute && targetRow && $scope.hasAnyMovementDirectionOrDistance(targetRow)) {
+            $scope.clearMovementRouteSegments(targetRow);
+            $scope.queueAutoSaveTsGrid('Movement');
+        }
+
+        $scope.armMovementDestinationForCurrentRow();
+    };
+
     $scope.selectMovementOrderItem = function (itemRow, selectionType) {
         if (!itemRow) return;
         if (itemRow.isSelectable === false) return;
@@ -478,7 +516,9 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         var selectedXy = itemRow.xy;
         var selectedFederationNo = itemRow.fed;
 
-        if (selectionType === 'fed' && itemRow.fed != null && itemRow.fed !== '') {
+        var isFederationSelection = selectionType === 'fed' || selectionType === 'resetFed' || selectionType === 'fleet' || selectionType === 'resetFleet';
+        var clearExistingRoute = selectionType === 'resetFed' || selectionType === 'resetFleet';
+        if (isFederationSelection && itemRow.fed != null && itemRow.fed !== '') {
             var federationSummary = $scope.getFederationMovementSummary(itemRow.fed);
             if (!federationSummary || federationSummary.itemNo == null) return;
 
@@ -491,20 +531,14 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
 
         var exactMatchIndex = $scope.findMovementOrderIndexByItemNo(selectedItemNo);
         if (exactMatchIndex >= 0) {
-            $scope.selectOrderByIndex('movement', exactMatchIndex);
-            if (!$scope.isMovementPickerPanelMode()) {
-                $scope.closeMovementPickerModal();
-            }
+            $scope.openMovementOrderForDestination(exactMatchIndex, clearExistingRoute);
             return;
         }
 
         if (selectedFederationNo != null && selectedFederationNo !== '') {
             var federationMatchIndex = $scope.findMovementOrderIndexByItemNo(selectedFederationNo);
             if (federationMatchIndex >= 0) {
-                $scope.selectOrderByIndex('movement', federationMatchIndex);
-                if (!$scope.isMovementPickerPanelMode()) {
-                    $scope.closeMovementPickerModal();
-                }
+                $scope.openMovementOrderForDestination(federationMatchIndex, clearExistingRoute);
                 return;
             }
         }
@@ -531,7 +565,7 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         if (!$scope.isMovementPickerPanelMode()) {
             $scope.closeMovementPickerModal();
         }
-        $scope.focusCurrentMovementOrder();
+        $scope.armMovementDestinationForCurrentRow();
         $scope.queueAutoSaveTsGrid('Movement');
     };
 

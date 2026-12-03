@@ -188,6 +188,44 @@ austerlitzModule.controller(
       return getSphereForCoordinates(train && train.x, train && train.y);
     }
 
+    function isSeaTerrainCode(terrainCode) {
+      return ".+*".indexOf(toText(terrainCode, "")) >= 0;
+    }
+
+    function hasAdjacentSeaCoordinate(x, y) {
+      x = toInt(x, null);
+      y = toInt(y, null);
+      if (x == null || y == null) {
+        return false;
+      }
+      var turnReport = ($scope.masterData && $scope.masterData.turnReport) || {};
+      var mapCoordinates = turnReport.mapCoordinates || [];
+      var offsets = [
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1],
+      ];
+      for (var i = 0; i < offsets.length; i++) {
+        var cx = offsets[i][0];
+        var cy = offsets[i][1];
+        if (
+          cy < 0 ||
+          cy >= mapCoordinates.length ||
+          !mapCoordinates[cy] ||
+          cx < 0 ||
+          cx >= mapCoordinates[cy].length
+        ) {
+          continue;
+        }
+        var coord = mapCoordinates[cy][cx];
+        if (coord && isSeaTerrainCode(coord.terrain)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     function getTradeTrainStockByGoodsId(train, goodsId) {
       if (!train || goodsId == null) {
         return 0;
@@ -239,26 +277,6 @@ austerlitzModule.controller(
         }
       });
       return match;
-    }
-
-    function getCounterpartyStockByItemNoAndGood(sourceItemNo, goodsId, goodsKey) {
-      var sourceNo = toInt(sourceItemNo, null);
-      if (sourceNo == null) {
-        return 0;
-      }
-      if (sphereWarehouseNos[sourceNo]) {
-        var warehouseRow = getWarehouseRowByItemNo(sourceNo);
-        return Math.max(0, toInt(warehouseRow && goodsKey ? warehouseRow[goodsKey] : 0, 0));
-      }
-      var trainRow = getTradeTrainByItemNo(sourceNo);
-      if (trainRow) {
-        return getTradeTrainStockByGoodsId(trainRow, goodsId);
-      }
-      return getTradeTrainStockByGoodsId(getMerchantShipByItemNo(sourceNo), goodsId);
-    }
-
-    function isOwnedTradeCity(city) {
-      return !!(city && city.isOwned);
     }
 
     function refreshTradingSelectionLists() {
@@ -436,16 +454,7 @@ austerlitzModule.controller(
     }
 
     function canPairTradeKinds(fromKind, toKind) {
-      if (!fromKind || !toKind || fromKind === toKind) {
-        return false;
-      }
-      if (
-        (fromKind === "train" && toKind === "merchant") ||
-        (fromKind === "merchant" && toKind === "train")
-      ) {
-        return false;
-      }
-      return true;
+      return isTradeKindPairAllowed(fromKind, toKind);
     }
 
     function warehouseOwnsCity(warehouseEndpoint, cityEndpoint) {
@@ -455,6 +464,15 @@ austerlitzModule.controller(
         cityEndpoint.kind === "city" &&
         cityEndpoint.isOwned &&
         getWarehouseNoForCity(cityEndpoint) === warehouseEndpoint.itemNo
+      );
+    }
+
+    function isOwnedCoastalCityEndpoint(cityEndpoint) {
+      return !!(
+        cityEndpoint &&
+        cityEndpoint.kind === "city" &&
+        cityEndpoint.isOwned &&
+        hasAdjacentSeaCoordinate(cityEndpoint.x, cityEndpoint.y)
       );
     }
 
@@ -468,17 +486,59 @@ austerlitzModule.controller(
       if (fromEndpoint.sphere !== toEndpoint.sphere) {
         return false;
       }
-      if (fromEndpoint.kind === "warehouse" && toEndpoint.kind === "city") {
-        return warehouseOwnsCity(fromEndpoint, toEndpoint);
+      var fromKind = fromEndpoint.kind;
+      var toKind = toEndpoint.kind;
+
+      if (
+        (fromKind === "train" && toKind === "warehouse") ||
+        (fromKind === "warehouse" && toKind === "train")
+      ) {
+        return true;
       }
-      if (toEndpoint.kind === "warehouse" && fromEndpoint.kind === "city") {
-        return warehouseOwnsCity(toEndpoint, fromEndpoint);
+      if (
+        (fromKind === "train" && toKind === "merchant") ||
+        (fromKind === "merchant" && toKind === "train")
+      ) {
+        return true;
       }
-      return true;
+      if (
+        (fromKind === "train" && toKind === "train") ||
+        (fromKind === "merchant" && toKind === "merchant")
+      ) {
+        return true;
+      }
+      if (
+        (fromKind === "train" && toKind === "city") ||
+        (fromKind === "city" && toKind === "train")
+      ) {
+        return true;
+      }
+      if (
+        (fromKind === "warehouse" && toKind === "city") ||
+        (fromKind === "city" && toKind === "warehouse")
+      ) {
+        var warehouseEndpoint = fromKind === "warehouse" ? fromEndpoint : toEndpoint;
+        var cityEndpoint = fromKind === "city" ? fromEndpoint : toEndpoint;
+        return warehouseOwnsCity(warehouseEndpoint, cityEndpoint);
+      }
+      if (
+        (fromKind === "merchant" && toKind === "city") ||
+        (fromKind === "city" && toKind === "merchant")
+      ) {
+        var coastalCity = fromKind === "city" ? fromEndpoint : toEndpoint;
+        return isOwnedCoastalCityEndpoint(coastalCity);
+      }
+      if (
+        (fromKind === "warehouse" && toKind === "merchant") ||
+        (fromKind === "merchant" && toKind === "warehouse")
+      ) {
+        return true;
+      }
+      return false;
     }
 
-    function visibleTradeRows(kind) {
-      if (!$scope.selectedTradeSection || !$scope.selectedTradeSphere) {
+    function visibleTradeRows(kind, sphere, counterSelection) {
+      if (!sphere) {
         return [];
       }
       var sourceRows =
@@ -490,46 +550,18 @@ austerlitzModule.controller(
               ? $scope.playerMerchantShipRows || []
               : $scope.tradeCityRows || [];
       var rows = sourceRows.filter(function (row) {
-        return rowMatchesSelectedSphere(kind, row);
+        return rowMatchesSelectedSphere(kind, row, sphere);
       });
-      var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
+      var fromEndpoint = currentTradeEndpoint(counterSelection);
       if (!fromEndpoint) {
         return rows.map(function (row) {
           return withTs17Cargo(kind, row);
         });
       }
-      if (fromEndpoint.kind === kind) {
-        return rows
-          .filter(function (row) {
-            return toInt(row && row.itemNo, null) === fromEndpoint.itemNo;
-          })
-          .map(function (row) {
-            return withTs17Cargo(kind, row);
-          });
-      }
-      var toEndpoint = currentTradeEndpoint($scope.selectedTradeTo);
-      if (toEndpoint) {
-        if (toEndpoint.kind !== kind) {
-          return [];
-        }
-        return rows
-          .filter(function (row) {
-            return toInt(row && row.itemNo, null) === toEndpoint.itemNo;
-          })
-          .map(function (row) {
-            return withTs17Cargo(kind, row);
-          });
-      }
       return rows
         .filter(function (row) {
           var candidate = rowToTradeEndpoint(kind, row);
-          if (!isTradeCandidate(fromEndpoint, candidate)) {
-            return false;
-          }
-          if ($scope.selectedTradeSection !== "ts17") {
-            return true;
-          }
-          return !getTs17BlockReason(fromEndpoint, candidate);
+          return isTradeCandidate(fromEndpoint, candidate);
         })
         .map(function (row) {
           return withTs17Cargo(kind, row);
@@ -771,18 +803,18 @@ austerlitzModule.controller(
       return copy;
     }
 
-    function rowMatchesSelectedSphere(kind, row) {
-      if (!$scope.selectedTradeSphere || !row) {
+    function rowMatchesSelectedSphere(kind, row, sphere) {
+      if (!sphere || !row) {
         return false;
       }
       if (kind === "warehouse") {
-        return sphereForWarehouseNo(row.itemNo) === $scope.selectedTradeSphere;
+        return sphereForWarehouseNo(row.itemNo) === sphere;
       }
-      return (row.sphere || getSphereForCoordinates(row.x, row.y)) === $scope.selectedTradeSphere;
+      return (row.sphere || getSphereForCoordinates(row.x, row.y)) === sphere;
     }
 
     function withTs17Cargo(kind, row) {
-      if ($scope.selectedTradeSection !== "ts19" || !row) {
+      if (!row) {
         return row;
       }
       var endpoint = rowToTradeEndpoint(kind, row);
@@ -842,66 +874,84 @@ austerlitzModule.controller(
       return rounded.toFixed(1);
     }
 
-    function isInBarracksOrShipyard(endpoint) {
+    function formatTradeCoordinate(endpoint) {
+      if (!endpoint || endpoint.x == null || endpoint.y == null) {
+        return "no coordinate";
+      }
+      return endpoint.x + "/" + endpoint.y;
+    }
+
+    function isWarehouseOwnedCityTrade(fromEndpoint, toEndpoint) {
+      if (!fromEndpoint || !toEndpoint) {
+        return false;
+      }
+      if (fromEndpoint.kind === "warehouse" && toEndpoint.kind === "city") {
+        return warehouseOwnsCity(fromEndpoint, toEndpoint);
+      }
+      if (toEndpoint.kind === "warehouse" && fromEndpoint.kind === "city") {
+        return warehouseOwnsCity(toEndpoint, fromEndpoint);
+      }
+      return false;
+    }
+
+    function isInBarracks(endpoint) {
       if (!endpoint || endpoint.x == null || endpoint.y == null) {
         return false;
       }
       return !!buildBarracksCoordinateLookup()[endpoint.x + "," + endpoint.y];
     }
 
+    function warehouseMerchantTrade(fromEndpoint, toEndpoint) {
+      if (!fromEndpoint || !toEndpoint) {
+        return null;
+      }
+      if (fromEndpoint.kind === "warehouse" && toEndpoint.kind === "merchant") {
+        return { warehouse: fromEndpoint, ship: toEndpoint };
+      }
+      if (toEndpoint.kind === "warehouse" && fromEndpoint.kind === "merchant") {
+        return { warehouse: toEndpoint, ship: fromEndpoint };
+      }
+      return null;
+    }
+
     function getTs17BlockReason(fromEndpoint, toEndpoint) {
       if (!fromEndpoint || !toEndpoint) {
         return "Select a From item and a To item first.";
       }
-      if (fromEndpoint.sphere !== toEndpoint.sphere) {
-        return "TS17 needs both items in the same sphere.";
+      if (isWarehouseOwnedCityTrade(fromEndpoint, toEndpoint)) {
+        return null;
       }
-      var warehouseEndpoint =
-        fromEndpoint.kind === "warehouse" ? fromEndpoint : toEndpoint.kind === "warehouse" ? toEndpoint : null;
-      var otherEndpoint =
-        warehouseEndpoint === fromEndpoint ? toEndpoint : warehouseEndpoint === toEndpoint ? fromEndpoint : null;
-      if (warehouseEndpoint) {
-        if (otherEndpoint.kind === "city") {
-          if (!warehouseOwnsCity(warehouseEndpoint, otherEndpoint)) {
-            return "A warehouse cannot trade with a trade city you do not own.";
-          }
-          return null;
+      var warehouseShip = warehouseMerchantTrade(fromEndpoint, toEndpoint);
+      if (warehouseShip) {
+        if (warehouseShip.warehouse.sphere !== warehouseShip.ship.sphere) {
+          return "TS17 needs the warehouse and merchant ship in the same sphere.";
         }
-        if (!isInBarracksOrShipyard(otherEndpoint)) {
-          return (
-            "TS17 needs " +
-            tradeEndpointLabel(otherEndpoint) +
-            " in a barracks or shipyard."
-          );
+        if (!isInBarracks(warehouseShip.ship)) {
+          return "TS17 needs " + tradeEndpointLabel(warehouseShip.ship) + " in a barracks.";
         }
         return null;
       }
-        if (
-          fromEndpoint.x == null ||
-          fromEndpoint.y == null ||
-          toEndpoint.x == null ||
-          toEndpoint.y == null
-        ) {
-          return "TS17 needs both items on the same coordinate.";
-        }
-        if (fromEndpoint.x !== toEndpoint.x || fromEndpoint.y !== toEndpoint.y) {
-          return (
-            "TS17 needs the same coordinate. " +
-            tradeEndpointLabel(fromEndpoint) +
-            " is at " +
-            fromEndpoint.x +
-            "/" +
-            fromEndpoint.y +
-            " and " +
-            tradeEndpointLabel(toEndpoint) +
-            " is at " +
-            toEndpoint.x +
-            "/" +
-            toEndpoint.y +
-            "."
-          );
-        }
-        return null;
+      if (
+        fromEndpoint.x == null ||
+        fromEndpoint.y == null ||
+        toEndpoint.x == null ||
+        toEndpoint.y == null ||
+        fromEndpoint.x !== toEndpoint.x ||
+        fromEndpoint.y !== toEndpoint.y
+      ) {
+        return (
+          "TS17 needs the same coordinate. " +
+          tradeEndpointLabel(fromEndpoint) +
+          " is at " +
+          formatTradeCoordinate(fromEndpoint) +
+          " and " +
+          tradeEndpointLabel(toEndpoint) +
+          " is at " +
+          formatTradeCoordinate(toEndpoint) +
+          "."
+        );
+      }
+      return null;
     }
 
     function getTransferBlockReason(sectionKey, fromEndpoint, toEndpoint, goodsId, quantity, repeatCount) {
@@ -938,14 +988,6 @@ austerlitzModule.controller(
         var slots = projectCarrierSlots(toEndpoint);
         addSlotQty(slots, goodsId, requiredQty);
         var measured = measureCarrierSlots(slots);
-        if (measured.names.length > 2) {
-          return (
-            tradeEndpointLabel(toEndpoint) +
-            " would carry " +
-            measured.names.join(" and ") +
-            ". It can hold two goods types."
-          );
-        }
         var limit = carrierLoadLimit(toEndpoint);
         if (!(limit > 0)) {
           return tradeEndpointLabel(toEndpoint) + " has no loading capacity for its ship type.";
@@ -965,6 +1007,40 @@ austerlitzModule.controller(
       }
 
       return null;
+    }
+
+    function joinGoodsNames(names) {
+      if (!names || names.length === 0) {
+        return "";
+      }
+      if (names.length === 1) {
+        return names[0];
+      }
+      if (names.length === 2) {
+        return names[0] + " and " + names[1];
+      }
+      return names.slice(0, names.length - 1).join(", ") + " and " + names[names.length - 1];
+    }
+
+    function getCarrierGoodsTypeWarning(toEndpoint, goodsId, quantity) {
+      if (!toEndpoint || (toEndpoint.kind !== "train" && toEndpoint.kind !== "merchant")) {
+        return null;
+      }
+      if (toInt(goodsId, null) === moneyGoodsId) {
+        return null;
+      }
+      var slots = projectCarrierSlots(toEndpoint);
+      addSlotQty(slots, goodsId, quantity);
+      var measured = measureCarrierSlots(slots);
+      if (measured.names.length <= 2) {
+        return null;
+      }
+      return (
+        tradeEndpointLabel(toEndpoint) +
+        " would carry " +
+            measured.names.join(" and ") +
+        ". It can hold two goods types."
+      );
     }
 
     function getTradeRepeatCount(fromEndpoint, toEndpoint, row) {
@@ -988,239 +1064,6 @@ austerlitzModule.controller(
         });
       }
       return records;
-    }
-
-    function parseTradeReplayEntry(sectionKey, row) {
-      var marker = toText(row && row.rowMarker, "").toUpperCase();
-      if (marker && marker !== tradeRowMarker) {
-        return null;
-      }
-
-      var goodsId = toInt(row && row.goods, null);
-      var quantity = Math.max(0, toInt(row && row.quantity, 0));
-      if (goodsId == null || quantity <= 0) {
-        return null;
-      }
-
-      var fromNo = toInt(
-        sectionKey === "ts17"
-          ? row && row.from
-          : row && (row.source != null ? row.source : row.from),
-        null,
-      );
-      var toNo = toInt(
-        sectionKey === "ts17"
-          ? row && row.to
-          : row && (row.destination != null ? row.destination : row.to),
-        null,
-      );
-      if (fromNo == null || toNo == null) {
-        return null;
-      }
-
-      var cityLookup = getCityLookupByItemNo();
-      var fromIsTradeCity = !!cityLookup[fromNo];
-      var toIsTradeCity = !!cityLookup[toNo];
-      if (fromIsTradeCity === toIsTradeCity) {
-        return null;
-      }
-
-      return {
-        goodsId: goodsId,
-        quantity: quantity,
-        warehouseNo: fromIsTradeCity ? toNo : fromNo,
-        cityItemNo: fromIsTradeCity ? fromNo : toNo,
-        // Direction rule: TO trade city = sell, FROM trade city = buy.
-        isSell: toIsTradeCity,
-      };
-    }
-
-    function rebuildSavedTradingRows() {
-      var cityLookup = getCityLookupByItemNo();
-      var grouped = {};
-
-      function absorbRow(sectionKey, row) {
-        var parsed = parseTradeReplayEntry(sectionKey, row);
-        if (!parsed) {
-          return;
-        }
-        var key = parsed.cityItemNo + "|" + parsed.goodsId;
-        if (!grouped[key]) {
-          grouped[key] = {
-            cityItemNo: parsed.cityItemNo,
-            goodsId: parsed.goodsId,
-            warehouseNo: parsed.warehouseNo,
-            directBuyQty: 0,
-            sellN: 0,
-            sellQty: 0,
-          };
-        }
-
-        grouped[key].warehouseNo = parsed.warehouseNo;
-        if (parsed.isSell) {
-          grouped[key].sellN += 1;
-          if (!grouped[key].sellQty && parsed.quantity > 0) {
-            grouped[key].sellQty = parsed.quantity;
-          }
-        } else {
-          grouped[key].directBuyQty += parsed.quantity;
-        }
-      }
-
-      ($scope.ts17Rows || []).forEach(function (row) {
-        absorbRow("ts17", row);
-      });
-      ($scope.ts19Rows || []).forEach(function (row) {
-        absorbRow("ts19", row);
-      });
-
-      var rows = Object.keys(grouped)
-        .map(function (key) {
-          var source = grouped[key];
-          var city = cityLookup[source.cityItemNo];
-          if (!city) {
-            return null;
-          }
-
-          var goodsKey = tradeGoodsKeyById[source.goodsId];
-          var calcTemplate = ($scope.tradingCalcRows || []).find(function (row) {
-            return row.key === goodsKey;
-          }) || {
-            label: "Goods " + source.goodsId,
-            goodsFactor: 0,
-          };
-
-          var sourceItemNo =
-            source.warehouseNo != null ? source.warehouseNo : getWarehouseNoForCity(city);
-          var rate = Math.max(0, toNumber(city && city.rate, 0));
-          var stock = goodsKey ? Math.max(0, toNumber(city && city[goodsKey], 0)) : 0;
-          var warehouseStock = goodsKey
-            ? Math.max(0, toNumber(getCounterpartyStockByItemNoAndGood(sourceItemNo, source.goodsId, goodsKey), 0))
-            : 0;
-
-          var replayRow = {
-            key: "saved-" + source.cityItemNo + "-" + source.goodsId,
-            goodsId: source.goodsId,
-            label: calcTemplate.label,
-            goodsFactor: calcTemplate.goodsFactor,
-            rate: rate,
-            stock: stock,
-            warehouse: warehouseStock,
-            directBuyQty: source.directBuyQty,
-            qty: source.sellQty,
-            n: source.sellN,
-            cityItemNo: source.cityItemNo,
-            cityName: city.name,
-          };
-
-          var values = tradePriceFactory.calculate({
-            goodsFactor: replayRow.goodsFactor,
-            stock: replayRow.stock,
-            directBuyQty: replayRow.directBuyQty,
-            qty: replayRow.qty,
-            n: replayRow.n,
-            rate: rate,
-          });
-          replayRow.qtyS = values.qtyS;
-          replayRow.netStock = values.netStock;
-          replayRow.totalDirect = values.totalDirect;
-          replayRow.totalSell = values.totalSell;
-          replayRow.profitLd = values.profitLd;
-
-          return replayRow;
-        })
-        .filter(function (row) {
-          return !!row;
-        })
-        .sort(function (left, right) {
-          if (left.cityItemNo !== right.cityItemNo) {
-            return left.cityItemNo - right.cityItemNo;
-          }
-          return toText(left && left.label, "").localeCompare(toText(right && right.label, ""));
-        });
-
-      $scope.savedTradingRows = rows;
-      $scope.savedTransferRows = buildSavedTransferRows();
-    }
-
-    function readCargoOrder(sectionKey, row) {
-      var marker = toText(row && row.rowMarker, "").toUpperCase();
-      if (marker && marker !== tradeRowMarker) {
-        return null;
-      }
-      var goodsId = toInt(row && row.goods, null);
-      var quantity = Math.max(0, toInt(row && row.quantity, 0));
-      var fromNo = toInt(
-        sectionKey === "ts17" ? row && row.from : row && (row.source != null ? row.source : row.from),
-        null,
-      );
-      var toNo = toInt(
-        sectionKey === "ts17" ? row && row.to : row && (row.destination != null ? row.destination : row.to),
-        null,
-      );
-      if (goodsId == null || quantity <= 0 || fromNo == null || toNo == null) {
-        return null;
-      }
-      return { goodsId: goodsId, quantity: quantity, fromNo: fromNo, toNo: toNo };
-    }
-
-    function savedItemLabel(itemNo) {
-      var kind = resolveTradeKind(itemNo);
-      var row = kind ? findTradeRow(kind, itemNo) : null;
-      if (!row) {
-        return String(itemNo);
-      }
-      return tradeEndpointLabel(rowToTradeEndpoint(kind, row));
-    }
-
-    function buildSavedTransferRows() {
-      var grouped = {};
-      function absorb(sectionKey, row) {
-        var order = readCargoOrder(sectionKey, row);
-        if (!order) {
-          return;
-        }
-        var fromKind = resolveTradeKind(order.fromNo);
-        var toKind = resolveTradeKind(order.toNo);
-        if (fromKind === "city" || toKind === "city" || !fromKind || !toKind) {
-          return;
-        }
-        var key = order.fromNo + "|" + order.toNo + "|" + order.goodsId;
-        if (!grouped[key]) {
-          grouped[key] = {
-            key: "transfer-" + key,
-            goodsId: order.goodsId,
-            label: tradeGoodsName(order.goodsId),
-            quantity: 0,
-            fromItemNo: order.fromNo,
-            toItemNo: order.toNo,
-            fromLabel: savedItemLabel(order.fromNo),
-            toLabel: savedItemLabel(order.toNo),
-          };
-        }
-        grouped[key].quantity += order.quantity;
-      }
-
-      ($scope.ts17Rows || []).forEach(function (row) {
-        absorb("ts17", row);
-      });
-      ($scope.ts19Rows || []).forEach(function (row) {
-        absorb("ts19", row);
-      });
-
-      return Object.keys(grouped)
-        .map(function (key) {
-          return grouped[key];
-        })
-        .sort(function (left, right) {
-          if (left.fromItemNo !== right.fromItemNo) {
-            return left.fromItemNo - right.fromItemNo;
-          }
-          if (left.toItemNo !== right.toItemNo) {
-            return left.toItemNo - right.toItemNo;
-          }
-          return toText(left.label, "").localeCompare(toText(right.label, ""));
-        });
     }
 
     function getTurnSheetRows(sectionKey) {
@@ -1260,7 +1103,6 @@ austerlitzModule.controller(
         $scope.ts19Rows = rows;
       }
       refreshTurnSheetTriplets();
-      rebuildSavedTradingRows();
     }
 
     function setTradeSyncMessage(text, type) {
@@ -1324,6 +1166,7 @@ austerlitzModule.controller(
 
       return {
         error: null,
+        warning: getCarrierGoodsTypeWarning(toEndpoint, goodsId, quantity * repeatCount),
         records: buildTradeRecords(goodsId, quantity, fromEndpoint.itemNo, toEndpoint.itemNo, repeatCount),
       };
     }
@@ -1418,7 +1261,6 @@ austerlitzModule.controller(
         $scope.ts17Rows = [];
         $scope.ts19Rows = [];
         refreshTurnSheetTriplets();
-        rebuildSavedTradingRows();
         return $q.when([]);
       }
 
@@ -1443,7 +1285,6 @@ austerlitzModule.controller(
           $scope.ts17Rows = ts17Rows;
           $scope.ts19Rows = ts19Rows;
           refreshTurnSheetTriplets();
-          rebuildSavedTradingRows();
           refreshTradingCalcStocks();
           return result || [];
         });
@@ -1472,10 +1313,13 @@ austerlitzModule.controller(
         .postTSRecords(writable.rows, getPostTypeForSection(sectionKey))
         .then(function () {
           setTurnSheetRows(sectionKey, writable.rows);
-          setTradeSyncMessage(
-            "Wrote " + tradePlan.records.length + " TRADE rows to " + (sectionKey === "ts17" ? "TS17" : "TS19") + ".",
-            "success",
-          );
+          var wroteText =
+            "Wrote " + tradePlan.records.length + " TRADE rows to " + (sectionKey === "ts17" ? "TS17" : "TS19") + ".";
+          if (tradePlan.warning) {
+            setTradeSyncMessage(wroteText + " " + tradePlan.warning, "warning");
+          } else {
+            setTradeSyncMessage(wroteText, "success");
+          }
           return loadTradeTurnSheetRows().then(function () {
             return true;
           });
@@ -1538,23 +1382,31 @@ austerlitzModule.controller(
     $scope.availableTradeWarehouseRows = [];
     $scope.availableTradeBaggageTrainRows = [];
     $scope.availableTradeMerchantShipRows = [];
-    $scope.selectedTradeSection = null;
-    $scope.selectedTradeSphere = null;
     $scope.tradeSphereChoices = [
       { key: "Europe", label: "Europe" },
       { key: "Caribbean", label: "Caribbean" },
       { key: "India", label: "India" },
     ];
+    $scope.tradePickerKindChoices = [
+      { key: "city", label: "Trade City" },
+      { key: "warehouse", label: "Warehouse" },
+      { key: "train", label: "Baggage Train" },
+      { key: "merchant", label: "Merchant Ship" },
+    ];
     $scope.selectedTradeFrom = null;
     $scope.selectedTradeTo = null;
+    $scope.tradePickerModal = {
+      isOpen: false,
+      side: null,
+      selectedSphere: null,
+      selectedKind: null,
+      lockedSphere: null,
+    };
     $scope.tradingCalcRows = tradingGoodsConfig.map(createTradingCalcRow);
-    $scope.savedTradingRows = [];
-    $scope.savedTransferRows = [];
     $scope.ts17Rows = [];
     $scope.ts19Rows = [];
     $scope.ts17Triplets = [];
     $scope.ts19Triplets = [];
-    $scope.tradeTurnSheetsCollapsed = true;
     $scope.tradeSyncMessage = null;
     $scope.tradeSyncMessageType = "warning";
     $scope.hasNewFederationColumn = false;
@@ -1574,77 +1426,246 @@ austerlitzModule.controller(
       return parseInt(left, 10) === parseInt(right, 10);
     };
 
-    $scope.toggleTradeTurnSheets = function () {
-      $scope.tradeTurnSheetsCollapsed = !$scope.tradeTurnSheetsCollapsed;
+    function isPickerSide(side) {
+      return side === "from" || side === "to";
+    }
+
+    function getSelectionForSide(side) {
+      if (side === "from") {
+        return $scope.selectedTradeFrom;
+      }
+      if (side === "to") {
+        return $scope.selectedTradeTo;
+      }
+      return null;
+    }
+
+    function setSelectionForSide(side, selection) {
+      if (side === "from") {
+        $scope.selectedTradeFrom = selection;
+      } else if (side === "to") {
+        $scope.selectedTradeTo = selection;
+      }
+    }
+
+    function getCounterSelectionForSide(side) {
+      return side === "from" ? $scope.selectedTradeTo : $scope.selectedTradeFrom;
+    }
+
+    function isTradeKindPairAllowed(firstKind, secondKind) {
+      if (!firstKind || !secondKind) {
+        return false;
+      }
+      if (firstKind === secondKind) {
+        return firstKind === "train" || firstKind === "merchant";
+      }
+      if (
+        (firstKind === "train" && secondKind === "warehouse") ||
+        (firstKind === "warehouse" && secondKind === "train")
+      ) {
+        return true;
+      }
+      if (
+        (firstKind === "train" && secondKind === "merchant") ||
+        (firstKind === "merchant" && secondKind === "train")
+      ) {
+        return true;
+      }
+      if (
+        (firstKind === "train" && secondKind === "city") ||
+        (firstKind === "city" && secondKind === "train")
+      ) {
+        return true;
+      }
+      if (
+        (firstKind === "warehouse" && secondKind === "city") ||
+        (firstKind === "city" && secondKind === "warehouse")
+      ) {
+        return true;
+      }
+      if (
+        (firstKind === "merchant" && secondKind === "city") ||
+        (firstKind === "city" && secondKind === "merchant")
+      ) {
+        return true;
+      }
+      if (
+        (firstKind === "warehouse" && secondKind === "merchant") ||
+        (firstKind === "merchant" && secondKind === "warehouse")
+      ) {
+        return true;
+      }
+      return false;
+    }
+
+    function getAvailablePickerRows(side, kind, sphere) {
+      if (!isPickerSide(side) || !kind || !sphere) {
+        return [];
+      }
+      return visibleTradeRows(kind, sphere, getCounterSelectionForSide(side));
+    }
+
+    function pickFirstEnabledKind(side) {
+      var counterEndpoint = currentTradeEndpoint(getCounterSelectionForSide(side));
+      var match = null;
+      ($scope.tradePickerKindChoices || []).some(function (choice) {
+        var kind = toText(choice && choice.key, "");
+        if (!kind) {
+          return false;
+        }
+        if (!counterEndpoint || isTradeKindPairAllowed(counterEndpoint.kind, kind)) {
+          match = kind;
+          return true;
+        }
+        return false;
+      });
+      return match;
+    }
+
+    function pickInitialKindForSphere(side, sphere) {
+      if (!sphere) {
+        return null;
+      }
+      var match = null;
+      ($scope.tradePickerKindChoices || []).some(function (choice) {
+        var kind = toText(choice && choice.key, "");
+        if (!kind) {
+          return false;
+        }
+        if (getAvailablePickerRows(side, kind, sphere).length > 0 && !$scope.isTradePickerKindDisabled(kind)) {
+          match = kind;
+          return true;
+        }
+        return false;
+      });
+      return match || pickFirstEnabledKind(side);
+    }
+
+    function closeTradePickerModal() {
+      $scope.tradePickerModal.isOpen = false;
+      $scope.tradePickerModal.side = null;
+      $scope.tradePickerModal.selectedSphere = null;
+      $scope.tradePickerModal.selectedKind = null;
+      $scope.tradePickerModal.lockedSphere = null;
+    }
+
+    $scope.getTradePickButtonLabel = function (side) {
+      var endpoint = currentTradeEndpoint(getSelectionForSide(side));
+      if (!endpoint) {
+        return side === "to" ? "Pick To" : "Pick From";
+      }
+      return (side === "to" ? "To: " : "From: ") + tradeEndpointLabel(endpoint);
     };
 
-    $scope.selectTradeSection = function (sectionKey) {
-      if (sectionKey !== "ts17" && sectionKey !== "ts19") {
-        return;
-      }
-      if ($scope.selectedTradeSection === sectionKey) {
-        return;
-      }
-      $scope.selectedTradeSection = sectionKey;
-      $scope.selectedTradeFrom = null;
-      $scope.selectedTradeTo = null;
-      clearTradingInputValues();
-      $scope.clearTradingCalculatedValues();
-      refreshTradingCalcStocks();
+    $scope.getTradePickButtonClass = function (side) {
+      return currentTradeEndpoint(getSelectionForSide(side)) ? "btn-primary" : "btn-default";
     };
 
-    $scope.selectTradeSphere = function (sphere) {
-      var allowed = { Europe: true, Caribbean: true, India: true };
-      if (!allowed[sphere] || $scope.selectedTradeSphere === sphere) {
+    $scope.openTradePicker = function (side) {
+      if (!isPickerSide(side)) {
         return;
       }
-      $scope.selectedTradeSphere = sphere;
-      $scope.selectedTradeFrom = null;
-      $scope.selectedTradeTo = null;
-      clearTradingInputValues();
-      $scope.clearTradingCalculatedValues();
-      refreshTradingCalcStocks();
+      var ownEndpoint = currentTradeEndpoint(getSelectionForSide(side));
+      var counterEndpoint = currentTradeEndpoint(getCounterSelectionForSide(side));
+      $scope.tradePickerModal.isOpen = true;
+      $scope.tradePickerModal.side = side;
+      $scope.tradePickerModal.lockedSphere = counterEndpoint ? counterEndpoint.sphere : null;
+      $scope.tradePickerModal.selectedSphere = counterEndpoint
+        ? counterEndpoint.sphere
+        : ownEndpoint
+          ? ownEndpoint.sphere
+          : null;
+      $scope.tradePickerModal.selectedKind = ownEndpoint ? ownEndpoint.kind : null;
+
+      if (
+        $scope.tradePickerModal.selectedSphere &&
+        !$scope.tradePickerModal.selectedKind &&
+        counterEndpoint
+      ) {
+        $scope.tradePickerModal.selectedKind = pickInitialKindForSphere(
+          side,
+          $scope.tradePickerModal.selectedSphere,
+        );
+      }
+      if (
+        $scope.tradePickerModal.selectedKind &&
+        $scope.isTradePickerKindDisabled($scope.tradePickerModal.selectedKind)
+      ) {
+        $scope.tradePickerModal.selectedKind = pickInitialKindForSphere(
+          side,
+          $scope.tradePickerModal.selectedSphere,
+        );
+      }
     };
 
-    $scope.getTradeSelectionTitle = function () {
-      if (!$scope.selectedTradeSection) {
-        return "Select Trade 17 or Trade 19.";
+    $scope.closeTradePickerModal = function () {
+      closeTradePickerModal();
+    };
+
+    $scope.selectTradePickerSphere = function (sphere) {
+      var modal = $scope.tradePickerModal || {};
+      if (!modal.isOpen || $scope.isTradePickerSphereDisabled(sphere)) {
+        return;
       }
-      var sectionLabel = $scope.selectedTradeSection === "ts19" ? "Trade 19" : "Trade 17";
-      if (!$scope.selectedTradeSphere) {
-        return sectionLabel + ". Select a sphere.";
+      modal.selectedSphere = sphere;
+      if (modal.selectedKind && $scope.isTradePickerKindDisabled(modal.selectedKind)) {
+        modal.selectedKind = modal.lockedSphere ? pickInitialKindForSphere(modal.side, sphere) : null;
       }
+    };
+
+    $scope.selectTradePickerKind = function (kind) {
+      var modal = $scope.tradePickerModal || {};
+      if (!modal.isOpen || $scope.isTradePickerKindDisabled(kind)) {
+        return;
+      }
+      modal.selectedKind = kind;
+    };
+
+    $scope.isTradePickerSphereDisabled = function (sphere) {
+      var lockedSphere = $scope.tradePickerModal && $scope.tradePickerModal.lockedSphere;
+      return !!lockedSphere && lockedSphere !== sphere;
+    };
+
+    $scope.getTradePickerRows = function (kind) {
+      var modal = $scope.tradePickerModal || {};
+      return getAvailablePickerRows(modal.side, kind, modal.selectedSphere);
+    };
+
+    $scope.isTradePickerKindDisabled = function (kind) {
+      var modal = $scope.tradePickerModal || {};
+      if (!modal.selectedSphere || !modal.side) {
+        return true;
+      }
+      var counterEndpoint = currentTradeEndpoint(getCounterSelectionForSide(modal.side));
+      if (!counterEndpoint) {
+        return false;
+      }
+      return !isTradeKindPairAllowed(counterEndpoint.kind, kind);
+    };
+
+    $scope.pickTradeEndpointFromModal = function (kind, row) {
+      if (!row) {
+        return;
+      }
+      var modal = $scope.tradePickerModal || {};
+      if (!modal.isOpen || !isPickerSide(modal.side)) {
+        return;
+      }
+      var itemNo = toInt(row.itemNo, null);
+      if (itemNo == null) {
+        return;
+      }
+      setSelectionForSide(modal.side, { kind: kind, itemNo: itemNo });
+      clearTradeSyncMessage();
       var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
       var toEndpoint = currentTradeEndpoint($scope.selectedTradeTo);
-      if (!fromEndpoint) {
-        return sectionLabel + " in " + $scope.selectedTradeSphere + ". Select the From item.";
+      if (fromEndpoint && toEndpoint && !isTradeCandidate(fromEndpoint, toEndpoint)) {
+        setSelectionForSide(modal.side === "from" ? "to" : "from", null);
       }
-      if (!toEndpoint) {
-        return "From " + tradeEndpointLabel(fromEndpoint) + ". Select the To item.";
-      }
-      var cityEndpoint = tradeCityEndpoint(fromEndpoint, toEndpoint);
-      if (!cityEndpoint) {
-        return "From " + tradeEndpointLabel(fromEndpoint) + " to " + tradeEndpointLabel(toEndpoint);
-      }
-      var direction = fromEndpoint.kind === "city" ? "Buy" : "Sell";
-      return (
-        direction +
-        ": from " +
-        tradeEndpointLabel(fromEndpoint) +
-        " to " +
-        tradeEndpointLabel(toEndpoint)
-      );
-    };
-
-    $scope.getTradeToPrompt = function () {
-      if ($scope.selectedTradeSection !== "ts17") {
-        return "Select the To item in the same sphere.";
-      }
-      var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
-      if (fromEndpoint && fromEndpoint.kind === "warehouse") {
-        return "Select a train or ship in a barracks or shipyard, or an owned trade city.";
-      }
-      return "Select the To item on the same coordinate.";
+      clearTradingInputValues();
+      $scope.clearTradingCalculatedValues();
+      refreshTradingCalcStocks();
+      closeTradePickerModal();
     };
 
     $scope.getTradePositionHint = function () {
@@ -1691,18 +1712,26 @@ austerlitzModule.controller(
       if (!fromEndpoint || !toEndpoint) {
         return rows;
       }
-      if (isMoveTrade(fromEndpoint, toEndpoint)) {
-        return rows.filter(function (row) {
-          var goodsId = toInt(row && row.goodsId, null);
-          if (goodsId === moneyGoodsId) {
-            return true;
-          }
-          return Math.max(0, toInt(row && row.fromStock, 0)) > 0;
-        });
-      }
-      return rows.filter(function (row) {
-        return toInt(row && row.goodsId, null) !== moneyGoodsId;
+      var moveTrade = isMoveTrade(fromEndpoint, toEndpoint);
+      var showDestinationGoods = toEndpoint.kind === "train" || toEndpoint.kind === "merchant";
+      var fromRows = [];
+      var destinationOnlyRows = [];
+      rows.forEach(function (row) {
+        var goodsId = toInt(row && row.goodsId, null);
+        var fromQty = Math.max(0, toInt(row && row.fromStock, 0));
+        var toQty = Math.max(0, toInt(row && row.toStock, 0));
+        if (!moveTrade && goodsId === moneyGoodsId) {
+          return;
+        }
+        if (fromQty > 0) {
+          fromRows.push(row);
+          return;
+        }
+        if (showDestinationGoods && goodsId !== moneyGoodsId && toQty > 0) {
+          destinationOnlyRows.push(row);
+        }
       });
+      return fromRows.concat(destinationOnlyRows);
     };
 
     $scope.isTradeEndpointSelected = function (kind, itemNo) {
@@ -1717,19 +1746,19 @@ austerlitzModule.controller(
     };
 
     $scope.getVisibleTradeWarehouseRows = function () {
-      return visibleTradeRows("warehouse");
+      return $scope.getTradePickerRows("warehouse");
     };
 
     $scope.getVisibleTradeBaggageTrainRows = function () {
-      return visibleTradeRows("train");
+      return $scope.getTradePickerRows("train");
     };
 
     $scope.getVisibleTradeMerchantShipRows = function () {
-      return visibleTradeRows("merchant");
+      return $scope.getTradePickerRows("merchant");
     };
 
     $scope.getVisibleTradeCityRows = function () {
-      return visibleTradeRows("city");
+      return $scope.getTradePickerRows("city");
     };
 
     $scope.clearTradingCalculatedValues = function () {
@@ -1742,54 +1771,13 @@ austerlitzModule.controller(
     };
 
     $scope.clearTradingGridInputs = function () {
-      clearTradingInputValues();
-      $scope.clearTradingCalculatedValues();
-    };
-
-    $scope.startNewTrade = function () {
       $scope.selectedTradeFrom = null;
       $scope.selectedTradeTo = null;
       clearTradingInputValues();
       $scope.clearTradingCalculatedValues();
       clearTradeSyncMessage();
-      refreshTradingSelectionLists();
       refreshTradingCalcStocks();
-    };
-
-    $scope.selectTradeEndpoint = function (kind, row) {
-      if (!row) {
-        return;
-      }
-      var itemNo = toInt(row.itemNo, null);
-      var fromSelection = $scope.selectedTradeFrom;
-      if (
-        fromSelection &&
-        fromSelection.kind === kind &&
-        toInt(fromSelection.itemNo, null) === itemNo
-      ) {
-        $scope.selectedTradeTo = null;
-        clearTradingInputValues();
-        $scope.clearTradingCalculatedValues();
-        refreshTradingCalcStocks();
-        return;
-      }
-      if (!fromSelection) {
-        $scope.selectedTradeFrom = { kind: kind, itemNo: itemNo };
-        $scope.selectedTradeTo = null;
-        clearTradingInputValues();
-        $scope.clearTradingCalculatedValues();
-        refreshTradingCalcStocks();
-        return;
-      }
-      var fromEndpoint = currentTradeEndpoint(fromSelection);
-      var candidate = rowToTradeEndpoint(kind, row);
-      if (!fromEndpoint || !candidate || !isTradeCandidate(fromEndpoint, candidate)) {
-        return;
-      }
-      $scope.selectedTradeTo = { kind: kind, itemNo: itemNo };
-      clearTradingInputValues();
-      $scope.clearTradingCalculatedValues();
-      refreshTradingCalcStocks();
+      closeTradePickerModal();
     };
 
     $scope.isTradeReadyForInput = function () {
@@ -2014,7 +2002,6 @@ austerlitzModule.controller(
       refreshTradingSelectionLists();
       refreshTradingCalcStocks();
       $scope.clearTradingCalculatedValues();
-      rebuildSavedTradingRows();
     };
 
     $scope.replayTradeBoardingFromRows = function (boardingRows) {
@@ -2088,8 +2075,6 @@ austerlitzModule.controller(
         $scope.ts17Rows = [];
         $scope.ts19Rows = [];
         refreshTurnSheetTriplets();
-        $scope.savedTradingRows = [];
-        $scope.savedTransferRows = [];
         $scope.selectedTradeFrom = null;
         $scope.selectedTradeTo = null;
         clearTradeSyncMessage();
@@ -2129,8 +2114,6 @@ austerlitzModule.controller(
           $scope.ts17Rows = [];
           $scope.ts19Rows = [];
           refreshTurnSheetTriplets();
-          $scope.savedTradingRows = [];
-          $scope.savedTransferRows = [];
           $scope.selectedTradeFrom = null;
           $scope.selectedTradeTo = null;
           clearTradeSyncMessage();

@@ -49,7 +49,7 @@ austerlitzModule.factory('turnMapsGridConfigFactory', function () {
                 enableCellEdit: true,
                 enabledCellEditOnFocus: true,
                 multiSelect: false,
-                rowTemplate: '<div ng-click="movementClickRow(row)" ng-style="{ \'cursor\': row.cursor }" ng-repeat="col in renderedColumns" ng-class="col.colIndex()" class="ngCell {{col.cellClass}}"><div class="ngVerticalBar" ng-style="{height: rowHeight}" ng-class="{ ngVerticalBarVisible: !$last }">&nbsp;</div><div ng-cell></div></div>'
+                rowTemplate: '<div ng-click="beginMovementDestination(row)" ng-style="{ \'cursor\': row.cursor }" ng-repeat="col in renderedColumns" ng-class="col.colIndex()" class="ngCell {{col.cellClass}}"><div class="ngVerticalBar" ng-style="{height: rowHeight}" ng-class="{ ngVerticalBarVisible: !$last }">&nbsp;</div><div ng-cell></div></div>'
             };
 
             $scope.productionSiteGridOptions = {

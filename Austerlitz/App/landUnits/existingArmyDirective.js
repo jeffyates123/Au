@@ -9,6 +9,7 @@ austerlitzModule.directive("existingArmy", function () {
       movementSelection: "@",
       onMovementSelect: "&",
       isMovementUnitMoved: "&",
+      isMovementFederationMoved: "&?",
       isMovementUnitDisabled: "&",
       onFormFederationSaved: "&",
       selectedMovementItemNo: "=?",
@@ -78,7 +79,7 @@ austerlitzModule.directive("existingArmy", function () {
         }
 
         if (
-          selectionType === "fed" &&
+          (selectionType === "fed" || selectionType === "resetFed") &&
           (unit.fed == null || unit.fed === "")
         ) {
           return;
@@ -104,6 +105,25 @@ austerlitzModule.directive("existingArmy", function () {
         }
 
         return unit.id == $scope.selectedMovementItemNo;
+      };
+
+      $scope.federationHasMoved = function (unit) {
+        if (!$scope.isMovementSelectionMode() || !$scope.isMovementFederationMoved) {
+          return false;
+        }
+
+        return !!$scope.isMovementFederationMoved({ unit: unit });
+      };
+
+      $scope.movementFedButtonLabel = function (unit) {
+        return $scope.federationHasMoved(unit) ? "Reset Fed" : "Move Fed";
+      };
+
+      $scope.selectMovementFed = function (unit) {
+        $scope.selectMovementUnit(
+          unit,
+          $scope.federationHasMoved(unit) ? "resetFed" : "fed",
+        );
       };
 
       $scope.hasMovementOrder = function (unit) {

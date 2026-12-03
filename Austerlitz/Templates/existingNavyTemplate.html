@@ -79,7 +79,7 @@
           </td>
           <td>
             <button type="button" class="landUnitsFederationChip" ng-class="{ landUnitsFederationChipChanged: ship.fleetChanged }" ng-click="$event.stopPropagation(); openNavyFederationModal(ship, $event)" title="Click to assign fleet">{{ship.fleet || '-'}}</button>
-            <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementShip(ship, 'fleet')" ng-disabled="!ship.fleet">Move Fleet</button>
+            <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementFleet(ship)" ng-disabled="!ship.fleet">{{movementFleetButtonLabel(ship)}}</button>
           </td>
           <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.marines}}</td><td>{{(ship.brigade1 || 0) + ' ' + (ship.brigade2 || 0)}}</td><td ng-if="isMovementSelectionMode()">{{getShipLoadingCapacity(ship)}}</td>
           <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship) }" ng-style="getNavyRepairButtonStyle(ship)" ng-click="$event.stopPropagation(); repairNavyTarget(ship)" ng-disabled="!isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship)">Repair</button></td>
@@ -109,7 +109,7 @@
           </td>
           <td>
             <button type="button" class="landUnitsFederationChip" ng-class="{ landUnitsFederationChipChanged: ship.fleetChanged }" ng-click="$event.stopPropagation(); openNavyFederationModal(ship, $event)" title="Click to assign fleet">{{ship.fleet || '-'}}</button>
-            <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementShip(ship, 'fleet')" ng-disabled="!ship.fleet">Move Fleet</button>
+            <button type="button" class="btn btn-default btn-xs" ng-if="isMovementSelectionMode()" ng-click="$event.stopPropagation(); selectMovementFleet(ship)" ng-disabled="!ship.fleet">{{movementFleetButtonLabel(ship)}}</button>
           </td>
           <td>{{ship.mp}}</td><td>{{ship.condition}}</td><td>{{ship.age}}</td><td>{{ship.goods1}}</td><td>{{ship.qty1}}</td><td>{{ship.goods2}}</td><td>{{ship.qty2}}</td><td>{{ship.money}}</td><td ng-if="isMovementSelectionMode()">{{getShipLoadingCapacity(ship)}}</td>
           <td ng-if="!isModalMode()"><button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship) }" ng-style="getNavyRepairButtonStyle(ship)" ng-click="$event.stopPropagation(); repairNavyTarget(ship)" ng-disabled="!isShipEligibleForRepair(ship) && !isNavyRepairOrdered(ship)">Repair</button></td>
