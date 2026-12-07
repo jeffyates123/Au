@@ -280,6 +280,204 @@ austerlitzModule.factory("landUnitsLocationCostFactory", function (boardingShare
 
         return $scope.getBrigadeSphere(unit);
       };
+
+      function positiveTransportNo(value) {
+        var parsed = parseInt(value, 10);
+        return !isNaN(parsed) && parsed > 0 ? parsed : null;
+      }
+
+      function readShipNumber(ship, fieldName, altFieldName) {
+        if (!ship) {
+          return null;
+        }
+        return positiveTransportNo(
+          ship[fieldName] != null ? ship[fieldName] : ship[altFieldName],
+        );
+      }
+
+      function readShipCoordinate(ship) {
+        var x = parseInt(ship && (ship.x != null ? ship.x : ship.X), 10);
+        var y = parseInt(ship && (ship.y != null ? ship.y : ship.Y), 10);
+        if (isNaN(x) || isNaN(y) || x <= 0 || y <= 0) {
+          return null;
+        }
+        return { x: x, y: y };
+      }
+
+      $scope.getLoadedTransportNo = function (unit) {
+        if (!unit) {
+          return null;
+        }
+
+        var fromOrder = positiveTransportNo(unit.boardingFleetNo);
+        if (fromOrder != null) {
+          return fromOrder;
+        }
+
+        if (unit.kind === "spy") {
+          return positiveTransportNo(unit.reportBoarded);
+        }
+
+        if (unit.kind === "commander") {
+          return getCommanderTransportNo(unit);
+        }
+
+        return unit.source
+          ? boardingSharedFactory.getReportBoardedFleetNo(unit.source)
+          : null;
+      };
+
+      $scope.getLoadedTransportPlacement = function (unit) {
+        var transportNo = $scope.getLoadedTransportNo(unit);
+        if (transportNo == null) {
+          return null;
+        }
+
+        var turnReport =
+          ($scope.masterData && $scope.masterData.turnReport) || {};
+        var ships = boardingSharedFactory.collectTurnReportShips(turnReport);
+        var matchedShip = null;
+        var fleetCoordinates = [];
+
+        for (var i = 0; i < ships.length; i++) {
+          var ship = ships[i];
+          var coordinate = readShipCoordinate(ship);
+          if (
+            readShipNumber(ship, "itemNo", "ItemNo") === transportNo ||
+            readShipNumber(ship, "id", "Id") === transportNo
+          ) {
+            matchedShip = ship;
+          }
+          var shipFleetNo =
+            readShipNumber(ship, "fleetNo", "FleetNo") ||
+            readShipNumber(ship, "fleet", "Fleet");
+          if (coordinate && shipFleetNo === transportNo) {
+            fleetCoordinates.push(coordinate);
+          }
+        }
+
+        if (matchedShip) {
+          var shipCoordinate = readShipCoordinate(matchedShip);
+          var shipName = (matchedShip.name || matchedShip.Name || "")
+            .toString()
+            .trim();
+          return {
+            transportNo: transportNo,
+            isFleet: false,
+            label: shipName || String(transportNo),
+            coordinates: shipCoordinate ? [shipCoordinate] : [],
+          };
+        }
+
+        if (transportNo >= 11 && transportNo <= 30) {
+          return {
+            transportNo: transportNo,
+            isFleet: true,
+            label: "Flt " + transportNo,
+            coordinates: fleetCoordinates,
+          };
+        }
+
+        return {
+          transportNo: transportNo,
+          isFleet: false,
+          label: String(transportNo),
+          coordinates: [],
+        };
+      };
+
+      $scope.getMovementTablePosition = function (unit) {
+        var placement = $scope.getLoadedTransportPlacement(unit);
+        if (placement) {
+          return placement.label;
+        }
+
+        if (unit && unit.kind === "commander") {
+          return $scope.getCommanderPosition(unit) || unit.position || "-";
+        }
+
+        return (unit && unit.position) || "-";
+      };
+
+      $scope.getMovementTablePositionTitle = function (unit) {
+        var placement = $scope.getLoadedTransportPlacement(unit);
+        if (placement) {
+          return placement.isFleet
+            ? "Loaded on fleet " + placement.transportNo
+            : "Loaded on ship " + placement.label;
+        }
+
+        if ($scope.isMovementSelectionMode && $scope.isMovementSelectionMode()) {
+          return $scope.getMovementTablePosition(unit);
+        }
+
+        return "Double-click to toggle between this X/Y and this sphere";
+      };
+
+      $scope.loadedTransportMatchesPicker = function (placement) {
+        if (!placement || !placement.coordinates.length) {
+          return false;
+        }
+
+        if ($scope.positionFilter) {
+          var parts = $scope.positionFilter.toString().trim().split("/");
+          var filterX = parseInt(parts[0], 10);
+          var filterY = parseInt(parts[1], 10);
+          if (isNaN(filterX) || isNaN(filterY)) {
+            return false;
+          }
+
+          for (var i = 0; i < placement.coordinates.length; i++) {
+            if (
+              placement.coordinates[i].x === filterX &&
+              placement.coordinates[i].y === filterY
+            ) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        if (!$scope.selectedSphere || $scope.selectedSphere === "All") {
+          return true;
+        }
+
+        for (var c = 0; c < placement.coordinates.length; c++) {
+          if (
+            $scope.getSphereFromCoordinates(
+              placement.coordinates[c].x,
+              placement.coordinates[c].y,
+            ) === $scope.selectedSphere
+          ) {
+            return true;
+          }
+        }
+
+        return false;
+      };
+
+      $scope.isVisibleOnMovementMap = function (unit, getSphere) {
+        var placement = $scope.getLoadedTransportPlacement(unit);
+        if (
+          $scope.isMovementBoardedOnly &&
+          $scope.isMovementBoardedOnly()
+        ) {
+          return !!(placement && $scope.loadedTransportMatchesPicker(placement));
+        }
+
+        if (placement) {
+          return $scope.loadedTransportMatchesPicker(placement);
+        }
+
+        if (!$scope.selectedSphere || $scope.selectedSphere === "All") {
+          return $scope.matchesPositionFilter(unit);
+        }
+
+        return (
+          getSphere(unit) === $scope.selectedSphere &&
+          $scope.matchesPositionFilter(unit)
+        );
+      };
     },
   };
 });

@@ -249,7 +249,10 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         if (!movementRow || movementRow.itemNo == null || movementRow.itemNo === '') return false;
         if (!$scope.selectedMapChoice) return false;
 
-        var selectedItem = $scope.getItemFromItemNo(movementRow.itemNo, movementRow.type === 'Fed');
+        var selectedItem = $scope.getItemFromItemNo(
+            movementRow.itemNo,
+            $scope.movementOrderUsesGroupLocation && $scope.movementOrderUsesGroupLocation(movementRow)
+        );
         if (!selectedItem || selectedItem.x == null || selectedItem.y == null) return false;
 
         return selectedItem.x >= $scope.selectedMapChoice.rangeMinX
@@ -500,6 +503,12 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         if (clearExistingRoute && targetRow && $scope.hasAnyMovementDirectionOrDistance(targetRow)) {
             $scope.clearMovementRouteSegments(targetRow);
             $scope.queueAutoSaveTsGrid('Movement');
+        }
+
+        if (!clearExistingRoute && targetRow && $scope.hasAnyMovementDirectionOrDistance(targetRow)) {
+            if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
+            $scope.focusCurrentMovementOrder();
+            return;
         }
 
         $scope.armMovementDestinationForCurrentRow();

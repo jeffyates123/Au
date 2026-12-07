@@ -11,53 +11,6 @@ austerlitzModule.factory("setUpTransferPipelineFactory", function () {
     return null;
   }
 
-  function buildTs01BarracksSummaryRows(
-    lines,
-    hasAnyGoods,
-    getLocationLabel,
-    toInt,
-  ) {
-    var grouped = {};
-    angular.forEach(lines || [], function (line) {
-      if (!line || !line.goods || line.to == null) return;
-      if (!hasAnyGoods(line.goods, toInt)) return;
-      var toKey = toInt(line.to, 0);
-      if (!toKey) return;
-
-      if (!grouped[toKey]) {
-        grouped[toKey] = {
-          from: line.from,
-          to: line.to,
-          locationLabel: line.locationLabel || getLocationLabel(line.to),
-          goods: {
-            louisdore: 0,
-            citizens: 0,
-            ecPts: 0,
-            horses: 0,
-            wood: 0,
-            textiles: 0,
-          },
-        };
-      }
-
-      grouped[toKey].from = grouped[toKey].from || line.from;
-      grouped[toKey].goods.louisdore += toInt(line.goods.louisdore, 0);
-      grouped[toKey].goods.citizens += toInt(line.goods.citizens, 0);
-      grouped[toKey].goods.ecPts += toInt(line.goods.ecPts, 0);
-      grouped[toKey].goods.horses += toInt(line.goods.horses, 0);
-      grouped[toKey].goods.wood += toInt(line.goods.wood, 0);
-      grouped[toKey].goods.textiles += toInt(line.goods.textiles, 0);
-    });
-
-    return Object.keys(grouped)
-      .map(function (key) {
-        return grouped[key];
-      })
-      .sort(function (left, right) {
-        return toInt(left.to, 0) - toInt(right.to, 0);
-      });
-  }
-
   function writeManagedTransferGoodsRows(config) {
     var managedSectionNo =
       config.managedSectionNo != null ? config.managedSectionNo : null;
@@ -108,13 +61,46 @@ austerlitzModule.factory("setUpTransferPipelineFactory", function () {
         );
       });
 
+    function rowSectionNo(row) {
+      var sectionNo = row && row.turnSheetSectionNo;
+      if (sectionNo == null || sectionNo === "") return null;
+      var parsed = parseInt(sectionNo, 10);
+      return isNaN(parsed) ? null : parsed;
+    }
+
+    function takeManagedRow(predicate) {
+      for (var index = 0; index < existingManagedRows.length; index++) {
+        if (predicate(existingManagedRows[index])) {
+          return existingManagedRows.splice(index, 1)[0];
+        }
+      }
+      return null;
+    }
+
     var targetRows = [];
     for (var i = 0; i < lines.length; i++) {
-      if (i < existingManagedRows.length)
-        targetRows.push(existingManagedRows[i]);
-      else if (availableEmptyRows.length && targetRows.length < config.rowLimit)
-        targetRows.push(availableEmptyRows.shift());
-      else break;
+      var wantedSection = resolveManagedSectionNo(lines[i]);
+      var matched = null;
+      if (wantedSection != null) {
+        matched = takeManagedRow(function (candidate) {
+          return rowSectionNo(candidate) === wantedSection;
+        });
+      }
+      if (!matched) {
+        matched = takeManagedRow(function (candidate) {
+          return rowSectionNo(candidate) == null;
+        });
+      }
+      if (!matched) {
+        matched = takeManagedRow(function () {
+          return true;
+        });
+      }
+      if (!matched && availableEmptyRows.length && targetRows.length < config.rowLimit) {
+        matched = availableEmptyRows.shift();
+      }
+      if (!matched) break;
+      targetRows.push(matched);
     }
 
     var changed = false;
@@ -171,7 +157,6 @@ austerlitzModule.factory("setUpTransferPipelineFactory", function () {
 
   return {
     getTransferGoodsRowByOrderNo: getTransferGoodsRowByOrderNo,
-    buildTs01BarracksSummaryRows: buildTs01BarracksSummaryRows,
     writeManagedTransferGoodsRows: writeManagedTransferGoodsRows,
   };
 });

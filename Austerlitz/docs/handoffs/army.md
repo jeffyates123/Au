@@ -4,6 +4,10 @@
 
 Route `/Military/Brigades` has Set-Up Brigades, Existing Army, and Intelligence tabs. It combines report data with editable brigade, federation, training, and boarding orders.
 
+Set-Up Brigades lists each TS01 row caused by an army order (section 3 set up, 4 additional battalions, 5 headcount, 6 training). One saved row per transfer. It does not sum those rows by barracks, and it does not list trade, economy, or navy TS01 rows. Opening the tab reloads the army orders and rewrites those cost rows, so a saved headcount order shows its transfer there.
+
+Existing Army headcount and training save TS05 or TS06, then the setup cost pipeline rewrites the matching TS01 rows once, including when the order is cleared. There is no second TS01 writer on that tab. TS05 `increaseAmount` is men added to each battalion, not a new total. The battalion stops at 800, so 720 raised by 100 costs 80 men and finishes at 800. Louis d'or for those rows uses the Europe location rate already shown on the brigade: home 1×, political sphere 1.5×, outside the sphere 3×. Citizens, economic points, and horses stay at 1×. Headcount economic points are additional men ÷ 25 × the army-table rate, summed and rounded once. They are not raised to the next 25 men.
+
 Existing Army sections, top to bottom: Federation Summary (starts collapsed), Commanders (first 10, starts collapsed), Brigades, Spies, Baggage Trains. Baggage trains are report rows on this tab. They are selectable in Movement, and they have no boarding or federation actions here.
 
 ## Main files

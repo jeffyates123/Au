@@ -16,8 +16,9 @@ austerlitzModule.directive("existingArmy", function () {
       selectedMovementType: "=?",
       pickerPositionFilter: "=?",
       pickerSphereFilter: "=?",
+      movementBoardedOnly: "@",
     },
-    templateUrl: "/Templates/existingArmyTemplate.html",
+    templateUrl: "/Templates/existingArmyTemplate.html?v=20261206c",
     controller: function (
       $scope,
       $q,
@@ -71,6 +72,29 @@ austerlitzModule.directive("existingArmy", function () {
 
       $scope.isMovementSelectionMode = function () {
         return $scope.movementSelection === "true";
+      };
+
+      $scope.isMovementBoardedOnly = function () {
+        return $scope.movementBoardedOnly === "true";
+      };
+
+      $scope.movementSectionVisible = function (allRows, filteredRows) {
+        if ($scope.isMovementSelectionMode()) {
+          return !!(filteredRows && filteredRows.length);
+        }
+
+        return !!(allRows && allRows.length);
+      };
+
+      $scope.movementHasLoadedRows = function () {
+        return (
+          ($scope.filteredBrigadeRows && $scope.filteredBrigadeRows().length) ||
+          ($scope.filteredCommanderRows &&
+            $scope.filteredCommanderRows().length) ||
+          ($scope.filteredSpyRows && $scope.filteredSpyRows().length) ||
+          ($scope.filteredBaggageTrainRows &&
+            $scope.filteredBaggageTrainRows().length)
+        );
       };
 
       $scope.selectMovementUnit = function (unit, selectionType) {
@@ -228,11 +252,32 @@ austerlitzModule.directive("existingArmy", function () {
         $scope.refreshBaggageTrainRows();
         applySpyMovementPoints();
         applyBaggageTrainMovementPoints();
-        return $scope
-          .loadArmyListForHeadcountCosts()
+        return $q
+          .all([
+            $scope.loadArmyListForHeadcountCosts(),
+            typeof $scope.loadRefStatesForPoliticalSphere === "function"
+              ? $scope.loadRefStatesForPoliticalSphere()
+              : $q.when([]),
+          ])
           .then($scope.replayBrigadeTurnOrders)
           .then(replayLandUnitRenames)
-          .then(refreshSpyBoardingState);
+          .then(refreshSpyBoardingState)
+          .then(function () {
+            if (
+              $scope.headcountModal &&
+              $scope.headcountModal.isOpen &&
+              typeof $scope.refreshHeadcountPreview === "function"
+            ) {
+              $scope.refreshHeadcountPreview();
+            }
+            if (
+              $scope.trainModal &&
+              $scope.trainModal.isOpen &&
+              typeof $scope.refreshTrainPreview === "function"
+            ) {
+              $scope.refreshTrainPreview();
+            }
+          });
       }
 
       $scope.initExistingArmy = function (forceReload) {

@@ -250,7 +250,12 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
             if ($scope.orderUi.suppressCoordinatePickerOpenUntil > new Date().getTime()) {
                 return;
             }
-            $scope.openMovementPickerModal(true);
+            var showedSoleRoute = $scope.trySelectSoleMovementAtCoordinate(x, y);
+            if (showedSoleRoute && !$scope.isMovementPickerPanelMode()) {
+                $scope.closeMovementPickerModal();
+            } else {
+                $scope.openMovementPickerModal(true);
+            }
         }
     };
 

@@ -161,9 +161,9 @@ austerlitzModule.factory('turnMapsTsTransferBuilderFactory', function () {
 
     function applyTs05Ts06PlansToBrigadeState(ctx, brigadeStateById) {
         angular.forEach(ctx.getSortedFilledRows(ctx.tsIncreaseHeadcountList, ['brigadeOrFederation', 'increaseAmount']), function (row) {
-            var targetHeadcount = Math.max(1, Math.min(800, ctx.toInt(row.increaseAmount, 800)));
+            var increaseBy = Math.max(1, Math.min(800, ctx.toInt(row.increaseAmount, 0)));
             angular.forEach(getBrigadesByScopeValue(ctx, brigadeStateById, row.brigadeOrFederation), function (brigadeState) {
-                brigadeState.headcountPlan = { targetHeadcount: targetHeadcount };
+                brigadeState.headcountPlan = { increaseBy: increaseBy };
             });
         });
 
@@ -201,6 +201,13 @@ austerlitzModule.factory('turnMapsTsTransferBuilderFactory', function () {
         });
     }
 
+    function getDepotMoneyMultiplier(ctx, depotItemNo) {
+        if (!ctx.getTs03EuropeCostRule || depotItemNo == null) return 1;
+        var rule = ctx.getTs03EuropeCostRule(depotItemNo);
+        var multiplier = rule ? ctx.toFloat(rule.moneyMultiplier, 1) : 1;
+        return multiplier > 0 ? multiplier : 1;
+    }
+
     function buildTs05TransferLines(ctx, brigadeStateById) {
         var totalsByLocation = {};
         angular.forEach(Object.keys(brigadeStateById), function (idKey) {
@@ -210,7 +217,8 @@ austerlitzModule.factory('turnMapsTsTransferBuilderFactory', function () {
             var location = ctx.getLineLocationContext(ctx.getDepotForBrigadeState(brigadeState));
             if (!location) return;
 
-            var targetHeadcount = Math.max(1, Math.min(800, ctx.toInt(brigadeState.headcountPlan.targetHeadcount, 800)));
+            var increaseBy = Math.max(0, Math.min(800, ctx.toInt(brigadeState.headcountPlan.increaseBy, 0)));
+            var moneyMultiplier = getDepotMoneyMultiplier(ctx, ctx.getDepotForBrigadeState(brigadeState));
             var entry = getOrCreateTotalsForLocation(totalsByLocation, location.toLocation.toString(), location.fromWarehouse, location.toLocation, location.locationLabel);
             angular.forEach(brigadeState.battalions, function (battalion) {
                 if (!battalion || !battalion.type) return;
@@ -218,18 +226,19 @@ austerlitzModule.factory('turnMapsTsTransferBuilderFactory', function () {
                 if (!armyItem) return;
 
                 var currentSize = Math.max(0, ctx.toInt(battalion.size, 0));
-                var missingMen = Math.max(0, targetHeadcount - currentSize);
+                var missingMen = Math.max(0, Math.min(800, currentSize + increaseBy) - currentSize);
                 if (missingMen <= 0) return;
 
-                entry.goods.louisdore += Math.round(missingMen * ctx.toFloat(armyItem.cost, 0));
+                entry.goods.louisdore += Math.round(missingMen * ctx.toFloat(armyItem.cost, 0) * moneyMultiplier);
                 entry.goods.citizens += missingMen;
-                entry.goods.ecPts += Math.round(Math.ceil(missingMen / 25) * ctx.toFloat(armyItem.ecPtsPer25, 0));
+                entry.goods.ecPts += (missingMen / 25) * ctx.toFloat(armyItem.ecPtsPer25, 0);
                 if (ctx.isMountedArmyItem(armyItem)) entry.goods.horses += missingMen;
             });
         });
 
         return Object.keys(totalsByLocation).map(function (key) {
             var entry = totalsByLocation[key];
+            entry.goods.ecPts = Math.round(entry.goods.ecPts);
             return { tsType: 'TS05', tsLabel: ctx.tsCostLabels.TS05, from: entry.from, to: entry.to, locationLabel: entry.locationLabel, goods: entry.goods };
         }).filter(function (line) {
             return ctx.hasAnyGoods(line.goods);
@@ -245,6 +254,7 @@ austerlitzModule.factory('turnMapsTsTransferBuilderFactory', function () {
             var location = ctx.getLineLocationContext(ctx.getDepotForBrigadeState(brigadeState));
             if (!location) return;
 
+            var moneyMultiplier = getDepotMoneyMultiplier(ctx, ctx.getDepotForBrigadeState(brigadeState));
             var entry = getOrCreateTotalsForLocation(totalsByLocation, location.toLocation.toString(), location.fromWarehouse, location.toLocation, location.locationLabel);
             angular.forEach(brigadeState.battalions, function (battalion) {
                 if (!battalion || !battalion.type) return;
@@ -259,17 +269,17 @@ austerlitzModule.factory('turnMapsTsTransferBuilderFactory', function () {
 
                 var currentEf = originalEf;
                 if (brigadeState.headcountPlan) {
-                    var targetHeadcount = Math.max(1, Math.min(800, ctx.toInt(brigadeState.headcountPlan.targetHeadcount, 800)));
-                    var missingMen = Math.max(0, targetHeadcount - currentSize);
+                    var increaseBy = Math.max(0, Math.min(800, ctx.toInt(brigadeState.headcountPlan.increaseBy, 0)));
+                    var missingMen = Math.max(0, Math.min(800, currentSize + increaseBy) - currentSize);
                     currentEf = Math.max(0, originalEf - ctx.calculateHeadcountEfDrop(missingMen, currentSize));
                 }
 
                 if (currentEf >= maxEf) return;
 
                 var headcount = brigadeState.headcountPlan
-                    ? Math.min(800, Math.max(currentSize, ctx.toInt(brigadeState.headcountPlan.targetHeadcount, 800)))
+                    ? Math.min(800, currentSize + Math.max(0, Math.min(800, ctx.toInt(brigadeState.headcountPlan.increaseBy, 0))))
                     : Math.min(800, currentSize);
-                var setupLd = headcount * ctx.toFloat(armyItem.cost, 0);
+                var setupLd = headcount * ctx.toFloat(armyItem.cost, 0) * moneyMultiplier;
                 var setupEcPts = Math.ceil(headcount / 25) * ctx.toFloat(armyItem.ecPtsPer25, 0);
                 entry.goods.louisdore += Math.round(setupLd / 10);
                 entry.goods.ecPts += Math.round(setupEcPts / 8);

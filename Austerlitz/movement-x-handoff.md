@@ -51,35 +51,43 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 - Coordinate click:
   - any of your land units or ships at that X/Y → position filter only, sphere All, so the modal shows that square and no other
   - land unit presence includes brigades (`x_OrState` / `y_OrFleet`), not only `x` / `y`
+  - a square whose map `units` list is non-empty still counts when those ids are missing from the army and ship collections. A naval movement item, or a sea square, opens Navy; otherwise Army
   - empty land → Army view of every land unit in that square’s sphere
   - empty sea → Navy view of every ship in that square’s sphere
   - sea with ships → Navy view
-  - a port with your ships and no land units opens Navy, including a foreign shipyard you do not own
-  - a coastal barracks or shipyard symbol (`&` or `$`) keeps the Army/Navy toggle, and a shipyard with only ships opens on Navy
+  - ships and no land units opens Navy, including a foreign coastal shipyard you do not own
+  - Army/Navy toggle only on land next to sea: a barracks, or production site `&` or `$`. An inland `&` or `$` does not show it. Sea never shows it. A toggle square with only ships opens on Navy
   - no unit starts yellow-selected (`movementXPickerShowCurrentSelection` starts false)
 - Display mode (`orderUi.movementPickerDisplayMode`):
   - `panel` when wide-screen setting is on, Mode is Movement, and viewport width ≥ `wideScreenMinViewportWidth` (1500 from `turnMapsConfigFactory`)
   - otherwise `modal` overlay
 - Intelligence mode forces the picker closed and does not show Movement hosts.
-- Row click selects the individual unit (brigade / commander / spy / baggage train / ship).
-- `Move Fed` selects that federation for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked.
-- When that federation already has a route, the button is `Reset Fed`. Reset clears that route, autosaves the clear, and shows where the federation can move. It keeps the coordinate filter and leaves the clicked unit selected.
-- Clicking an individual unit that already has its own route shows that route and selects its TS18. If that unit is in a federation that already has a route, the click shows the federation route and selects the federation order instead.
-- `Move Fleet` selects that fleet for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked. The button is disabled when there is no fleet.
-- When that fleet already has a route, the button is `Reset Fleet`. Reset clears that route, autosaves the clear, and shows where the fleet can move. It keeps the coordinate filter and leaves the clicked ship selected.
-- Clicking a ship that already has its own route shows that route. If that ship is in a fleet that already has a route, the click shows the fleet route and selects the fleet order instead.
+- Row click selects the individual unit (brigade / commander / spy / baggage train / ship). A unit already in a federation (61–90) moves only with that federation: the click shows the federation route, or starts a federation move when it has none. A ship already in a fleet (11–30) moves only with that fleet. Removing it from the federation or fleet makes the row move that unit or ship on its own again.
+- `Move Fed` selects that federation for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked. If that federation has no movement summary, the click does nothing.
+- When that federation already has a route, the button is `Reset Fed`. Reset clears that route and autosaves the clear before showing where the federation can move. It keeps the coordinate filter and leaves the clicked unit selected (yellow on the unit, not the federation).
+- Clicking an individual unit that already has its own route shows that route and selects its TS18. It does not open the reachable zone. If that unit is in a federation that already has a route, the click shows the federation route and selects the federation order instead.
+- `Move Fleet` selects that fleet for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked. The button is disabled when there is no fleet. A missing fleet summary still writes the fleet number as the order.
+- When that fleet already has a route, the button is `Reset Fleet`. Reset clears that route and autosaves the clear before showing where the fleet can move. It keeps the coordinate filter and leaves the clicked ship selected.
+- Clicking a ship that already has its own route shows that route and does not open the reachable zone. If that ship is in a fleet that already has a route, the click shows the fleet route and selects the fleet order instead.
 - After a selection, the overlay closes. The wide pane stays open.
+- A movement section is omitted when the current filter has no rows in it. That covers commanders, brigades, spies, baggage trains, warships, and merchant ships, including the loaded-units list under a ship square.
+- Clicking the TS18 movement row (`beginMovementDestination`) shows the reachable zone for that row, including a row that already has a route.
+- A coordinate click that is not choosing a destination acts when the square has only one mover. One mover means one unit, one fleet that contains every ship on the square, or one federation that contains every unboarded land unit on the square. Boarded units are ignored. Land and ships together are more than one mover. If that fed, fleet, or unit has not moved, the click selects it for movement and shows the reachable zone. If it already has a route, the click draws that route on the map and does not start another move. The overlay closes so the route stays visible. The wide pane stays open. Any other square opens the picker without a selection.
+- A row click on a federation, unit, or fleet that already has a route draws that same route. Federation orders (61–90) and fleet orders (11–30) are drawn from the group’s map position even after the TS18 type column shows a unit abbreviation.
+- A unit loaded on a ship stays in the movement army list. Its position shows the fleet (`Flt 15`) or the individual ship’s name, the same idea as the loaded turn sheet, rather than a map coordinate. It is included in the sphere list when that ship or fleet is in the current sphere. Clicking a square that shows those ships opens the navy list and, under it, every unit loaded on a ship or fleet at that square. The picker stays open so those units remain visible, unless that click drew an existing route or started a move. Then the overlay closes so the map stays visible, and the wide pane stays open.
 - Current selection: yellow (`itemGridRowSelected`).
 - Routed TS18 covering that unit/fed/fleet: light blue (`landUnitsMovementOrderExists`).
-- Non-selectable army rows use grey disabled styling (`landUnitsMovementDisabled`). Navy rows do not get disabled styling.
+- Boarded brigades, commanders, and spies are grey (`landUnitsMovementDisabled`) and ignored unless TS20 loaded them this turn. A boarded unit whose own square is off the current map still appears at its transport’s coordinates. Navy rows are not disabled this way. `selectMovementOrderItem` returns immediately when `isSelectable` is false.
 
 ### Provisional TS18 selection
 
 - Selecting a unit, federation, or fleet reuses its existing TS18 when one exists. Otherwise the selection writes the current empty or unrouted row, or the next empty row, and autosaves before a route exists.
-- A unit or ship that already has its own route shows that route. A unit in a federation that already has a route shows the federation route and order. A ship in a fleet that already has a route shows the fleet route and order. A new move shows the reachable zone. The next map click, and only that click, uses the zone. A click on a reachable square writes that route and autosaves. It does not open the unit picker, even when another of your units is on that square and even when you do not own the square.
-- A first click outside the zone cancels the attempt. An unrouted order is cleared and autosaved. An order that already had a route is left as it was. The click then behaves as a normal map click.
+- A row click on a unit or ship that already has its own route shows that route. A unit in a federation that already has a route shows the federation route and order. A ship in a fleet that already has a route shows the fleet route and order. Those clicks do not open the reachable zone.
+- A new move, `Move Fed`, `Move Fleet`, `Reset Fed`, `Reset Fleet`, and a click on the TS18 movement row show the reachable zone. The next map click, and only that click, uses the zone. A click on a reachable square writes that route, redraws it, and autosaves. It does not open the unit picker, even when another of your units is on that square and even when you do not own the square.
+- A click outside the zone cancels the attempt, then behaves as a normal map click. A new unrouted order is cleared and autosaved. Reset has already cleared the old route, so a miss clears that order and does not restore the route. A zone opened from the TS18 row on an order that still has a route restores those segments.
+- If the item has no valid map coordinate, the zone is not shown and the coordinate details say it may be boarded. If nothing is reachable, the details say so and the destination attempt ends. That unrouted row is left in place.
 - A normal map click on a square that shows one of your units opens the position-filtered picker. Square ownership is not required.
-- A manual direction/distance edit still autosaves.
+- A manual direction or distance edit cancels the pending zone, redraws the typed route, and autosaves.
 - Double-clicking the selected item’s own square clears its route segments and autosaves. Double-click route layout still works in Terrain, State, and Movement.
 - Navigating away from an unrouted row clears it and autosaves the clear.
 - Light-blue “moved” status requires direction/distance data, not selection alone.
@@ -104,7 +112,8 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 
 - `Templates/turnMapsTemplate.html` — modal + pane hosts for Movement
 - `App/turnMapsController.js` — `selectMovementXArmyUnit`, `selectMovementXNavyShip`, disabled-row helper, display-mode flags
-- `App/turnMaps/turnMapsMapSelectionFactory.js` — coordinate click → picker view / filters / shipyard toggle
+- `App/turnMaps/turnMapsMapSelectionFactory.js` — coordinate click → picker view / filters / shipyard toggle, zone click
+- `App/turnMaps/turnMapsMovementFactory.js` — reachable zone and `beginMovementDestination`
 - `App/turnMaps/turnMapsOrderNavigationFactory.js` — `selectMovementOrderItem`, open/close picker
 - `App/turnMaps/turnMapsMovementPickerFactory.js`
 - `App/turnMaps/turnMapsMovementItemFactory.js`
@@ -119,15 +128,15 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 ## Important integration points
 
 - Movement shares `tsMovementList`; no separate persistence API.
-- `selectMovementXArmyUnit(unit, 'item'|'fed')` adapts Existing Army rows to `selectMovementOrderItem()`.
-- `selectMovementXNavyShip(ship, 'item'|'fleet')` adapts Existing Navy rows to `selectMovementOrderItem()`.
+- `selectMovementXArmyUnit(unit, 'item'|'fed'|'resetFed')` adapts Existing Army rows to `selectMovementOrderItem()`. A routed unit or federation uses `showExistingMovementOrder()` instead.
+- `selectMovementXNavyShip(ship, 'item'|'fleet'|'resetFleet')` adapts Existing Navy rows to `selectMovementOrderItem()`. A routed ship or fleet uses `showExistingMovementOrder()` instead.
 - Bindings on both map hosts:
   - `on-movement-select`
   - `is-movement-unit-moved`
   - `picker-position-filter` / `picker-sphere-filter`
   - `selected-movement-item-no` / `selected-movement-type`
   - `on-form-federation-saved`
-- Army hosts also bind `is-movement-unit-disabled`. Navy hosts do not.
+- Army hosts also bind `is-movement-federation-moved` and `is-movement-unit-disabled`. Navy hosts bind `is-movement-fleet-moved` and do not bind the disabled check.
 
 ## Movement picker hosts
 

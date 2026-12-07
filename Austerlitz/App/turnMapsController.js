@@ -209,6 +209,148 @@ austerlitzModule.controller('turnMapsController', function (
         });
     };
 
+    function isMovementXTs20Loaded(itemNo) {
+        return ($scope.movementBoardingRows || []).some(function (row) {
+            var command = (row && row.command != null ? row.command : '').toString().trim().toUpperCase();
+            var fleetNo = parseInt(row && row.fleetNo, 10);
+            return command === 'E'
+                && row.itemNo == itemNo
+                && !isNaN(fleetNo)
+                && fleetNo > 0;
+        });
+    }
+
+    function isMovementXBoardedLandUnit(unit, kind) {
+        if (!unit || isMovementXTs20Loaded(unit.itemNo)) return true;
+        if (kind === 'brigade') {
+            var stateText = (unit.x_OrState != null ? unit.x_OrState : '').toString().trim();
+            var stateNo = parseInt(stateText, 10);
+            var fleetNo = parseInt(unit.y_OrFleet, 10);
+            if (parseInt(unit.boarded, 10) > 0) return true;
+            return stateText
+                && (isNaN(stateNo) || stateNo <= 0)
+                && !isNaN(fleetNo)
+                && fleetNo >= 11
+                && fleetNo <= 30;
+        }
+        return parseInt(unit.boarded, 10) > 0;
+    }
+
+    function movementXEffectiveAssignment(itemNo, fallback) {
+        var lookup = $scope.movementEffectiveFederationByItemNo || {};
+        var key = $scope.toMovementPickerItemId
+            ? $scope.toMovementPickerItemId(itemNo)
+            : parseInt(itemNo, 10);
+        if (key != null && Object.prototype.hasOwnProperty.call(lookup, key)) {
+            var assigned = parseInt(lookup[key], 10);
+            return isNaN(assigned) ? 0 : assigned;
+        }
+        var fallbackNo = parseInt(fallback, 10);
+        return isNaN(fallbackNo) ? 0 : fallbackNo;
+    }
+
+    function movementXGroupsAtCoordinate(records, readItemNo, readAssignment, minNo, maxNo) {
+        var buckets = {};
+        var individuals = [];
+        angular.forEach(records, function (record) {
+            var itemNo = readItemNo(record);
+            if (itemNo == null) return;
+            var assignment = readAssignment(record);
+            if (assignment >= minNo && assignment <= maxNo) {
+                if (!buckets[assignment]) buckets[assignment] = [];
+                buckets[assignment].push(itemNo);
+                return;
+            }
+            individuals.push(itemNo);
+        });
+
+        var assignmentNos = Object.keys(buckets);
+        return {
+            count: assignmentNos.length + individuals.length,
+            group: assignmentNos.length === 1 && !individuals.length
+                ? { itemNo: parseInt(assignmentNos[0], 10), memberId: buckets[assignmentNos[0]][0], grouped: true }
+                : individuals.length === 1 && !assignmentNos.length
+                    ? { itemNo: individuals[0], memberId: individuals[0], grouped: false }
+                    : null
+        };
+    }
+
+    $scope.trySelectSoleMovementAtCoordinate = function (x, y) {
+        var report = ($scope.masterData && $scope.masterData.turnReport) || {};
+        var landUnits = [];
+        [
+            { name: 'brigades', kind: 'brigade', xFields: ['x_OrState', 'X_OrState', 'x', 'X'], yFields: ['y_OrFleet', 'Y_OrFleet', 'y', 'Y'] },
+            { name: 'commanders', kind: 'commander', xFields: ['x', 'X'], yFields: ['y', 'Y'] },
+            { name: 'spies', kind: 'spy', xFields: ['x', 'X'], yFields: ['y', 'Y'] },
+            { name: 'baggageTrains', kind: 'baggageTrain', xFields: ['x', 'X'], yFields: ['y', 'Y'] }
+        ].forEach(function (collection) {
+            angular.forEach(report[collection.name] || [], function (unit) {
+                if (!isMovementXRecordAtCoordinate(unit, x, y, collection.xFields, collection.yFields)) return;
+                if (collection.kind !== 'baggageTrain' && isMovementXBoardedLandUnit(unit, collection.kind)) return;
+                landUnits.push(unit);
+            });
+        });
+
+        var ships = [];
+        ['warships', 'merchantShips'].forEach(function (collectionName) {
+            angular.forEach(report[collectionName] || [], function (ship) {
+                if (isMovementXRecordAtCoordinate(ship, x, y, ['x', 'X'], ['y', 'Y'])) {
+                    ships.push(ship);
+                }
+            });
+        });
+
+        var landGroups = movementXGroupsAtCoordinate(
+            landUnits,
+            function (unit) { return toMovementXAssignmentNo(unit.itemNo); },
+            function (unit) { return movementXEffectiveAssignment(unit.itemNo, unit.federation); },
+            61,
+            90
+        );
+        var shipGroups = movementXGroupsAtCoordinate(
+            ships,
+            function (ship) { return toMovementXAssignmentNo(ship.itemNo); },
+            function (ship) { return movementXEffectiveAssignment(ship.itemNo, ship.fleetNo != null ? ship.fleetNo : ship.FleetNo); },
+            11,
+            30
+        );
+
+        var group = null;
+        var selectedType = null;
+        if (landGroups.count === 1 && shipGroups.count === 0 && landGroups.group) {
+            group = landGroups.group;
+            selectedType = group.grouped ? 'Fed' : 'Item';
+        } else if (shipGroups.count === 1 && landGroups.count === 0 && shipGroups.group) {
+            group = shipGroups.group;
+            selectedType = group.grouped ? 'Fleet' : 'Item';
+        }
+        if (!group) return false;
+
+        var movedIndex = $scope.findRoutedMovementOrderIndexByItemNo(group.itemNo);
+        if (movedIndex >= 0) {
+            $scope.movementXSelectedItemNo = group.itemNo;
+            $scope.movementXSelectedType = selectedType;
+            $scope.movementXPickerShowCurrentSelection = true;
+            $scope.showExistingMovementOrder(movedIndex);
+            return true;
+        }
+
+        var isLand = selectedType === 'Fed' || (selectedType === 'Item' && landGroups.count === 1);
+        if (isLand) {
+            $scope.selectMovementXArmyUnit({
+                id: group.memberId,
+                fed: group.grouped ? group.itemNo : null
+            }, group.grouped ? 'fed' : 'item');
+        } else {
+            $scope.selectMovementXNavyShip({
+                id: group.memberId,
+                fleet: group.grouped ? group.itemNo : null
+            }, group.grouped ? 'fleet' : 'item');
+        }
+
+        return $scope.orderUi && $scope.orderUi.awaitingMovementDestination === true;
+    };
+
     $scope.isMovementXArmyUnitDisabled = function (unit) {
         if (!unit || unit.id == null) return false;
 
@@ -266,15 +408,39 @@ austerlitzModule.controller('turnMapsController', function (
     $scope.selectMovementXNavyShip = function (ship, selectionType) {
         if (!ship || ship.id == null) return;
 
+        var effectiveFleetNo = toMovementXAssignmentNo(ship.fleet);
+        var isFleetNumber = effectiveFleetNo != null && effectiveFleetNo >= 11 && effectiveFleetNo <= 30;
+
+        if (selectionType !== 'resetFleet' && selectionType !== 'fleet') {
+            if (isFleetNumber) {
+                var existingFleetIndex = $scope.findRoutedMovementOrderIndexByItemNo(effectiveFleetNo);
+                if (existingFleetIndex >= 0) {
+                    $scope.movementXSelectedItemNo = effectiveFleetNo;
+                    $scope.movementXSelectedType = 'Fleet';
+                    $scope.movementXPickerShowCurrentSelection = true;
+                    $scope.showExistingMovementOrder(existingFleetIndex);
+                    return;
+                }
+                selectionType = 'fleet';
+            } else {
+                var shipMovedIndex = $scope.findRoutedMovementOrderIndexByItemNo(ship.id);
+                if (shipMovedIndex >= 0) {
+                    $scope.movementXSelectedItemNo = ship.id;
+                    $scope.movementXSelectedType = 'Item';
+                    $scope.movementXPickerShowCurrentSelection = true;
+                    $scope.showExistingMovementOrder(shipMovedIndex);
+                    return;
+                }
+            }
+        }
+
         var movementItem = findMovementXItemById(ship.id);
         if (!movementItem) {
             $scope.selectedCoordinateDetails = "Movement ship " + ship.id + " is not available.";
             return;
         }
 
-        var effectiveFleetNo = toMovementXAssignmentNo(ship.fleet);
         var selectedItem = withMovementXAssignment(movementItem, effectiveFleetNo);
-        var isFleetNumber = effectiveFleetNo != null && effectiveFleetNo >= 11 && effectiveFleetNo <= 30;
 
         if (selectionType === 'resetFleet' || selectionType === 'fleet') {
             if (!isFleetNumber) return;
@@ -297,26 +463,6 @@ austerlitzModule.controller('turnMapsController', function (
                 });
             }
             $scope.selectMovementOrderItem(selectedItem, selectionType);
-            return;
-        }
-
-        var fleetMovedIndex = isFleetNumber
-            ? $scope.findRoutedMovementOrderIndexByItemNo(effectiveFleetNo)
-            : -1;
-        if (fleetMovedIndex >= 0) {
-            $scope.movementXSelectedItemNo = effectiveFleetNo;
-            $scope.movementXSelectedType = 'Fleet';
-            $scope.movementXPickerShowCurrentSelection = true;
-            $scope.showExistingMovementOrder(fleetMovedIndex);
-            return;
-        }
-
-        var shipMovedIndex = $scope.findRoutedMovementOrderIndexByItemNo(ship.id);
-        if (shipMovedIndex >= 0) {
-            $scope.movementXSelectedItemNo = ship.id;
-            $scope.movementXSelectedType = 'Item';
-            $scope.movementXPickerShowCurrentSelection = true;
-            $scope.showExistingMovementOrder(shipMovedIndex);
             return;
         }
 
@@ -361,6 +507,31 @@ austerlitzModule.controller('turnMapsController', function (
             return;
         }
 
+        var effectiveFederationNo = toMovementXAssignmentNo(unit.fed);
+        var isLandFederation = effectiveFederationNo >= 61 && effectiveFederationNo <= 90;
+        if (selectionType !== "fed" && selectionType !== "resetFed") {
+            if (isLandFederation) {
+                var existingFedIndex = $scope.findRoutedMovementOrderIndexByItemNo(effectiveFederationNo);
+                if (existingFedIndex >= 0) {
+                    $scope.movementXSelectedItemNo = effectiveFederationNo;
+                    $scope.movementXSelectedType = "Fed";
+                    $scope.movementXPickerShowCurrentSelection = true;
+                    $scope.showExistingMovementOrder(existingFedIndex);
+                    return;
+                }
+                selectionType = "fed";
+            } else {
+                var unitMovedIndex = $scope.findRoutedMovementOrderIndexByItemNo(unit.id);
+                if (unitMovedIndex >= 0) {
+                    $scope.movementXSelectedItemNo = unit.id;
+                    $scope.movementXSelectedType = "Item";
+                    $scope.movementXPickerShowCurrentSelection = true;
+                    $scope.showExistingMovementOrder(unitMovedIndex);
+                    return;
+                }
+            }
+        }
+
         var movementItem = findMovementXItemById(unit.id);
         if (!movementItem) {
             $scope.selectedCoordinateDetails =
@@ -368,7 +539,6 @@ austerlitzModule.controller('turnMapsController', function (
             return;
         }
 
-        var effectiveFederationNo = toMovementXAssignmentNo(unit.fed);
         var selectedItem = withMovementXAssignment(movementItem, effectiveFederationNo);
         var isFederationAction = selectionType === "fed" || selectionType === "resetFed";
 
@@ -385,26 +555,6 @@ austerlitzModule.controller('turnMapsController', function (
             $scope.movementXSelectedType = "Fed";
             $scope.movementXPickerShowCurrentSelection = true;
             $scope.selectMovementOrderItem(selectedItem, selectionType);
-            return;
-        }
-
-        var fedMovedIndex = effectiveFederationNo != null
-            ? $scope.findRoutedMovementOrderIndexByItemNo(effectiveFederationNo)
-            : -1;
-        if (fedMovedIndex >= 0 && effectiveFederationNo >= 61 && effectiveFederationNo <= 90) {
-            $scope.movementXSelectedItemNo = effectiveFederationNo;
-            $scope.movementXSelectedType = "Fed";
-            $scope.movementXPickerShowCurrentSelection = true;
-            $scope.showExistingMovementOrder(fedMovedIndex);
-            return;
-        }
-
-        var unitMovedIndex = $scope.findRoutedMovementOrderIndexByItemNo(unit.id);
-        if (unitMovedIndex >= 0) {
-            $scope.movementXSelectedItemNo = unit.id;
-            $scope.movementXSelectedType = "Item";
-            $scope.movementXPickerShowCurrentSelection = true;
-            $scope.showExistingMovementOrder(unitMovedIndex);
             return;
         }
 

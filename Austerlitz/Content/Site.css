@@ -362,7 +362,7 @@ textarea {
 .routeCandidateOwn { border: 2px solid darkblue !important; }
 .routeCandidateNeutral { border: 2px solid yellow !important; }
 .routeCandidateEnemy { border: 2px solid red !important; }
-.jumpOffPoint { background-color: navy; color: #ffffff; }
+.jumpOffPoint { background-color: #8ec5ef; color: #111111; }
 
 .selectedItems{
     float: left; 
@@ -1701,6 +1701,14 @@ textarea {
     width: 48px;
 }
 
+.landUnitsMovementSelectionTable .landUnitsPositionCol {
+    width: 72px;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .landUnitsExistingArmyTable .landUnitsColPos,
 .landUnitsExistingArmyTable .landUnitsColFed,
 .landUnitsExistingArmyTable .landUnitsColMp {
@@ -2011,9 +2019,27 @@ textarea {
 }
 
 .tradeTurnSheetsTable {
-    min-width: 0;
+    min-width: 1100px;
     width: 100%;
-    table-layout: fixed;
+    table-layout: auto;
+}
+
+.tradeTurnSheetsTable > thead > tr > th:nth-child(2),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(2),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(7),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(7),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(12),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(12) {
+    min-width: 92px;
+}
+
+.tradeTurnSheetsTable > thead > tr > th:nth-child(3),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(3),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(8),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(8),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(13),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(13) {
+    min-width: 72px;
 }
 
 .tradeTurnSheetsTable > thead > tr > th,
@@ -2027,6 +2053,29 @@ textarea {
 .tradeTurnSheetsTable > thead > tr > th:nth-child(11),
 .tradeTurnSheetsTable > tbody > tr > td:nth-child(11) {
     border-left: 1px solid #d9d2c6;
+}
+
+.transportGoodsNote {
+    margin: 4px 0 8px;
+}
+
+.transportGoodsTable > thead > tr > th,
+.transportGoodsTable > tbody > tr > td {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.transportGoodsInput {
+    max-width: 72px;
+}
+
+.transportGoodsLockedRow {
+    background: #f4f1ea;
+}
+
+.transportGoodsAction {
+    min-width: 220px;
+    white-space: normal;
 }
 
 .landUnitsColId {
@@ -2656,7 +2705,7 @@ textarea {
 .landUnitsSetUpSummaryTable th,
 .landUnitsSetUpSummaryTable td {
     white-space: nowrap;
-    width: 11.11%;
+    width: 12.5%;
     text-align: center;
 }
 

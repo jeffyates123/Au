@@ -10,6 +10,7 @@ austerlitzModule.factory(
     turnMapsTransferGoodsStorageFactory,
     setUpBrigadesSharedFactory,
     setUpTransferPipelineFactory,
+    $q,
   ) {
     var TS_COST_TYPE_ORDER = setUpBrigadesSharedFactory.TS_COST_TYPE_ORDER;
     var TS_COST_LABELS = setUpBrigadesSharedFactory.TS_COST_LABELS;
@@ -832,11 +833,51 @@ austerlitzModule.factory(
           );
         };
 
+        $scope.refreshArmyCostTransferGoodsRows = function () {
+          var labels = {
+            3: TS_COST_LABELS.TS03,
+            4: TS_COST_LABELS.TS04,
+            5: TS_COST_LABELS.TS05,
+            6: TS_COST_LABELS.TS06,
+          };
+          $scope.armyCostTransferGoodsRows = ($scope.tsTransferGoodsList || [])
+            .filter(function (row) {
+              if (!labels[getSectionNumber(row && row.turnSheetSectionNo)]) {
+                return false;
+              }
+              return (
+                toInt(row.from, 0) > 0 ||
+                toInt(row.to, 0) > 0 ||
+                toInt(row.louisdore, 0) > 0 ||
+                toInt(row.citizens, 0) > 0 ||
+                toInt(row.ecPts, 0) > 0 ||
+                toInt(row.horses, 0) > 0
+              );
+            })
+            .sort(function (left, right) {
+              return toInt(left && left.orderNo, 0) - toInt(right && right.orderNo, 0);
+            })
+            .map(function (row) {
+              var sectionNo = getSectionNumber(row.turnSheetSectionNo);
+              return {
+                orderNo: row.orderNo,
+                sectionLabel: labels[sectionNo],
+                from: row.from,
+                to: row.to,
+                louisdore: row.louisdore,
+                citizens: row.citizens,
+                ecPts: row.ecPts,
+                horses: row.horses,
+              };
+            });
+        };
+
         $scope.refreshTransferGoodsCostRows = function () {
           $scope.tsTransferGoodsCostRows =
             setUpBrigadesSharedFactory.getTransferGoodsCostRows(
               $scope.tsTransferGoodsList,
             );
+          $scope.refreshArmyCostTransferGoodsRows();
         };
 
         $scope.loadManagedTransferGoodsRowsFromStorage = function () {
@@ -960,16 +1001,6 @@ austerlitzModule.factory(
             );
         };
 
-        $scope.buildTs01BarracksSummaryRows = function () {
-          $scope.ts01BarracksSummaryRows =
-            setUpTransferPipelineFactory.buildTs01BarracksSummaryRows(
-              $scope.latestTsCostTransferLines,
-              hasAnyGoods,
-              $scope.getLocationLabel,
-              toInt,
-            );
-        };
-
         $scope.writeManagedTransferGoodsRows = function (lines) {
           if (!$scope.tsTransferGoodsList) return;
           $scope.economyTsCostWarnings = [];
@@ -1002,9 +1033,9 @@ austerlitzModule.factory(
                 return getSectionNoFromTsType(line && line.tsType);
               },
               isManagedRowOwned: function (row) {
-                // Own TS03/TS04/TS05/TS06 rows; allow blank/legacy rows to migrate.
                 var sectionNo = getSectionNumber(row && row.turnSheetSectionNo);
-                return sectionNo == null || !!ARMY_MANAGED_TS01_SECTIONS[sectionNo];
+                if (ARMY_MANAGED_TS01_SECTIONS[sectionNo]) return true;
+                return sectionNo == null && $scope.isTransferGoodsRowEmpty(row);
               },
               toInt: toInt,
             });
@@ -1031,7 +1062,6 @@ austerlitzModule.factory(
           $scope.latestTsCostTransferLines = lines;
           $scope.buildEconomyTsCostSummary(lines);
           $scope.writeManagedTransferGoodsRows(lines);
-          $scope.buildTs01BarracksSummaryRows();
         };
 
         // SECTION: Turnsheet data loading.
@@ -1039,31 +1069,24 @@ austerlitzModule.factory(
           var turnId = $scope.masterData && $scope.masterData.turnId;
           if (!turnId || turnId === "Unknown") return;
 
-          turnSheetFactory.getTSSetUpBrigades(turnId).then(function (rows) {
-            $scope.tsSetUpBrigadesList =
-              $scope.normalizeSetUpBrigadesRows(rows);
+          $q.all([
+            turnSheetFactory.getTSSetUpBrigades(turnId),
+            turnSheetFactory.getTSSetUpAdditionalBrigades(turnId),
+            turnSheetFactory.getTSIncreaseHeadcount(turnId),
+            turnSheetFactory.getTSIncreaseBrigadeXP(turnId),
+            turnSheetFactory.getTSTransferGoods(turnId),
+          ]).then(function (results) {
+            $scope.tsSetUpBrigadesList = $scope.normalizeSetUpBrigadesRows(
+              results[0],
+            );
             $scope.refreshSetUpBrigadesRows();
-            $scope.recalculateTransferGoodsForSetUpBrigades();
-          });
-          turnSheetFactory
-            .getTSSetUpAdditionalBrigades(turnId)
-            .then(function (rows) {
-              $scope.tsSetUpAdditionalBrigadesList = rows || [];
-              $scope.recalculateTransferGoodsForSetUpBrigades();
-            });
-          turnSheetFactory.getTSIncreaseHeadcount(turnId).then(function (rows) {
-            $scope.tsIncreaseHeadcountList = rows || [];
-            $scope.recalculateTransferGoodsForSetUpBrigades();
-          });
-          turnSheetFactory.getTSIncreaseBrigadeXP(turnId).then(function (rows) {
-            $scope.tsIncreaseBrigadeXpList = rows || [];
-            $scope.recalculateTransferGoodsForSetUpBrigades();
-          });
-          turnSheetFactory.getTSTransferGoods(turnId).then(function (rows) {
-            $scope.tsTransferGoodsList =
-              $scope.normalizeTransferGoodsRows(rows);
+            $scope.tsSetUpAdditionalBrigadesList = results[1] || [];
+            $scope.tsIncreaseHeadcountList = results[2] || [];
+            $scope.tsIncreaseBrigadeXpList = results[3] || [];
+            $scope.tsTransferGoodsList = $scope.normalizeTransferGoodsRows(
+              results[4],
+            );
             $scope.loadManagedTransferGoodsRowsFromStorage();
-            $scope.refreshTransferGoodsCostRows();
             $scope.recalculateTransferGoodsForSetUpBrigades();
           });
         };

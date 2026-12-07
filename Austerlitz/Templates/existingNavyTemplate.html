@@ -53,12 +53,12 @@
     <a href="" ng-click="$event.preventDefault(); clearNavyPositionFilter()" ng-if="!isMovementSelectionMode()">Show all ships</a>
   </div>
 
-  <div class="landUnitsSectionHeader" ng-show="warshipRows.length">
+  <div class="landUnitsSectionHeader" ng-if="isMovementSelectionMode() ? filteredWarshipRows().length : warshipRows.length">
     <button type="button" class="btn btn-link btn-xs ts-collapse-button" ng-click="toggleWarshipsSection()">{{warshipsSectionCollapsed ? '+' : '-'}}</button>
     <span class="landUnitsSectionTitle">Warships</span>
     <span class="landUnitsSectionMeta">{{filteredWarshipRows().length}}</span>
   </div>
-  <div class="alert alert-info landUnitsAlert" ng-show="!isLoading && !loadError && !filteredWarshipRows().length">No warships found for selected position.</div>
+  <div class="alert alert-info landUnitsAlert" ng-show="!isMovementSelectionMode() && !isLoading && !loadError && !filteredWarshipRows().length">No warships found for selected position.</div>
   <div class="landUnitsTableWrap" ng-show="filteredWarshipRows().length && !warshipsSectionCollapsed">
     <table class="table landUnitsTable navyWarshipsTable" ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }" style="font-size:11px">
       <thead><tr><th>No</th><th>Type</th><th>Name</th><th>x/y</th><th ng-if="isMovementSelectionMode()" class="navyLoadedCol" title="Loaded units"></th><th>Flt</th><th>MP</th><th>Cond</th><th>Age</th><th>Mar</th><th>Brigade</th><th ng-if="isMovementSelectionMode()">Load Cap</th><th ng-if="!isModalMode()"></th></tr></thead>
@@ -88,12 +88,12 @@
     </table>
   </div>
 
-  <div class="landUnitsSectionHeader" ng-show="merchantRows.length">
+  <div class="landUnitsSectionHeader" ng-if="isMovementSelectionMode() ? filteredMerchantRows().length : merchantRows.length">
     <button type="button" class="btn btn-link btn-xs ts-collapse-button" ng-click="toggleMerchantsSection()">{{merchantsSectionCollapsed ? '+' : '-'}}</button>
     <span class="landUnitsSectionTitle">Merchant Ships</span>
     <span class="landUnitsSectionMeta">{{filteredMerchantRows().length}}</span>
   </div>
-  <div class="alert alert-info landUnitsAlert" ng-show="!isLoading && !loadError && !filteredMerchantRows().length">No merchant ships found for selected position.</div>
+  <div class="alert alert-info landUnitsAlert" ng-show="!isMovementSelectionMode() && !isLoading && !loadError && !filteredMerchantRows().length">No merchant ships found for selected position.</div>
   <div class="landUnitsTableWrap" ng-show="filteredMerchantRows().length && !merchantsSectionCollapsed">
     <table class="table landUnitsTable navyMerchantsTable" ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }" style="font-size:11px">
       <thead><tr><th>No</th><th>Type</th><th>x/y</th><th ng-if="isMovementSelectionMode()" class="navyLoadedCol" title="Loaded units"></th><th>Flt</th><th>MP</th><th>Cond</th><th>Age</th><th>Gds1</th><th>Qty1</th><th>Gds2</th><th>Qty2</th><th>Money</th><th ng-if="isMovementSelectionMode()">Load Cap</th><th ng-if="!isModalMode()"></th></tr></thead>

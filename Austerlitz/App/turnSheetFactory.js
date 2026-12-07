@@ -55,7 +55,7 @@ austerlitzModule.factory('turnSheetFactory', function ($http, $q) {
         },
         getTSTransferGoods: function (turnId) {
             var deferred = $q.defer();
-            $http.get('/Api/TurnSheetApi/getTSTransferGoods?turnId=' + turnId).success(deferred.resolve).error(deferred.reject);
+            $http.get('/Api/TurnSheetApi/getTSTransferGoods?turnId=' + turnId + '&_=' + new Date().getTime()).success(deferred.resolve).error(deferred.reject);
             return deferred.promise;
         },
         getTSDemolishItems: function (turnId) {
@@ -75,12 +75,12 @@ austerlitzModule.factory('turnSheetFactory', function ($http, $q) {
         },
         getTSIncreaseHeadcount: function (turnId) {
             var deferred = $q.defer();
-            $http.get('/Api/TurnSheetApi/getTSIncreaseHeadcount?turnId=' + turnId).success(deferred.resolve).error(deferred.reject);
+            $http.get('/Api/TurnSheetApi/getTSIncreaseHeadcount?turnId=' + turnId + '&_=' + new Date().getTime()).success(deferred.resolve).error(deferred.reject);
             return deferred.promise;
         },
         getTSIncreaseBrigadeXP: function (turnId) {
             var deferred = $q.defer();
-            $http.get('/Api/TurnSheetApi/getTSIncreaseBrigadeXP?turnId=' + turnId).success(deferred.resolve).error(deferred.reject);
+            $http.get('/Api/TurnSheetApi/getTSIncreaseBrigadeXP?turnId=' + turnId + '&_=' + new Date().getTime()).success(deferred.resolve).error(deferred.reject);
             return deferred.promise;
         },
         getTSExchangeBattalions: function (turnId) {

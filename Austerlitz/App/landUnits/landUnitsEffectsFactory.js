@@ -3,6 +3,39 @@
 austerlitzModule.factory("landUnitsEffectsFactory", function () {
   return {
     attach: function ($scope) {
+      $scope.getBrigadeRecruitMoneyMultiplier = function (brigade) {
+        if (
+          !brigade ||
+          !brigade.source ||
+          typeof $scope.getEuropeLocationCostRule !== "function" ||
+          typeof $scope.getMapCoordinateAt !== "function"
+        ) {
+          return 1;
+        }
+
+        if (
+          typeof $scope.getBrigadeSphere === "function" &&
+          $scope.getBrigadeSphere(brigade) !== "Europe"
+        ) {
+          return 1;
+        }
+
+        var mapCoord = $scope.getMapCoordinateAt(
+          brigade.source.x_OrState,
+          brigade.source.y_OrFleet,
+        );
+        var stateCode =
+          typeof $scope.getTurnStateCode === "function"
+            ? $scope.getTurnStateCode()
+            : null;
+        var rule = $scope.getEuropeLocationCostRule(mapCoord, stateCode);
+        var multiplier = parseFloat(rule && rule.moneyMultiplier);
+        if (isNaN(multiplier) || multiplier <= 0) {
+          return 1;
+        }
+        return multiplier;
+      };
+
       $scope.calculateHeadcountResources = function (brigade, targetHeadcount) {
         var resources = {
           ld: 0,
@@ -10,6 +43,7 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
           ecPts: 0,
           horses: 0,
         };
+        var moneyMultiplier = $scope.getBrigadeRecruitMoneyMultiplier(brigade);
 
         angular.forEach(brigade.battalions, function (battalion) {
           var missingMen = $scope.getMissingHeadcount(
@@ -30,11 +64,9 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
           if (isNaN(cost)) cost = 0;
           if (isNaN(ecPtsPer25)) ecPtsPer25 = 0;
 
-          resources.ld += Math.round(missingMen * cost);
+          resources.ld += Math.round(missingMen * cost * moneyMultiplier);
           resources.citizens += missingMen;
-          resources.ecPts += Math.round(
-            Math.ceil(missingMen / 25) * ecPtsPer25,
-          );
+          resources.ecPts += (missingMen / 25) * ecPtsPer25;
           if ($scope.isMountedArmyItem(armyItem)) {
             resources.horses += missingMen;
           }
@@ -43,7 +75,7 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
         return {
           ld: resources.ld || "",
           citizens: resources.citizens || "",
-          ecPts: resources.ecPts || "",
+          ecPts: resources.ecPts ? Math.round(resources.ecPts) : "",
           horses: resources.horses || "",
         };
       };
@@ -78,7 +110,7 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
         sourceBrigadeId,
       ) {
         brigade.headcountPlan = {
-          targetHeadcount: targetHeadcount,
+          increaseBy: targetHeadcount,
           scope: scope,
           sourceBrigadeId: sourceBrigadeId,
         };
@@ -127,12 +159,12 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
             resources,
             $scope.calculateHeadcountResources(
               brigade,
-              brigade.headcountPlan.targetHeadcount,
+              brigade.headcountPlan.increaseBy,
             ),
           );
           $scope.applyHeadcountEfChanges(
             brigade,
-            brigade.headcountPlan.targetHeadcount,
+            brigade.headcountPlan.increaseBy,
           );
         }
 
@@ -215,7 +247,19 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
           : "";
       };
 
-      $scope.getMissingHeadcount = function (battalion, targetHeadcount) {
+      $scope.getRaisedHeadcount = function (currentSize, increaseBy) {
+        var size = parseInt(currentSize, 10);
+        if (isNaN(size) || size < 0) {
+          size = 0;
+        }
+        var increase = parseInt(increaseBy, 10);
+        if (isNaN(increase) || increase < 0) {
+          increase = 0;
+        }
+        return Math.min(800, size + increase);
+      };
+
+      $scope.getMissingHeadcount = function (battalion, increaseBy) {
         if (!battalion || !battalion.type) {
           return 0;
         }
@@ -225,7 +269,7 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
           currentSize = 0;
         }
 
-        return Math.max(0, targetHeadcount - currentSize);
+        return $scope.getRaisedHeadcount(currentSize, increaseBy) - currentSize;
       };
 
       $scope.getEfDrop = function (missingMen, currentSize) {
@@ -292,9 +336,9 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
         }
 
         if (brigade.headcountPlan) {
-          return Math.min(
-            800,
-            Math.max(currentSize, brigade.headcountPlan.targetHeadcount),
+          return $scope.getRaisedHeadcount(
+            currentSize,
+            brigade.headcountPlan.increaseBy,
           );
         }
 
@@ -396,9 +440,9 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
 
         var baseline = $scope.getBattalionBaselineSize(battalion);
         if (brigade && brigade.headcountPlan) {
-          return Math.min(
-            800,
-            Math.max(baseline, brigade.headcountPlan.targetHeadcount),
+          return $scope.getRaisedHeadcount(
+            baseline,
+            brigade.headcountPlan.increaseBy,
           );
         }
 
@@ -451,8 +495,9 @@ austerlitzModule.factory("landUnitsEffectsFactory", function () {
           battalion,
         );
         var setupCost = $scope.calculateBattalionSetupCost(armyItem, headcount);
+        var moneyMultiplier = $scope.getBrigadeRecruitMoneyMultiplier(brigade);
 
-        resources.ld = Math.round(setupCost.ld / 10) || "";
+        resources.ld = Math.round((setupCost.ld * moneyMultiplier) / 10) || "";
         resources.ecPts = Math.round(setupCost.ecPts / 8) || "";
         return resources;
       };

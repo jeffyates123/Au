@@ -13,8 +13,15 @@
   </div>
 
   <div
+    class="landUnitsSectionHeader"
+    ng-show="isMovementBoardedOnly() && movementHasLoadedRows()"
+  >
+    <span class="landUnitsSectionTitle">Loaded units</span>
+  </div>
+
+  <div
     class="alert alert-info landUnitsAlert"
-    ng-show="positionFilter || (selectedSphere && selectedSphere !== 'All')"
+    ng-show="!isMovementBoardedOnly() && (positionFilter || (selectedSphere && selectedSphere !== 'All'))"
   >
     {{positionFilter ? ('Showing only units at position ' + positionFilter + '.') : ('Showing all units in sphere ' + selectedSphere + '.')}}
     <a href="" ng-click="$event.preventDefault(); clearPositionFilter()"
@@ -112,12 +119,12 @@
 
   <div
     class="alert alert-warning landUnitsAlert"
-    ng-show="!isLoading && !loadError && brigadeRows.length === 0"
+    ng-show="!isMovementSelectionMode() && !isLoading && !loadError && brigadeRows.length === 0"
   >
     No brigades are available for the selected turn.
   </div>
 
-  <div class="landUnitsSectionHeader" ng-show="commanderRows.length > 0">
+  <div class="landUnitsSectionHeader" ng-if="isMovementSelectionMode() ? filteredCommanderRows().length : commanderRows.length">
     <button
       type="button"
       class="ts-collapse-button"
@@ -126,12 +133,12 @@
       {{commandersSectionCollapsed ? '+' : '-'}}
     </button>
     <span class="landUnitsSectionTitle">Commanders</span>
-    <span class="landUnitsSectionMeta">{{commanderRows.length}} / 10</span>
+    <span class="landUnitsSectionMeta">{{isMovementSelectionMode() ? filteredCommanderRows().length : (commanderRows.length + ' / 10')}}</span>
   </div>
 
   <div
     class="alert alert-warning landUnitsAlert"
-    ng-show="commanderOverflowCount > 0"
+    ng-if="commanderOverflowCount > 0 && (isMovementSelectionMode() ? filteredCommanderRows().length : commanderRows.length)"
   >
     Only the first 10 commanders are shown ({{commanderOverflowCount}}
     additional commanders are hidden).
@@ -139,7 +146,7 @@
 
   <div
     class="alert alert-info landUnitsAlert"
-    ng-show="!isLoading && !loadError && commanderRows.length === 0"
+    ng-show="!isMovementSelectionMode() && !isLoading && !loadError && commanderRows.length === 0"
   >
     No commanders are available for the selected turn.
   </div>
@@ -363,7 +370,7 @@
 
   <div
     class="landUnitsTableWrap"
-    ng-show="commanderRows.length > 0 && !commandersSectionCollapsed && isMovementSelectionMode()"
+    ng-if="isMovementSelectionMode() && filteredCommanderRows().length && !commandersSectionCollapsed"
   >
     <table class="table landUnitsTable landUnitsExistingArmyCommandersTable landUnitsMovementSelectionTable">
       <thead>
@@ -386,7 +393,7 @@
         >
           <td class="landUnitsIdCol">{{commander.id}}</td>
           <td class="landUnitsNameCol">{{commander.name}}</td>
-          <td class="landUnitsPositionCol">{{getCommanderPosition(commander) || '-'}}</td>
+          <td class="landUnitsPositionCol" title="{{getMovementTablePositionTitle(commander)}}">{{getMovementTablePosition(commander)}}</td>
           <td class="landUnitsFedCol landUnitsMovementFederationCol">
             <button
               type="button"
@@ -425,7 +432,7 @@
     </table>
   </div>
 
-  <div class="landUnitsSectionHeader" ng-show="brigadeRows.length > 0">
+  <div class="landUnitsSectionHeader" ng-if="isMovementSelectionMode() ? filteredBrigadeRows().length : brigadeRows.length">
     <button
       type="button"
       class="ts-collapse-button"
@@ -439,7 +446,7 @@
 
   <div
     class="landUnitsTableWrap"
-    ng-show="brigadeRows.length > 0 && !brigadesSectionCollapsed"
+    ng-if="(isMovementSelectionMode() ? filteredBrigadeRows().length : brigadeRows.length) && !brigadesSectionCollapsed"
   >
     <table
       class="table landUnitsTable landUnitsExistingArmyTable"
@@ -514,10 +521,10 @@
           </td>
           <td
             class="landUnitsPositionCol"
-            ng-dblclick="togglePositionFilter(brigade)"
-            title="Double-click to toggle between this X/Y and this sphere"
+            ng-dblclick="!isMovementSelectionMode() && togglePositionFilter(brigade)"
+            title="{{isMovementSelectionMode() ? getMovementTablePositionTitle(brigade) : 'Double-click to toggle between this X/Y and this sphere'}}"
           >
-            {{brigade.position}}
+            {{isMovementSelectionMode() ? getMovementTablePosition(brigade) : brigade.position}}
           </td>
           <td class="landUnitsFedCol landUnitsMovementFederationCol">
             <button
@@ -696,19 +703,19 @@
     </table>
   </div>
 
-  <div class="landUnitsSectionHeader" ng-show="spyRows.length > 0">
+  <div class="landUnitsSectionHeader" ng-if="isMovementSelectionMode() ? filteredSpyRows().length : spyRows.length">
     <span class="landUnitsSectionTitle">Spies</span>
     <span class="landUnitsSectionMeta">{{filteredSpyRows().length}}</span>
   </div>
 
   <div
     class="alert alert-info landUnitsAlert"
-    ng-show="!isLoading && !loadError && spyRows.length === 0"
+    ng-show="!isMovementSelectionMode() && !isLoading && !loadError && spyRows.length === 0"
   >
     No spies are available for the selected turn.
   </div>
 
-  <div class="landUnitsTableWrap" ng-show="spyRows.length > 0">
+  <div class="landUnitsTableWrap" ng-if="isMovementSelectionMode() ? filteredSpyRows().length : spyRows.length">
     <table
       class="table landUnitsTable landUnitsExistingArmySpiesTable"
       ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }"
@@ -730,7 +737,7 @@
           ng-click="isMovementSelectionMode() && selectMovementUnit(spy, 'item')"
         >
           <td class="landUnitsIdCol">{{spy.itemNo}}</td>
-          <td class="landUnitsPositionCol">{{spy.position || '-'}}</td>
+          <td class="landUnitsPositionCol" title="{{isMovementSelectionMode() ? getMovementTablePositionTitle(spy) : ''}}">{{isMovementSelectionMode() ? getMovementTablePosition(spy) : (spy.position || '-')}}</td>
           <td class="landUnitsPositionCol">{{formatSpyBoarded(spy)}}</td>
           <td>{{spy.report || '-'}}</td>
           <td class="landUnitsMpCol">{{spy.mp != null ? spy.mp : '-'}}</td>
@@ -749,19 +756,19 @@
     </table>
   </div>
 
-  <div class="landUnitsSectionHeader" ng-show="baggageTrainRows.length > 0">
+  <div class="landUnitsSectionHeader" ng-if="isMovementSelectionMode() ? filteredBaggageTrainRows().length : baggageTrainRows.length">
     <span class="landUnitsSectionTitle">Baggage Trains</span>
     <span class="landUnitsSectionMeta">{{filteredBaggageTrainRows().length}}</span>
   </div>
 
   <div
     class="alert alert-info landUnitsAlert"
-    ng-show="!isLoading && !loadError && baggageTrainRows.length === 0"
+    ng-show="!isMovementSelectionMode() && !isLoading && !loadError && baggageTrainRows.length === 0"
   >
     No baggage trains are available for the selected turn.
   </div>
 
-  <div class="landUnitsTableWrap" ng-show="baggageTrainRows.length > 0">
+  <div class="landUnitsTableWrap" ng-if="isMovementSelectionMode() ? filteredBaggageTrainRows().length : baggageTrainRows.length">
     <table
       class="table landUnitsTable"
       ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }"
@@ -786,7 +793,7 @@
           ng-click="isMovementSelectionMode() && selectMovementUnit(baggageTrain, 'item')"
         >
           <td class="landUnitsIdCol">{{baggageTrain.itemNo}}</td>
-          <td class="landUnitsPositionCol">{{baggageTrain.position || '-'}}</td>
+          <td class="landUnitsPositionCol" title="{{isMovementSelectionMode() ? getMovementTablePositionTitle(baggageTrain) : ''}}">{{isMovementSelectionMode() ? getMovementTablePosition(baggageTrain) : (baggageTrain.position || '-')}}</td>
           <td class="landUnitsMpCol">
             {{baggageTrain.mp != null ? baggageTrain.mp : '-'}}
           </td>
@@ -970,7 +977,7 @@
 
     <div class="landUnitsModalBody">
       <div class="form-group">
-        <label for="headcountTarget">Raise each battalion to</label>
+        <label for="headcountTarget">Raise each battalion by</label>
         <input
           id="headcountTarget"
           type="number"

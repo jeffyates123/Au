@@ -76,6 +76,41 @@ austerlitzModule.controller(
       return totals;
     }
 
+    function sumBarracksLdReturnedToWarehouse(tabKey) {
+      var warehouseNo = getWarehouseNoForTab(tabKey);
+      if (!warehouseNo) {
+        return 0;
+      }
+      var bounds = sphereByTab[tabKey];
+      var turnReport = ($scope.masterData && $scope.masterData.turnReport) || {};
+      var barracksRows = turnReport.barracks || turnReport.Barracks || [];
+      var barracksIds = {};
+      (barracksRows || []).forEach(function (row) {
+        var x = toInt(row && (row.x != null ? row.x : row.X), 0);
+        var y = toInt(row && (row.y != null ? row.y : row.Y), 0);
+        if (!bounds || !inBounds(x, y, bounds)) {
+          return;
+        }
+        var itemNo = toInt(row && (row.itemNo != null ? row.itemNo : row.ItemNo), 0);
+        if (itemNo) {
+          barracksIds[itemNo] = true;
+        }
+      });
+
+      var turnSheet = ($scope.masterData && $scope.masterData.turnSheet) || {};
+      var rows = turnSheet.tsTransferGoods || turnSheet.TSTransferGoods || [];
+      var total = 0;
+      (rows || []).forEach(function (row) {
+        var fromNo = toInt(row && (row.from != null ? row.from : row.From), 0);
+        var toNo = toInt(row && (row.to != null ? row.to : row.To), 0);
+        if (toNo !== warehouseNo || !barracksIds[fromNo]) {
+          return;
+        }
+        total += Math.max(0, toInt(row && (row.louisdore != null ? row.louisdore : row.Louisdore), 0));
+      });
+      return total;
+    }
+
     function sumTs01GoodsForSections(tabKey, sectionNos) {
       var totals = createEmptyResourceBag();
       var targetWarehouseNo = tabKey === "europe" ? 1 : tabKey === "caribbean" ? 2 : tabKey === "india" ? 3 : 0;
@@ -593,12 +628,12 @@ austerlitzModule.controller(
         if (!brigadeOrFederation || !increaseAmount) {
           return;
         }
-        var targetHeadcount = Math.max(1, Math.min(800, increaseAmount));
+        var increaseBy = Math.max(1, Math.min(800, increaseAmount));
         var targets = getBrigadesForScope(brigadeOrFederation);
         (targets || []).forEach(function (brigade) {
           var id = toInt(brigade && (brigade.itemNo != null ? brigade.itemNo : brigade.ItemNo), 0);
           if (id > 0) {
-            plans[id] = targetHeadcount;
+            plans[id] = increaseBy;
           }
         });
       });
@@ -662,15 +697,74 @@ austerlitzModule.controller(
                 0,
               ),
             );
-            var plannedHeadcount = headcountPlanByBrigadeId[brigadeId];
-            var headcount = plannedHeadcount != null ? Math.min(800, Math.max(currentSize, plannedHeadcount)) : Math.min(800, currentSize);
+            var plannedIncrease = headcountPlanByBrigadeId[brigadeId];
+            var headcount = plannedIncrease != null
+              ? Math.min(800, currentSize + Math.max(0, Math.min(800, toInt(plannedIncrease, 0))))
+              : Math.min(800, currentSize);
             var battalionSetupLd = headcount * toFloat(armyItem.cost != null ? armyItem.cost : armyItem.Cost, 0);
-            totalLd += Math.round(battalionSetupLd / 10);
+            totalLd += Math.round((battalionSetupLd * getEuropeRecruitMoneyMultiplier(x, y)) / 10);
           }
         });
       });
 
       return totalLd;
+    }
+
+    function getEuropeRecruitMoneyMultiplier(x, y) {
+      if (!isEuropeCoordinate(x, y)) {
+        return 1;
+      }
+      var turnReport = ($scope.masterData && $scope.masterData.turnReport) || {};
+      var mapRows = turnReport.mapCoordinates || turnReport.MapCoordinates || [];
+      var cell = mapRows[y] && mapRows[y][x];
+      if (!cell) {
+        return 1;
+      }
+
+      var home = toText($scope.masterData && $scope.masterData.selectedState, "").toUpperCase();
+      if (!home) {
+        var turnId = toText($scope.masterData && $scope.masterData.turnId, "");
+        home = turnId.length >= 4 ? turnId.substr(3, 1).toUpperCase() : "";
+      }
+      if (!home) {
+        return 1;
+      }
+
+      var region = toText(cell.state != null ? cell.state : cell.State, "").toUpperCase();
+      var owner = toText(cell.owner != null ? cell.owner : cell.Owner, "").toUpperCase();
+      if (region) {
+        region = region.substr(0, 1);
+      }
+      if (region === home && owner === home) {
+        return 1;
+      }
+
+      var sphereText = "";
+      ($scope.refStates || []).forEach(function (row) {
+        var code = toText(row && (row.state != null ? row.state : row.State), "").toUpperCase();
+        if (code) {
+          code = code.substr(0, 1);
+        }
+        if (code === home) {
+          sphereText = toText(
+            row.politicalSphere != null ? row.politicalSphere : row.PoliticalSphere,
+            "",
+          );
+        }
+      });
+      var inSphere = false;
+      sphereText.split(",").forEach(function (token) {
+        if (token.trim().toUpperCase() === owner) {
+          inSphere = true;
+        }
+      });
+      if (region === home && inSphere) {
+        return 1.5;
+      }
+      if (home !== region) {
+        return 1;
+      }
+      return 3;
     }
 
     function estimateArmyHeadcountLdFromTs05ForEurope() {
@@ -695,7 +789,7 @@ austerlitzModule.controller(
           return;
         }
 
-        var targetHeadcount = Math.max(1, Math.min(800, toInt(plannedHeadcount, 0)));
+        var increaseBy = Math.max(0, Math.min(800, toInt(plannedHeadcount, 0)));
         for (var slot = 1; slot <= 7; slot++) {
           var typeKey = "batt" + slot + "Type";
           var sizeKey = "batt" + slot + "Size";
@@ -717,11 +811,15 @@ austerlitzModule.controller(
               0,
             ),
           );
-          var missingMen = Math.max(0, targetHeadcount - currentSize);
+          var missingMen = Math.max(0, Math.min(800, currentSize + increaseBy) - currentSize);
           if (missingMen <= 0) {
             continue;
           }
-          totalLd += Math.round(missingMen * toFloat(armyItem.cost != null ? armyItem.cost : armyItem.Cost, 0));
+          totalLd += Math.round(
+            missingMen *
+              toFloat(armyItem.cost != null ? armyItem.cost : armyItem.Cost, 0) *
+              getEuropeRecruitMoneyMultiplier(x, y),
+          );
         }
       });
 
@@ -883,7 +981,12 @@ austerlitzModule.controller(
       var economySummary = ($scope.masterData && $scope.masterData.turnReport && ($scope.masterData.turnReport.economySummary || $scope.masterData.turnReport.EconomySummary)) || {};
       var productionTotals = sumResourceRows(productionRows);
       var barracksTotals = sumBarracksGoodsForSphere(tabKey);
-      var barracksLd = Math.abs(toInt(barracksTotals.money, 0));
+      var barracksLdAtStart = Math.abs(toInt(barracksTotals.money, 0));
+      var barracksLdReturned = Math.min(barracksLdAtStart, sumBarracksLdReturnedToWarehouse(tabKey));
+      var barracksLd = barracksLdAtStart - barracksLdReturned;
+      var warehouseMoney = toInt(warehouse.money, 0);
+      // Returned money leaves the barracks line and is counted with the warehouse.
+      var startingRevenue = warehouseMoney + barracksLdReturned;
       var maintenanceLd = sumProductionMaintenanceLd(productionRows);
       var productionBuildLd = productionRows.reduce(function (sum, row) { return sum + toInt(row.buildLd, 0); }, 0);
 
@@ -952,7 +1055,7 @@ austerlitzModule.controller(
       var taxes = estimateTaxesForSphere(tabKey);
       var interSphereTransferTotals = getInterSphereTransferTotals(tabKey);
       var projectedNextMonthLd =
-        toInt(warehouse.money, 0) +
+        startingRevenue +
         estimatedNetTrade +
         taxes +
         interSphereTransferTotals.transferFromLd -
@@ -967,7 +1070,6 @@ austerlitzModule.controller(
         armyMaintTotal -
         navyMaintenance -
         navyBuildRepairLd;
-      var startingRevenue = toInt(warehouse.money, 0);
       var transferToLd = Math.max(0, toInt(interSphereTransferTotals.transferToLd, 0));
       var transferFromLd = Math.max(0, toInt(interSphereTransferTotals.transferFromLd, 0));
       var buildFundsDeductions =

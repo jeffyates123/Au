@@ -27,6 +27,14 @@
         >
           Trading Cities
         </button>
+        <button
+          type="button"
+          class="landUnitsTabButton"
+          ng-class="{ active: activeTradeTab === 'transportGoods' }"
+          ng-click="selectTradeTab('transportGoods')"
+        >
+          Transport Goods
+        </button>
       </div>
     </div>
     <div class="landUnitsTurnInfo">
@@ -207,6 +215,136 @@
 
   </div>
 
+  <div class="landUnitsTabPane" ng-show="activeTradeTab === 'transportGoods'">
+    <div
+      class="alert"
+      ng-class="transportGoodsMessageType === 'danger' ? 'alert-danger' : (transportGoodsMessageType === 'warning' ? 'alert-warning' : 'alert-info')"
+      ng-show="transportGoodsMessage"
+    >
+      {{transportGoodsMessage}}
+    </div>
+
+    <div class="landUnitsSectionHeader tradeCitiesSectionHeader">
+      <span class="landUnitsSectionTitle">Barracks and Shipyards</span>
+      <span class="landUnitsSectionMeta">{{transportBarracksRows.length}}</span>
+    </div>
+    <p class="text-muted transportGoodsNote">
+      Quantities include goods added and removed by this turn's TS01 transfers.
+    </p>
+    <div class="landUnitsTableWrap">
+      <table class="table landUnitsTable transportGoodsTable">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Typ</th>
+            <th>x/y</th>
+            <th ng-repeat="field in transportGoodsFields">{{field.label}}</th>
+            <th>Fort</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="barracks in transportBarracksRows track by barracks.itemNo">
+            <td>{{barracks.itemNo}}</td>
+            <td>{{barracks.type}}</td>
+            <td>{{barracks.x}}/{{barracks.y}}</td>
+            <td ng-repeat="field in transportGoodsFields">{{barracks.holdings[field.key]}}</td>
+            <td>{{barracks.fortressSize}}</td>
+            <td class="transportGoodsAction">
+              <button
+                type="button"
+                class="btn btn-default btn-xs"
+                ng-click="emptyInitialHoldings(barracks)"
+                ng-disabled="!barracks.canEmpty || transportGoodsSaving"
+                title="{{barracks.emptyTitle}}"
+              >
+                Empty Initial Holdings to Warehouse
+              </button>
+            </td>
+          </tr>
+          <tr ng-if="!transportBarracksRows.length">
+            <td colspan="11" class="text-muted">No barracks or shipyards found for this turn.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary">
+      <span class="landUnitsSectionTitle">TS01 - Transfer Goods</span>
+      <span class="landUnitsSectionMeta">{{transportGoodsRows.length}}</span>
+    </div>
+    <p class="text-muted transportGoodsNote">
+      Fill a blank order to add a transfer. Orders calculated by other entries this turn stay locked.
+    </p>
+    <div class="landUnitsTableWrap">
+      <table class="table landUnitsTable transportGoodsTable">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>From</th>
+            <th>To</th>
+            <th ng-repeat="field in transportGoodsFields">{{field.label}}</th>
+            <th>Source</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            ng-repeat="row in transportGoodsRows track by row.orderNo"
+            ng-class="{ transportGoodsLockedRow: isTransportGoodsRowLocked(row) }"
+          >
+            <td>{{row.orderNo}}</td>
+            <td>
+              <span ng-if="isTransportGoodsRowLocked(row)">{{row.from}}</span>
+              <input
+                ng-if="!isTransportGoodsRowLocked(row)"
+                type="number"
+                min="0"
+                class="form-control input-sm tradeCalcInput transportGoodsInput"
+                ng-model="row.from"
+                ng-change="touchTransportGoods()"
+              />
+            </td>
+            <td>
+              <span ng-if="isTransportGoodsRowLocked(row)">{{row.to}}</span>
+              <input
+                ng-if="!isTransportGoodsRowLocked(row)"
+                type="number"
+                min="0"
+                class="form-control input-sm tradeCalcInput transportGoodsInput"
+                ng-model="row.to"
+                ng-change="touchTransportGoods()"
+              />
+            </td>
+            <td ng-repeat="field in transportGoodsFields">
+              <span ng-if="isTransportGoodsRowLocked(row)">{{row[field.tsField]}}</span>
+              <input
+                ng-if="!isTransportGoodsRowLocked(row)"
+                type="number"
+                min="0"
+                class="form-control input-sm tradeCalcInput transportGoodsInput"
+                ng-model="row[field.tsField]"
+                ng-change="touchTransportGoods()"
+              />
+            </td>
+            <td>{{transportGoodsRowLabel(row)}}</td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-default btn-xs"
+                ng-if="canClearTransportGoodsRow(row)"
+                ng-click="clearTransportGoodsRow(row)"
+                ng-disabled="transportGoodsSaving"
+              >
+                Clear
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <div class="landUnitsTabPane" ng-show="activeTradeTab === 'trading'">
     <div class="tradeCalculatorHeader">
       <div class="tradePhasePicker">
@@ -294,6 +432,7 @@
             <th>To</th>
             <th>Qty</th>
             <th ng-if="isSellTrade()">n</th>
+            <th ng-if="isSellTrade()" title="Qty × n">Units</th>
             <th ng-if="tradeInvolvesCity()">Total</th>
             <th>+Trade1</th>
             <th>+Trade2</th>
@@ -323,6 +462,7 @@
                 ng-model="row.n"
               />
             </td>
+            <td ng-if="isSellTrade()">{{getTradeUnitsSold(row)}}</td>
             <td ng-if="tradeInvolvesCity()">
               {{(isSellTrade() ? row.totalSell : row.totalDirect) || 0}}
             </td>
@@ -378,18 +518,18 @@
             <tbody>
               <tr ng-repeat="triplet in ts17Triplets track by $index">
                 <td>{{triplet[0] ? triplet[0].orderNo : ($index + 1)}}</td>
-                <td>{{triplet[0] && triplet[0].goods != null ? triplet[0].goods : ''}}</td>
-                <td>{{triplet[0] && triplet[0].quantity != null ? triplet[0].quantity : ''}}</td>
+                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
                 <td>{{triplet[0] && triplet[0].from != null ? triplet[0].from : ''}}</td>
                 <td>{{triplet[0] && triplet[0].to != null ? triplet[0].to : ''}}</td>
                 <td>{{triplet[1] ? triplet[1].orderNo : ($index + 7)}}</td>
-                <td>{{triplet[1] && triplet[1].goods != null ? triplet[1].goods : ''}}</td>
-                <td>{{triplet[1] && triplet[1].quantity != null ? triplet[1].quantity : ''}}</td>
+                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
                 <td>{{triplet[1] && triplet[1].from != null ? triplet[1].from : ''}}</td>
                 <td>{{triplet[1] && triplet[1].to != null ? triplet[1].to : ''}}</td>
                 <td>{{triplet[2] ? triplet[2].orderNo : ($index + 13)}}</td>
-                <td>{{triplet[2] && triplet[2].goods != null ? triplet[2].goods : ''}}</td>
-                <td>{{triplet[2] && triplet[2].quantity != null ? triplet[2].quantity : ''}}</td>
+                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
                 <td>{{triplet[2] && triplet[2].from != null ? triplet[2].from : ''}}</td>
                 <td>{{triplet[2] && triplet[2].to != null ? triplet[2].to : ''}}</td>
               </tr>
@@ -426,18 +566,18 @@
             <tbody>
               <tr ng-repeat="triplet in ts19Triplets track by $index">
                 <td>{{triplet[0] ? triplet[0].orderNo : ($index + 1)}}</td>
-                <td>{{triplet[0] && triplet[0].goods != null ? triplet[0].goods : ''}}</td>
-                <td>{{triplet[0] && triplet[0].quantity != null ? triplet[0].quantity : ''}}</td>
+                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
                 <td>{{triplet[0] && triplet[0].source != null ? triplet[0].source : ''}}</td>
                 <td>{{triplet[0] && triplet[0].destination != null ? triplet[0].destination : ''}}</td>
                 <td>{{triplet[1] ? triplet[1].orderNo : ($index + 7)}}</td>
-                <td>{{triplet[1] && triplet[1].goods != null ? triplet[1].goods : ''}}</td>
-                <td>{{triplet[1] && triplet[1].quantity != null ? triplet[1].quantity : ''}}</td>
+                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
                 <td>{{triplet[1] && triplet[1].source != null ? triplet[1].source : ''}}</td>
                 <td>{{triplet[1] && triplet[1].destination != null ? triplet[1].destination : ''}}</td>
                 <td>{{triplet[2] ? triplet[2].orderNo : ($index + 13)}}</td>
-                <td>{{triplet[2] && triplet[2].goods != null ? triplet[2].goods : ''}}</td>
-                <td>{{triplet[2] && triplet[2].quantity != null ? triplet[2].quantity : ''}}</td>
+                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
                 <td>{{triplet[2] && triplet[2].source != null ? triplet[2].source : ''}}</td>
                 <td>{{triplet[2] && triplet[2].destination != null ? triplet[2].destination : ''}}</td>
               </tr>
@@ -485,8 +625,8 @@
           <input
             type="radio"
             name="tradePickerType"
-            ng-checked="tradePickerModal.selectedKind === choice.key"
-            ng-click="selectTradePickerKind(choice.key)"
+            ng-model="tradePickerModal.selectedKind"
+            value="{{choice.key}}"
             ng-disabled="isTradePickerKindDisabled(choice.key)"
           />
           {{choice.label}}

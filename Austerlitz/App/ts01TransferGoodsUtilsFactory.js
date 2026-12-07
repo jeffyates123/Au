@@ -47,6 +47,7 @@ austerlitzModule.factory('ts01TransferGoodsUtilsFactory', function () {
         if (!row) {
             return;
         }
+        row.turnSheetSectionNo = null;
         row.from = null;
         row.to = null;
         row.louisdore = null;

@@ -17,6 +17,8 @@ Some feature actions automatically create TS01 Transfer Goods rows to represent 
 
 Managed rows track ownership/order numbers in localStorage so updates replace the correct companion cost row. A feature may edit only its own managed rows; it must not clear or overwrite user rows or rows owned by another feature.
 
+Army headcount and training do not write TS01 themselves. The setup cost pipeline is the only writer for sections 3, 4, 5, and 6.
+
 Set Up Brigades hosts share only pure row normalization, TS-section ordering, and cost helpers. Their depot rules, visible-row rules, localStorage prefixes, and save callbacks remain host-specific.
 
 ## Verify

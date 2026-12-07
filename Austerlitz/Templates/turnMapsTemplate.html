@@ -231,21 +231,6 @@
                         <label><input type="radio" ng-model="movementXPickerView" value="army" ng-change="selectMovementXPickerView('army')" /> Army</label>
                         <label><input type="radio" ng-model="movementXPickerView" value="navy" ng-change="selectMovementXPickerView('navy')" /> Navy</label>
                     </div>
-                    <existing-army
-                        ng-if="movementXPickerView === 'army'"
-                        master-data="masterData"
-                        modal-mode="movementXModalMode"
-                        movement-selection="true"
-                        selected-movement-item-no="movementXPickerShowCurrentSelection ? movementXSelectedItemNo : null"
-                        selected-movement-type="movementXPickerShowCurrentSelection ? movementXSelectedType : null"
-                        picker-position-filter="movementXPickerPositionFilter"
-                        picker-sphere-filter="movementXPickerSphereFilter"
-                        is-movement-unit-moved="isMovementXArmyUnitMoved(unit)"
-                        is-movement-federation-moved="isMovementXFederationMoved(unit)"
-                        is-movement-unit-disabled="isMovementXArmyUnitDisabled(unit)"
-                        on-form-federation-saved="refreshMovementXFormFederations()"
-                        on-movement-select="selectMovementXArmyUnit(unit, selectionType)">
-                    </existing-army>
                     <existing-navy
                         ng-if="movementXPickerView === 'navy'"
                         master-data="masterData"
@@ -260,6 +245,22 @@
                         on-form-federation-saved="refreshMovementXFormFederations()"
                         on-movement-select="selectMovementXNavyShip(ship, selectionType)">
                     </existing-navy>
+                    <existing-army
+                        ng-if="movementXPickerView === 'army' || movementXPickerView === 'navy'"
+                        master-data="masterData"
+                        modal-mode="movementXModalMode"
+                        movement-selection="true"
+                        movement-boarded-only="{{movementXPickerView === 'navy'}}"
+                        selected-movement-item-no="movementXPickerShowCurrentSelection ? movementXSelectedItemNo : null"
+                        selected-movement-type="movementXPickerShowCurrentSelection ? movementXSelectedType : null"
+                        picker-position-filter="movementXPickerPositionFilter"
+                        picker-sphere-filter="movementXPickerSphereFilter"
+                        is-movement-unit-moved="isMovementXArmyUnitMoved(unit)"
+                        is-movement-federation-moved="isMovementXFederationMoved(unit)"
+                        is-movement-unit-disabled="isMovementXArmyUnitDisabled(unit)"
+                        on-form-federation-saved="refreshMovementXFormFederations()"
+                        on-movement-select="selectMovementXArmyUnit(unit, selectionType)">
+                    </existing-army>
                 </div>
             </div>
         </aside>
@@ -318,21 +319,6 @@
                 <label><input type="radio" ng-model="movementXPickerView" value="army" ng-change="selectMovementXPickerView('army')" /> Army</label>
                 <label><input type="radio" ng-model="movementXPickerView" value="navy" ng-change="selectMovementXPickerView('navy')" /> Navy</label>
             </div>
-            <existing-army
-                ng-if="movementXPickerView === 'army'"
-                master-data="masterData"
-                modal-mode="movementXModalMode"
-                movement-selection="true"
-                selected-movement-item-no="movementXPickerShowCurrentSelection ? movementXSelectedItemNo : null"
-                selected-movement-type="movementXPickerShowCurrentSelection ? movementXSelectedType : null"
-                picker-position-filter="movementXPickerPositionFilter"
-                picker-sphere-filter="movementXPickerSphereFilter"
-                is-movement-unit-moved="isMovementXArmyUnitMoved(unit)"
-                is-movement-federation-moved="isMovementXFederationMoved(unit)"
-                is-movement-unit-disabled="isMovementXArmyUnitDisabled(unit)"
-                on-form-federation-saved="refreshMovementXFormFederations()"
-                on-movement-select="selectMovementXArmyUnit(unit, selectionType)">
-            </existing-army>
             <existing-navy
                 ng-if="movementXPickerView === 'navy'"
                 master-data="masterData"
@@ -347,6 +333,22 @@
                 on-form-federation-saved="refreshMovementXFormFederations()"
                 on-movement-select="selectMovementXNavyShip(ship, selectionType)">
             </existing-navy>
+            <existing-army
+                ng-if="movementXPickerView === 'army' || movementXPickerView === 'navy'"
+                master-data="masterData"
+                modal-mode="movementXModalMode"
+                movement-selection="true"
+                movement-boarded-only="{{movementXPickerView === 'navy'}}"
+                selected-movement-item-no="movementXPickerShowCurrentSelection ? movementXSelectedItemNo : null"
+                selected-movement-type="movementXPickerShowCurrentSelection ? movementXSelectedType : null"
+                picker-position-filter="movementXPickerPositionFilter"
+                picker-sphere-filter="movementXPickerSphereFilter"
+                is-movement-unit-moved="isMovementXArmyUnitMoved(unit)"
+                is-movement-federation-moved="isMovementXFederationMoved(unit)"
+                is-movement-unit-disabled="isMovementXArmyUnitDisabled(unit)"
+                on-form-federation-saved="refreshMovementXFormFederations()"
+                on-movement-select="selectMovementXArmyUnit(unit, selectionType)">
+            </existing-army>
         </div>
     </div>
 </div>

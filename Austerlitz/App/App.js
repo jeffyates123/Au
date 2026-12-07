@@ -23,7 +23,7 @@
         })
         .when('/Military/Brigades', {
             controller: 'landUnitsController',
-            templateUrl: '/Templates/landUnitsTemplate.html'
+            templateUrl: '/Templates/landUnitsTemplate.html?v=20261206a'
         })
         .when('/Military/MathBattles', {
             controller: 'mathBattlesController',
@@ -43,7 +43,7 @@
         })
         .when('/Section/Trade', {
             controller: 'tradeController',
-            templateUrl: '/Templates/tradeTemplate.html'
+            templateUrl: '/Templates/tradeTemplate.html?v=20261205a'
         })
         .when('/Section/Economy', {
             controller: 'economyController',

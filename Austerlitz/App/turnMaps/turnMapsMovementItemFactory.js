@@ -28,8 +28,15 @@ austerlitzModule.factory('turnMapsMovementItemFactory', function () {
 
         if (!federationItems.length) return {};
 
-        var slowestItem = federationItems[0];
-        angular.forEach(federationItems, function (item) {
+        var locatedItems = federationItems.filter(function (item) {
+            var x = parseInt(item && item.x, 10);
+            var y = parseInt(item && item.y, 10);
+            return !isNaN(x) && !isNaN(y) && x > 0 && y > 0;
+        });
+        var candidateItems = locatedItems.length ? locatedItems : federationItems;
+
+        var slowestItem = candidateItems[0];
+        angular.forEach(candidateItems, function (item) {
             var itemMp = item.originalMP != null ? item.originalMP : item.mp;
             var slowestMp = slowestItem.originalMP != null ? slowestItem.originalMP : slowestItem.mp;
             if (itemMp < slowestMp) {
@@ -43,8 +50,8 @@ austerlitzModule.factory('turnMapsMovementItemFactory', function () {
             itemType: slowestItem.itemType,
             shipTypeNo: slowestItem.shipTypeNo,
             mp: slowestItem.originalMP != null ? slowestItem.originalMP : slowestItem.mp,
-            x: slowestItem.x,
-            y: slowestItem.y,
+            x: parseInt(slowestItem.x, 10) || slowestItem.x,
+            y: parseInt(slowestItem.y, 10) || slowestItem.y,
             federationNo: parsedFederationNo,
             isFederation: true
         };

@@ -39,6 +39,14 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                 $scope.movementClickRow(row, true);
             };
 
+            $scope.movementOrderUsesGroupLocation = function (movementRow) {
+                if (!movementRow) return false;
+                var typeName = movementRow.type != null ? movementRow.type.toString() : '';
+                if (typeName === 'Fed' || typeName === 'Fleet') return true;
+                var itemNo = parseInt(movementRow.itemNo, 10);
+                return (itemNo >= 11 && itemNo <= 30) || (itemNo >= 61 && itemNo <= 90);
+            };
+
             $scope.movementClickRow = function (row, showReachableZone) {
                 $scope.clearDisplayField();
                 $scope.clearRouteCandidates();
@@ -48,7 +56,7 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                 if (row.entity.itemNo != null) {
                     var selectedItem = $scope.getItemFromItemNo(
                         row.entity.itemNo,
-                        row.entity.type === 'Fed' || row.entity.type === 'Fleet'
+                        $scope.movementOrderUsesGroupLocation(row.entity)
                     );
                     var item = {
                         itemNo: selectedItem.itemNo,
@@ -98,16 +106,13 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                             return;
                         }
 
-                        if (row.entity.direction1 > 0 && row.entity.distance1 > 0) {
-                            var beginCoordinate = $scope.getCoordinatesInADirection(row.entity.direction1, row.entity.distance1, initialCoord, item, 'moveDir1');
-
-                            if (row.entity.direction2 > 0 && row.entity.distance2 > 0) {
-                                beginCoordinate = $scope.getCoordinatesInADirection(row.entity.direction2, row.entity.distance2, beginCoordinate, item, 'moveDir2');
-
-                                if (row.entity.direction3 > 0 && row.entity.distance3 > 0) {
-                                    beginCoordinate = $scope.getCoordinatesInADirection(row.entity.direction3, row.entity.distance3, beginCoordinate, item, 'moveDir3');
-                                }
-                            }
+                        var beginCoordinate = initialCoord;
+                        var segmentClasses = ['moveDir1', 'moveDir2', 'moveDir3'];
+                        for (var segmentNo = 1; segmentNo <= 3; segmentNo++) {
+                            var direction = parseInt(row.entity['direction' + segmentNo], 10);
+                            var distance = parseInt(row.entity['distance' + segmentNo], 10);
+                            if (!direction || !distance || isNaN(direction) || isNaN(distance) || !beginCoordinate) break;
+                            beginCoordinate = $scope.getCoordinatesInADirection(direction, distance, beginCoordinate, item, segmentClasses[segmentNo - 1]);
                         }
 
                         row.entity.mpUsed = item.mpUsed;
@@ -195,7 +200,7 @@ austerlitzModule.factory('turnMapsMovementFactory', function (
                     if (movementRow.itemNo != null) {
                         var selectedItem = $scope.getItemFromItemNo(
                             movementRow.itemNo,
-                            movementRow.type === 'Fed' || movementRow.type === 'Fleet'
+                            $scope.movementOrderUsesGroupLocation(movementRow)
                         );
                         if (selectedItem && selectedItem.itemNo != null) {
                             movementRow.type = $scope.getItemTypeAbbrev(selectedItem);

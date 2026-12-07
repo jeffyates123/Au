@@ -95,6 +95,12 @@ austerlitzModule.controller(
           ? tabKey
           : "setUpBrigades";
       $scope.activeArmyTab = selectedTab;
+      if (
+        selectedTab === "setUpBrigades" &&
+        typeof $scope.recalculateTransferGoodsForSetUpBrigades === "function"
+      ) {
+        $scope.recalculateTransferGoodsForSetUpBrigades();
+      }
     };
 
     function replayLandUnitRenames() {

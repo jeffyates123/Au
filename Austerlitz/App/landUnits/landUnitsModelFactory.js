@@ -402,6 +402,12 @@ austerlitzModule.factory("landUnitsModelFactory", function () {
       };
 
       $scope.filteredBrigadeRows = function () {
+        if ($scope.isMovementSelectionMode && $scope.isMovementSelectionMode()) {
+          return ($scope.brigadeRows || []).filter(function (brigade) {
+            return $scope.isVisibleOnMovementMap(brigade, $scope.getBrigadeSphere);
+          });
+        }
+
         if (!$scope.selectedSphere || $scope.selectedSphere === "All") {
           return ($scope.brigadeRows || []).filter(function (brigade) {
             return $scope.matchesPositionFilter(brigade);
@@ -417,6 +423,15 @@ austerlitzModule.factory("landUnitsModelFactory", function () {
       };
 
       $scope.filteredCommanderRows = function () {
+        if ($scope.isMovementSelectionMode && $scope.isMovementSelectionMode()) {
+          return ($scope.commanderRows || []).filter(function (commander) {
+            return $scope.isVisibleOnMovementMap(
+              commander,
+              $scope.getCommanderSphere,
+            );
+          });
+        }
+
         if (!$scope.selectedSphere || $scope.selectedSphere === "All") {
           return ($scope.commanderRows || []).filter(function (commander) {
             return $scope.matchesPositionFilter(commander);
@@ -432,6 +447,12 @@ austerlitzModule.factory("landUnitsModelFactory", function () {
       };
 
       $scope.filteredSpyRows = function () {
+        if ($scope.isMovementSelectionMode && $scope.isMovementSelectionMode()) {
+          return ($scope.spyRows || []).filter(function (spy) {
+            return $scope.isVisibleOnMovementMap(spy, $scope.getSpySphere);
+          });
+        }
+
         if (!$scope.selectedSphere || $scope.selectedSphere === "All") {
           return ($scope.spyRows || []).filter(function (spy) {
             return $scope.matchesPositionFilter(spy);
@@ -447,6 +468,15 @@ austerlitzModule.factory("landUnitsModelFactory", function () {
       };
 
       $scope.filteredBaggageTrainRows = function () {
+        if ($scope.isMovementSelectionMode && $scope.isMovementSelectionMode()) {
+          return ($scope.baggageTrainRows || []).filter(function (baggageTrain) {
+            return $scope.isVisibleOnMovementMap(
+              baggageTrain,
+              $scope.getBaggageTrainSphere,
+            );
+          });
+        }
+
         if (!$scope.selectedSphere || $scope.selectedSphere === "All") {
           return ($scope.baggageTrainRows || []).filter(function (baggageTrain) {
             return $scope.matchesPositionFilter(baggageTrain);

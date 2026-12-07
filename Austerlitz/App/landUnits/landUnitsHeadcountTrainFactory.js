@@ -2,11 +2,7 @@
 
 austerlitzModule.factory(
   "landUnitsHeadcountTrainFactory",
-  function ($q, turnSheetValueRulesFactory, ts01TransferGoodsUtilsFactory) {
-    var LAND_UNITS_MANAGED_TS01_KEY_PREFIX =
-      "austerlitz.landUnits.managedTs01Rows.";
-    var LAND_UNITS_TS01_MAX_ROWS = 10;
-
+  function ($q) {
     function toInt(value, fallback) {
       var parsed = parseInt(value, 10);
       return isNaN(parsed) ? fallback || 0 : parsed;
@@ -32,6 +28,20 @@ austerlitzModule.factory(
                 .then(function (rows) {
                   $scope.tsIncreaseBrigadeXpList = rows || [];
                 }),
+              turnSheetFactory.getTSTransferGoods(turnId).then(function (rows) {
+                if (typeof $scope.normalizeTransferGoodsRows === "function") {
+                  $scope.tsTransferGoodsList =
+                    $scope.normalizeTransferGoodsRows(rows);
+                } else {
+                  $scope.tsTransferGoodsList = rows || [];
+                }
+                if (
+                  typeof $scope.loadManagedTransferGoodsRowsFromStorage ===
+                  "function"
+                ) {
+                  $scope.loadManagedTransferGoodsRowsFromStorage();
+                }
+              }),
             ])
             .then(function () {
               if (
@@ -41,261 +51,6 @@ austerlitzModule.factory(
                 $scope.recalculateTransferGoodsForSetUpBrigades();
               }
             });
-        };
-
-        $scope.getLandUnitsManagedTs01StorageKey = function () {
-          return ts01TransferGoodsUtilsFactory.buildManagedStorageKey(
-            LAND_UNITS_MANAGED_TS01_KEY_PREFIX,
-            $scope.masterData && $scope.masterData.turnId
-              ? $scope.masterData.turnId
-              : "",
-          );
-        };
-
-        $scope.loadLandUnitsManagedTs01OrderNos = function () {
-          return ts01TransferGoodsUtilsFactory.loadManagedOrderNos(
-            LAND_UNITS_MANAGED_TS01_KEY_PREFIX,
-            $scope.masterData && $scope.masterData.turnId,
-          );
-        };
-
-        $scope.saveLandUnitsManagedTs01OrderNos = function (orderNos) {
-          ts01TransferGoodsUtilsFactory.saveManagedOrderNos(
-            LAND_UNITS_MANAGED_TS01_KEY_PREFIX,
-            $scope.masterData && $scope.masterData.turnId,
-            orderNos,
-          );
-        };
-
-        $scope.isTransferGoodsRowEmpty = function (row) {
-          return ts01TransferGoodsUtilsFactory.isTransferGoodsRowEmpty(
-            row,
-            turnSheetValueRulesFactory,
-          );
-        };
-
-        $scope.getWarehouseNoForCoordinate = function (x, y) {
-          return ts01TransferGoodsUtilsFactory.getWarehouseNoForCoordinate(
-            x,
-            y,
-          );
-        };
-
-        $scope.getDepotForBrigade = function (brigade) {
-          if (
-            !brigade ||
-            !brigade.source ||
-            !$scope.masterData ||
-            !$scope.masterData.turnReport
-          ) {
-            return null;
-          }
-
-          return ts01TransferGoodsUtilsFactory.getDepotSourceItemNoAtCoordinate(
-            $scope.masterData.turnReport,
-            brigade.source.x_OrState,
-            brigade.source.y_OrFleet,
-          );
-        };
-
-        $scope.syncTransferGoodsForLandUnitsPlans = function () {
-          if (
-            !$scope.masterData ||
-            !$scope.masterData.turnId ||
-            !$scope.brigadeRows ||
-            !$scope.brigadeRows.length
-          ) {
-            return;
-          }
-
-          var totalsByTypeAndDepot = {};
-          var order = [];
-
-          function ensureBucket(tsType, warehouseNo, depotItemNo) {
-            var key = tsType + ":" + depotItemNo;
-            if (!totalsByTypeAndDepot[key]) {
-              totalsByTypeAndDepot[key] = {
-                tsType: tsType,
-                from: warehouseNo,
-                to: depotItemNo,
-                louisdore: 0,
-                citizens: 0,
-                ecPts: 0,
-                horses: 0,
-              };
-              order.push(key);
-            }
-            return totalsByTypeAndDepot[key];
-          }
-
-          angular.forEach($scope.brigadeRows, function (brigade) {
-            var depot = $scope.getDepotForBrigade(brigade);
-            var warehouse = $scope.getWarehouseNoForCoordinate(
-              brigade && brigade.source ? brigade.source.x_OrState : null,
-              brigade && brigade.source ? brigade.source.y_OrFleet : null,
-            );
-            if (!depot || !warehouse) {
-              return;
-            }
-
-            if (brigade.headcountPlan) {
-              var headcountCost = $scope.calculateHeadcountResources(
-                brigade,
-                brigade.headcountPlan.targetHeadcount,
-              );
-              var headcountBucket = ensureBucket("TS05", warehouse, depot);
-              headcountBucket.louisdore += toInt(headcountCost.ld, 0);
-              headcountBucket.citizens += toInt(headcountCost.citizens, 0);
-              headcountBucket.ecPts += toInt(headcountCost.ecPts, 0);
-              headcountBucket.horses += toInt(headcountCost.horses, 0);
-            }
-
-            if (brigade.trainPlan) {
-              var trainCost = $scope.calculateTrainResources(brigade);
-              var trainBucket = ensureBucket("TS06", warehouse, depot);
-              trainBucket.louisdore += toInt(trainCost.ld, 0);
-              trainBucket.ecPts += toInt(trainCost.ecPts, 0);
-            }
-          });
-
-          var transferLines = order
-            .map(function (key) {
-              return totalsByTypeAndDepot[key];
-            })
-            .filter(function (line) {
-              return (
-                line.louisdore > 0 ||
-                line.citizens > 0 ||
-                line.ecPts > 0 ||
-                line.horses > 0
-              );
-            })
-            .sort(function (left, right) {
-              if (left.tsType !== right.tsType) {
-                return left.tsType < right.tsType ? -1 : 1;
-              }
-              return toInt(left.to, 0) - toInt(right.to, 0);
-            });
-
-          return turnSheetFactory
-            .getTSTransferGoods($scope.masterData.turnId)
-            .then(function (rows) {
-              rows = rows || [];
-              var ts01MaxRows = LAND_UNITS_TS01_MAX_ROWS;
-              if (transferLines.length > ts01MaxRows) {
-                alert(
-                  "Cannot apply this Headcount/Train change because it would require " +
-                    transferLines.length +
-                    " TS01 rows, but TS01 supports a maximum of " +
-                    ts01MaxRows +
-                    ".",
-                );
-                return null;
-              }
-              var managedOrderNos = $scope.loadLandUnitsManagedTs01OrderNos();
-              var managedRows = managedOrderNos
-                .map(function (orderNo) {
-                  return rows.find(function (row) {
-                    return toInt(row && row.orderNo, 0) === orderNo;
-                  });
-                })
-                .filter(function (row) {
-                  return !!row;
-                })
-                .sort(function (left, right) {
-                  return toInt(left.orderNo, 0) - toInt(right.orderNo, 0);
-                });
-
-              var freeRows = rows
-                .filter(function (row) {
-                  var orderNo = toInt(row && row.orderNo, 0);
-                  return (
-                    managedOrderNos.indexOf(orderNo) < 0 &&
-                    $scope.isTransferGoodsRowEmpty(row)
-                  );
-                })
-                .sort(function (left, right) {
-                  return toInt(left.orderNo, 0) - toInt(right.orderNo, 0);
-                });
-
-              var targetRows = [];
-              for (var i = 0; i < transferLines.length; i++) {
-                if (i < managedRows.length) {
-                  targetRows.push(managedRows[i]);
-                } else if (freeRows.length) {
-                  targetRows.push(freeRows.shift());
-                } else {
-                  var created = $scope.findNextEmptyTurnSheetRowWithinLimit(
-                    rows,
-                    [
-                      "from",
-                      "to",
-                      "louisdore",
-                      "citizens",
-                      "ecPts",
-                      "wood",
-                      "horses",
-                      "textiles",
-                    ],
-                    ts01MaxRows,
-                  );
-                  if (created) {
-                    targetRows.push(created);
-                  }
-                }
-              }
-
-              if (targetRows.length < transferLines.length) {
-                alert(
-                  "Cannot apply this Headcount/Train change because TS01 has no free row within the first " +
-                    ts01MaxRows +
-                    " rows.",
-                );
-                return null;
-              }
-
-              for (var rowIdx = 0; rowIdx < targetRows.length; rowIdx++) {
-                var line = transferLines[rowIdx];
-                var row = targetRows[rowIdx];
-                row.turnId = $scope.masterData.turnId;
-                row.from = line.from;
-                row.to = line.to;
-                row.louisdore = line.louisdore || null;
-                row.citizens = line.citizens || null;
-                row.ecPts = line.ecPts || null;
-                row.horses = line.horses || null;
-                row.wood = null;
-                row.textiles = null;
-              }
-
-              for (
-                var staleIdx = targetRows.length;
-                staleIdx < managedRows.length;
-                staleIdx++
-              ) {
-                var staleRow = managedRows[staleIdx];
-                staleRow.turnId = $scope.masterData.turnId;
-                staleRow.from = null;
-                staleRow.to = null;
-                staleRow.louisdore = null;
-                staleRow.citizens = null;
-                staleRow.ecPts = null;
-                staleRow.horses = null;
-                staleRow.wood = null;
-                staleRow.textiles = null;
-              }
-
-              var nextManaged = targetRows
-                .map(function (row) {
-                  return toInt(row.orderNo, 0);
-                })
-                .filter(function (value) {
-                  return value > 0;
-                });
-              $scope.saveLandUnitsManagedTs01OrderNos(nextManaged);
-
-              return turnSheetFactory.postTSRecords(rows, "TransferGoods");
-            }, $scope.showTurnSheetOrderError);
         };
 
         $scope.persistHeadcountOrder = function (
@@ -334,10 +89,19 @@ austerlitzModule.factory(
               targetRow.turnId = $scope.masterData.turnId;
               targetRow.brigadeOrFederation = brigadeOrFederation;
               targetRow.increaseAmount = targetHeadcount;
+              $scope.tsIncreaseHeadcountList = rows;
 
               return turnSheetFactory
                 .postTSRecords(rows, "IncreaseHeadcount")
-                .then(angular.noop, $scope.showTurnSheetOrderError);
+                .then(function (savedRows) {
+                  $scope.tsIncreaseHeadcountList = savedRows || rows;
+                  if (
+                    typeof $scope.recalculateTransferGoodsForSetUpBrigades ===
+                    "function"
+                  ) {
+                    $scope.recalculateTransferGoodsForSetUpBrigades();
+                  }
+                }, $scope.showTurnSheetOrderError);
             }, $scope.showTurnSheetOrderError);
         };
 
@@ -365,10 +129,19 @@ austerlitzModule.factory(
               targetRow.turnId = $scope.masterData.turnId;
               targetRow.brigadeOrFederation = null;
               targetRow.increaseAmount = null;
+              $scope.tsIncreaseHeadcountList = rows;
 
               return turnSheetFactory
                 .postTSRecords(rows, "IncreaseHeadcount")
-                .then(angular.noop, $scope.showTurnSheetOrderError);
+                .then(function (savedRows) {
+                  $scope.tsIncreaseHeadcountList = savedRows || rows;
+                  if (
+                    typeof $scope.recalculateTransferGoodsForSetUpBrigades ===
+                    "function"
+                  ) {
+                    $scope.recalculateTransferGoodsForSetUpBrigades();
+                  }
+                }, $scope.showTurnSheetOrderError);
             }, $scope.showTurnSheetOrderError);
         };
 
@@ -403,10 +176,19 @@ austerlitzModule.factory(
 
               targetRow.turnId = $scope.masterData.turnId;
               targetRow.brigadeOrFederation = brigadeOrFederation;
+              $scope.tsIncreaseBrigadeXpList = rows;
 
               return turnSheetFactory
                 .postTSRecords(rows, "IncreaseBrigadeXP")
-                .then(angular.noop, $scope.showTurnSheetOrderError);
+                .then(function (savedRows) {
+                  $scope.tsIncreaseBrigadeXpList = savedRows || rows;
+                  if (
+                    typeof $scope.recalculateTransferGoodsForSetUpBrigades ===
+                    "function"
+                  ) {
+                    $scope.recalculateTransferGoodsForSetUpBrigades();
+                  }
+                }, $scope.showTurnSheetOrderError);
             }, $scope.showTurnSheetOrderError);
         };
 
@@ -461,9 +243,18 @@ austerlitzModule.factory(
                 return null;
               }
 
+              $scope.tsIncreaseBrigadeXpList = rows;
               return turnSheetFactory
                 .postTSRecords(rows, "IncreaseBrigadeXP")
-                .then(angular.noop, $scope.showTurnSheetOrderError);
+                .then(function (savedRows) {
+                  $scope.tsIncreaseBrigadeXpList = savedRows || rows;
+                  if (
+                    typeof $scope.recalculateTransferGoodsForSetUpBrigades ===
+                    "function"
+                  ) {
+                    $scope.recalculateTransferGoodsForSetUpBrigades();
+                  }
+                }, $scope.showTurnSheetOrderError);
             }, $scope.showTurnSheetOrderError);
         };
 
@@ -487,7 +278,7 @@ austerlitzModule.factory(
           $scope.headcountModal.isOpen = true;
           $scope.headcountModal.brigade = brigade;
           $scope.headcountModal.targetHeadcount = brigade.headcountPlan
-            ? brigade.headcountPlan.targetHeadcount
+            ? brigade.headcountPlan.increaseBy
             : 800;
           $scope.headcountModal.scope = brigade.headcountPlan
             ? brigade.headcountPlan.scope
@@ -577,9 +368,6 @@ austerlitzModule.factory(
           $scope
             .persistHeadcountOrder(brigade, scope, targetHeadcount)
             .then(function () {
-              return $scope.syncTransferGoodsForLandUnitsPlans();
-            })
-            .then(function () {
               return $scope.refreshSetUpCostRowsFromTurnSheets();
             }, $scope.showTurnSheetOrderError);
           $scope.closeHeadcountModal();
@@ -607,9 +395,6 @@ austerlitzModule.factory(
 
           $scope
             .clearHeadcountOrder(brigade, scope)
-            .then(function () {
-              return $scope.syncTransferGoodsForLandUnitsPlans();
-            })
             .then(function () {
               return $scope.refreshSetUpCostRowsFromTurnSheets();
             }, $scope.showTurnSheetOrderError);
@@ -712,9 +497,6 @@ austerlitzModule.factory(
           $scope
             .persistTrainOrder(brigade, scope)
             .then(function () {
-              return $scope.syncTransferGoodsForLandUnitsPlans();
-            })
-            .then(function () {
               return $scope.refreshSetUpCostRowsFromTurnSheets();
             }, $scope.showTurnSheetOrderError);
           $scope.closeTrainModal();
@@ -763,9 +545,6 @@ austerlitzModule.factory(
               sourceBrigadeOrFederation,
               affectedBrigades,
             )
-            .then(function () {
-              return $scope.syncTransferGoodsForLandUnitsPlans();
-            })
             .then(function () {
               return $scope.refreshSetUpCostRowsFromTurnSheets();
             }, $scope.showTurnSheetOrderError);

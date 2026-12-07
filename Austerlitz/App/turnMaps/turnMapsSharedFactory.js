@@ -184,9 +184,15 @@ austerlitzModule.factory('turnMapsSharedFactory', function () {
             $scope.getCoordinatesInADirection = function (requiredDirection, requiredDistance, beginCoordinate, item, className) {
                 var nextCoordinate = beginCoordinate;
                 var travelledDistance = 0;
+                var distance = parseInt(requiredDistance, 10);
+                if (!nextCoordinate || !$scope.selectedMapChoice || isNaN(distance) || distance <= 0) {
+                    return nextCoordinate;
+                }
 
-                while (travelledDistance < requiredDistance && nextCoordinate.x >= $scope.selectedMapChoice.rangeMinX && nextCoordinate.x <= $scope.selectedMapChoice.rangeMaxX && nextCoordinate.y >= $scope.selectedMapChoice.rangeMinY && nextCoordinate.y <= $scope.selectedMapChoice.rangeMaxY) {
-                    nextCoordinate = $scope.getNextCoordinate(requiredDirection, nextCoordinate);
+                while (travelledDistance < distance && nextCoordinate.x >= $scope.selectedMapChoice.rangeMinX && nextCoordinate.x <= $scope.selectedMapChoice.rangeMaxX && nextCoordinate.y >= $scope.selectedMapChoice.rangeMinY && nextCoordinate.y <= $scope.selectedMapChoice.rangeMaxY) {
+                    var stepCoordinate = $scope.getNextCoordinate(requiredDirection, nextCoordinate);
+                    if (!stepCoordinate) break;
+                    nextCoordinate = stepCoordinate;
                     var nextMoveCostMP = $scope.getTerrainMPForItem(nextCoordinate, item);
 
                     if (nextMoveCostMP <= (item.mp - item.mpUsed)) {

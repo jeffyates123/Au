@@ -122,11 +122,12 @@
       </table>
     </div>
 
-    <div class="landUnitsTableWrap" ng-if="ts01BarracksSummaryRows.length">
+    <div class="landUnitsTableWrap">
       <table class="table landUnitsTable landUnitsSetUpSummaryTable">
         <thead>
           <tr>
-            <th>Barracks</th>
+            <th>No</th>
+            <th>Order</th>
             <th>From</th>
             <th>To</th>
             <th>LD</th>
@@ -136,16 +137,20 @@
           </tr>
         </thead>
         <tbody>
+          <tr ng-if="!armyCostTransferGoodsRows.length">
+            <td colspan="8">No army transfer orders.</td>
+          </tr>
           <tr
-            ng-repeat="row in ts01BarracksSummaryRows track by ('ts01:' + row.to + ':' + $index)"
+            ng-repeat="row in armyCostTransferGoodsRows track by row.orderNo"
           >
-            <td>{{row.locationLabel}}</td>
+            <td>{{row.orderNo}}</td>
+            <td>{{row.sectionLabel}}</td>
             <td>{{row.from}}</td>
             <td>{{row.to}}</td>
-            <td>{{row.goods.louisdore}}</td>
-            <td>{{row.goods.citizens}}</td>
-            <td>{{row.goods.ecPts}}</td>
-            <td>{{row.goods.horses}}</td>
+            <td>{{row.louisdore}}</td>
+            <td>{{row.citizens}}</td>
+            <td>{{row.ecPts}}</td>
+            <td>{{row.horses}}</td>
           </tr>
         </tbody>
       </table>

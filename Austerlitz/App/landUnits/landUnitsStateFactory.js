@@ -165,7 +165,7 @@ austerlitzModule.factory("landUnitsStateFactory", function () {
         tsIncreaseBrigadeXpList: [],
         economyTsCostSummarySections: [],
         economyTsCostWarnings: [],
-        ts01BarracksSummaryRows: [],
+        armyCostTransferGoodsRows: [],
         managedTransferGoodsRowOrderNos: [],
       });
     },
