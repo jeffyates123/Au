@@ -211,7 +211,7 @@ austerlitzModule.controller(
         var transferToValue = getInterSphereTransferAmount(currentWarehouseNo, warehouseNo);
         var transferFromValue = getInterSphereTransferAmount(warehouseNo, currentWarehouseNo);
         result.push({
-          label: "Transfer TO " + sphereLabel,
+          label: "=> " + sphereLabel,
           value: transferToValue,
           editable: true,
           fromWarehouseNo: currentWarehouseNo,
@@ -219,7 +219,7 @@ austerlitzModule.controller(
           inputValue: transferToValue,
         });
         result.push({
-          label: "Transfer FROM " + sphereLabel,
+          label: "<= " + sphereLabel,
           value: transferFromValue,
         });
       });
@@ -1054,12 +1054,16 @@ austerlitzModule.controller(
       var estimatedNetTrade = directSelling - directBuying;
       var taxes = estimateTaxesForSphere(tabKey);
       var interSphereTransferTotals = getInterSphereTransferTotals(tabKey);
+      var carrierMoneyLeaving = economyTradeFactory.estimateCarrierMoneyLeavingWarehouse(
+        createTradeEstimationInput(tabKey),
+      );
       var projectedNextMonthLd =
         startingRevenue +
         estimatedNetTrade +
         taxes +
         interSphereTransferTotals.transferFromLd -
-        interSphereTransferTotals.transferToLd +
+        interSphereTransferTotals.transferToLd -
+        carrierMoneyLeaving +
         barracksLd +
         toInt(productionTotals.money, 0) -
         productionMaintenanceLd -
@@ -1086,7 +1090,8 @@ austerlitzModule.controller(
         buildFundsDeductions +
         barracksLd +
         transferFromLd -
-        transferToLd;
+        transferToLd -
+        carrierMoneyLeaving;
       var interSphereTransferRows = buildTs01InterSphereTransferRows(tabKey);
 
       var rows = [
@@ -1105,7 +1110,8 @@ austerlitzModule.controller(
         rows.splice(1, 0, { label: "Army Maint", value: armyMaintTotal }, { label: "Navy Maint", value: navyMaintenance });
       }
       rows = rows.concat(interSphereTransferRows);
-      rows.push({ label: "Build Funds Available", value: buildFundsAvailable, totalLine: true });
+      rows.push({ label: "Transfer to Ship/Baggage", value: carrierMoneyLeaving });
+      rows.push({ label: "Funds Available", value: buildFundsAvailable, totalLine: true });
       rows.push({ label: "Direct Selling", value: directSelling });
       rows.push({ label: "Direct Buying", value: directBuying });
       rows.push({ label: "Taxes", value: taxes });
@@ -1135,7 +1141,7 @@ austerlitzModule.controller(
         label === "Navy Build & Repair" ||
         label === "Production Build" ||
         label === "Direct Buying" ||
-        toText(label, "").indexOf("Transfer TO ") === 0
+        toText(label, "").indexOf("=> ") === 0
       );
     }
 
@@ -1171,13 +1177,13 @@ austerlitzModule.controller(
           navyBuildRepairLd: getFinanceRowValueByLabel(financeRows, "Navy Build & Repair"),
           productionBuildLd: getFinanceRowValueByLabel(financeRows, "Production Build"),
           ldInBarracks: getFinanceRowValueByLabel(financeRows, "LD (Mny) in Barracks"),
-          buildFundsAvailableLd: getFinanceRowValueByLabel(financeRows, "Build Funds Available"),
-          transferToEuropeLd: getFinanceRowValueByLabel(financeRows, "Transfer TO Europe"),
-          transferFromEuropeLd: getFinanceRowValueByLabel(financeRows, "Transfer FROM Europe"),
-          transferToCaribbeanLd: getFinanceRowValueByLabel(financeRows, "Transfer TO Caribbean"),
-          transferFromCaribbeanLd: getFinanceRowValueByLabel(financeRows, "Transfer FROM Caribbean"),
-          transferToIndiaLd: getFinanceRowValueByLabel(financeRows, "Transfer TO India"),
-          transferFromIndiaLd: getFinanceRowValueByLabel(financeRows, "Transfer FROM India"),
+          buildFundsAvailableLd: getFinanceRowValueByLabel(financeRows, "Funds Available"),
+          transferToEuropeLd: getFinanceRowValueByLabel(financeRows, "=> Europe"),
+          transferFromEuropeLd: getFinanceRowValueByLabel(financeRows, "<= Europe"),
+          transferToCaribbeanLd: getFinanceRowValueByLabel(financeRows, "=> Caribbean"),
+          transferFromCaribbeanLd: getFinanceRowValueByLabel(financeRows, "<= Caribbean"),
+          transferToIndiaLd: getFinanceRowValueByLabel(financeRows, "=> India"),
+          transferFromIndiaLd: getFinanceRowValueByLabel(financeRows, "<= India"),
           directSellingLd: getFinanceRowValueByLabel(financeRows, "Direct Selling"),
           directBuyingLd: getFinanceRowValueByLabel(financeRows, "Direct Buying"),
           taxesLd: getFinanceRowValueByLabel(financeRows, "Taxes"),
@@ -1259,12 +1265,16 @@ austerlitzModule.controller(
         armyTrainingLd +
         navyBuildRepairLd +
         productionBuildLd;
+      var carrierMoneyLeaving = economyTradeFactory.estimateCarrierMoneyLeavingWarehouse(
+        createTradeEstimationInput(tabKey),
+      );
       var buildFundsAvailable =
         startingRevenue -
         buildFundsDeductions +
         Math.abs(ldInBarracks) +
         transferFromLd -
-        transferToLd;
+        transferToLd -
+        carrierMoneyLeaving;
 
       var financeRows = [
         { label: "Starting Revenue", value: startingRevenue, totalLine: true },
@@ -1287,7 +1297,8 @@ austerlitzModule.controller(
 
       var transferRows = buildTs01InterSphereTransferRows(tabKey);
       financeRows = financeRows.concat(transferRows);
-      financeRows.push({ label: "Build Funds Available", value: buildFundsAvailable, totalLine: true });
+      financeRows.push({ label: "Transfer to Ship/Baggage", value: carrierMoneyLeaving });
+      financeRows.push({ label: "Funds Available", value: buildFundsAvailable, totalLine: true });
       financeRows.push({ label: "Direct Selling", value: getValue("directSellingLd", "DirectSellingLd") });
       financeRows.push({ label: "Direct Buying", value: getValue("directBuyingLd", "DirectBuyingLd") });
       financeRows.push({ label: "Taxes", value: getValue("taxesLd", "TaxesLd") });
@@ -1575,6 +1586,9 @@ austerlitzModule.controller(
 
     $scope.getFinanceDisplayValue = function (item) {
       var numeric = toInt(item && item.value, 0);
+      if (item && item.label === "Transfer to Ship/Baggage") {
+        return -numeric;
+      }
       if (item && isFinanceDebitLabel(item.label)) {
         return -Math.abs(numeric);
       }

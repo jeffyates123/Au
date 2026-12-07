@@ -2048,6 +2048,26 @@ textarea {
     text-align: center;
 }
 
+.tradeOrderCell {
+    white-space: nowrap;
+}
+
+.tradeOrderDelete {
+    margin-left: 3px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #a94442;
+    font-size: 14px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.tradeOrderDelete:hover,
+.tradeOrderDelete:focus {
+    color: #843534;
+}
+
 .tradeTurnSheetsTable > thead > tr > th:nth-child(6),
 .tradeTurnSheetsTable > tbody > tr > td:nth-child(6),
 .tradeTurnSheetsTable > thead > tr > th:nth-child(11),
@@ -3228,7 +3248,7 @@ textarea {
 }
 
 .economyFinancePane {
-    flex: 0 0 290px;
+    flex: 0 0 340px;
     border: 1px solid #d0d0d0;
     border-radius: 3px;
     background: #ffffff;
@@ -3248,6 +3268,10 @@ textarea {
 
 .economyFinanceTable > tbody > tr > td {
     padding: 5px 6px;
+}
+
+.economyFinanceTable > tbody > tr > td:first-child {
+    white-space: nowrap;
 }
 
 .economyFinanceTable > tbody > tr > td:last-child {

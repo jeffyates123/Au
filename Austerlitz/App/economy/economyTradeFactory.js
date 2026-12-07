@@ -11,6 +11,13 @@ austerlitzModule.factory(
     var createEmptyResourceBag = economyResourceFactory.createEmptyResourceBag;
     var mapTradeResourceKey = economyResourceFactory.mapTradeResourceKey;
     var inBounds = economySphereFactory.inBounds;
+    var getWarehouseNoForTab = economySphereFactory.getWarehouseNoForTab;
+    var moneyGoodsId = 10;
+    (tradingGoodsConfig || []).forEach(function (good) {
+      if (good && good.key === "money" && good.goodsId != null) {
+        moneyGoodsId = toInt(good.goodsId, 10);
+      }
+    });
 
     function getTradeRows(context) {
       var turnSheet = context.turnSheet || {};
@@ -303,11 +310,62 @@ austerlitzModule.factory(
       };
     }
 
+    function getCarrierItemNos(context) {
+      var turnReport = context.turnReport || {};
+      var ships = turnReport.merchantShips || turnReport.MerchantShips || [];
+      var trains = turnReport.baggageTrains || turnReport.BaggageTrains || [];
+      var itemNos = {};
+      (ships || []).concat(trains || []).forEach(function (item) {
+        var itemNo = toInt(item && (item.itemNo != null ? item.itemNo : item.ItemNo), 0);
+        if (itemNo > 0) {
+          itemNos[itemNo] = true;
+        }
+      });
+      return itemNos;
+    }
+
+    // Net louisdore leaving this sphere warehouse for a merchant ship or baggage train.
+    // A negative result is money coming back from a ship or train.
+    function estimateCarrierMoneyLeavingWarehouse(context) {
+      var warehouseNo = getWarehouseNoForTab(context && context.tabKey);
+      if (warehouseNo <= 0) {
+        return 0;
+      }
+      var carriers = getCarrierItemNos(context || {});
+      var netLeaving = 0;
+      getTradeRows(context || {}).forEach(function (row) {
+        var marker = toText(row.rowMarker != null ? row.rowMarker : row.RowMarker, "").toUpperCase();
+        if (marker && marker !== "TRADE") {
+          return;
+        }
+        var goodsId = toInt(row.goods != null ? row.goods : row.Goods, 0);
+        var qty = Math.max(0, toInt(row.quantity != null ? row.quantity : row.Quantity, 0));
+        if (goodsId !== moneyGoodsId || qty <= 0) {
+          return;
+        }
+        var fromNo = toInt(
+          row.from != null ? row.from : row.From,
+          toInt(row.source != null ? row.source : row.Source, 0),
+        );
+        var toNo = toInt(
+          row.to != null ? row.to : row.To,
+          toInt(row.destination != null ? row.destination : row.Destination, 0),
+        );
+        if (fromNo === warehouseNo && carriers[toNo]) {
+          netLeaving += qty;
+        } else if (toNo === warehouseNo && carriers[fromNo]) {
+          netLeaving -= qty;
+        }
+      });
+      return netLeaving;
+    }
+
     return {
       buildTradeDirectByGoodForSphere: buildTradeDirectByGoodForSphere,
       estimateTradeSummaryForSphere: estimateTradeSummaryForSphere,
       estimateTradeSummaryFromTurnSheet: estimateTradeSummaryFromTurnSheet,
       estimateTradeSummaryHeuristic: estimateTradeSummaryHeuristic,
+      estimateCarrierMoneyLeavingWarehouse: estimateCarrierMoneyLeavingWarehouse,
     };
   },
 );

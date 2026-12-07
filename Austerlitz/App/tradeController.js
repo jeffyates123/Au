@@ -1348,6 +1348,22 @@ austerlitzModule.controller(
         });
     }
 
+    function clearTradeOrderValues(sectionKey, row) {
+      if (!row) {
+        return;
+      }
+      row.goods = null;
+      row.quantity = null;
+      row.rowMarker = null;
+      if (sectionKey === "ts17") {
+        row.from = null;
+        row.to = null;
+      } else {
+        row.source = null;
+        row.destination = null;
+      }
+    }
+
     function clearTradeRowsFromSection(sectionKey) {
       clearTradeSyncMessage();
       var rows = angular.copy(getTurnSheetRows(sectionKey) || []);
@@ -1358,16 +1374,7 @@ austerlitzModule.controller(
           return;
         }
         changed++;
-        row.goods = null;
-        row.quantity = null;
-        row.rowMarker = null;
-        if (sectionKey === "ts17") {
-          row.from = null;
-          row.to = null;
-        } else {
-          row.source = null;
-          row.destination = null;
-        }
+        clearTradeOrderValues(sectionKey, row);
       });
 
       if (!changed) {
@@ -1822,6 +1829,73 @@ austerlitzModule.controller(
         row.totalSell = null;
         row.profitLd = null;
       });
+    };
+
+    $scope.tradeOrderDeleting = false;
+
+    $scope.switchTradePicks = function () {
+      if (!$scope.selectedTradeFrom && !$scope.selectedTradeTo) {
+        return;
+      }
+      var fromSelection = $scope.selectedTradeFrom;
+      $scope.selectedTradeFrom = $scope.selectedTradeTo;
+      $scope.selectedTradeTo = fromSelection;
+      clearTradeSyncMessage();
+      $scope.clearTradingCalculatedValues();
+      refreshTradingCalcStocks();
+    };
+
+    $scope.tradeOrderHasValues = function (row) {
+      return !!(
+        row &&
+        toOccupiedInt(row.goods, null) &&
+        toOccupiedInt(row.quantity, null)
+      );
+    };
+
+    $scope.deleteTradeOrder = function (sectionKey, row) {
+      if (
+        $scope.tradeOrderDeleting ||
+        (sectionKey !== "ts17" && sectionKey !== "ts19") ||
+        !$scope.tradeOrderHasValues(row)
+      ) {
+        return $q.when(false);
+      }
+      var orderNo = toInt(row.orderNo, null);
+      if (orderNo == null) {
+        return $q.when(false);
+      }
+
+      var rows = angular.copy(getTurnSheetRows(sectionKey) || []);
+      var target = null;
+      rows.forEach(function (candidate) {
+        if (!target && toInt(candidate && candidate.orderNo, null) === orderNo) {
+          target = candidate;
+        }
+      });
+      if (!target) {
+        return $q.when(false);
+      }
+
+      clearTradeSyncMessage();
+      clearTradeOrderValues(sectionKey, target);
+      $scope.tradeOrderDeleting = true;
+      var sectionLabel = sectionKey === "ts17" ? "TS17" : "TS19";
+      return turnSheetFactory
+        .postTSRecords(rows, getPostTypeForSection(sectionKey))
+        .then(function () {
+          setTurnSheetRows(sectionKey, rows);
+          setTradeSyncMessage("Cleared order " + orderNo + " from " + sectionLabel + ".", "success");
+          return loadTradeTurnSheetRows().then(function () {
+            return true;
+          });
+        }, function () {
+          setTradeSyncMessage("Failed to clear order " + orderNo + " from " + sectionLabel + ".", "danger");
+          return false;
+        })
+        .finally(function () {
+          $scope.tradeOrderDeleting = false;
+        });
     };
 
     $scope.clearTradingGridInputs = function () {
