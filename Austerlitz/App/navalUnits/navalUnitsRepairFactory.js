@@ -4,6 +4,13 @@ austerlitzModule.factory(
   "navalUnitsRepairFactory",
   function (navyFleetValidationFactory, stateColorFactory) {
   var TS09_MAX_ROWS = 6;
+  var REPAIR_FLEET_MIN = 11;
+  var REPAIR_FLEET_MAX = 59;
+
+  function isRepairFleetNo(value) {
+    var n = navyFleetValidationFactory.toInt(value);
+    return n != null && n >= REPAIR_FLEET_MIN && n <= REPAIR_FLEET_MAX;
+  }
 
   function repairGoods(buildQty, condition) {
     var qty = parseInt(buildQty, 10);
@@ -34,13 +41,21 @@ austerlitzModule.factory(
     };
   }
 
-  function damagedShipsForItem(itemNo, ships) {
+  function damagedShipsForItem(itemNo, ships, isAtShipyard) {
     var parsed = navyFleetValidationFactory.toInt(itemNo);
     var matched = [];
     var i;
-    if (navyFleetValidationFactory.isPlayableFleetNo(parsed)) {
+    var fleetOrder = isRepairFleetNo(parsed);
+    if (fleetOrder) {
       for (i = 0; i < ships.length; i++) {
         if (parseInt(ships[i].fleet, 10) === parsed) matched.push(ships[i]);
+      }
+      if (
+        matched.length &&
+        typeof isAtShipyard === "function" &&
+        !isAtShipyard(matched[0])
+      ) {
+        return [];
       }
     } else {
       for (i = 0; i < ships.length; i++) {
@@ -54,17 +69,18 @@ austerlitzModule.factory(
     var damaged = [];
     for (i = 0; i < matched.length; i++) {
       var condition = parseInt(matched[i].conditionRaw, 10);
-      if (!isNaN(condition) && condition < 100) damaged.push(matched[i]);
+      if (isNaN(condition) || condition >= 100) continue;
+      damaged.push(matched[i]);
     }
     return damaged;
   }
 
   return {
-    costRepairOrders: function (itemNos, ships, getRefShip) {
+    costRepairOrders: function (itemNos, ships, getRefShip, isAtShipyard) {
       var lines = [];
       ships = ships || [];
       for (var i = 0; i < (itemNos || []).length; i++) {
-        var shipsForItem = damagedShipsForItem(itemNos[i], ships);
+        var shipsForItem = damagedShipsForItem(itemNos[i], ships, isAtShipyard);
         for (var s = 0; s < shipsForItem.length; s++) {
           var ship = shipsForItem[s];
           var cost = costForShip(
@@ -135,38 +151,34 @@ austerlitzModule.factory(
         });
       }
 
+      function repairableFleetShips(fleetNo) {
+        var ships = getShipsInFleet(fleetNo);
+        var repairable = [];
+        for (var i = 0; i < ships.length; i++) {
+          var condition = parseInt(ships[i].conditionRaw, 10);
+          if (isNaN(condition) || condition >= 100) continue;
+          repairable.push(ships[i]);
+        }
+        return repairable;
+      }
+
       function fleetRepairTarget(fleetNo) {
         var parsedFleetNo = navyFleetValidationFactory.toInt(fleetNo);
-        if (!navyFleetValidationFactory.isPlayableFleetNo(parsedFleetNo)) {
+        if (!isRepairFleetNo(parsedFleetNo)) {
           return null;
         }
 
-        var ships = getShipsInFleet(parsedFleetNo);
-        if (!ships.length) return null;
+        var fleetShips = getShipsInFleet(parsedFleetNo);
+        if (!fleetShips.length) return null;
+        if (!$scope.isShipAtEligibleShipyard(fleetShips[0])) return null;
 
-        var position = null;
-        var damagedCount = 0;
-        for (var i = 0; i < ships.length; i++) {
-          var ship = ships[i];
-          if (!$scope.isShipAtEligibleShipyard(ship)) return null;
-
-          var shipPosition = (ship.position || "").toString();
-          if (position == null) {
-            position = shipPosition;
-          } else if (position !== shipPosition) {
-            return null;
-          }
-
-          var condition = parseInt(ship.conditionRaw, 10);
-          if (!isNaN(condition) && condition < 100) damagedCount++;
-        }
-
-        if (!damagedCount) return null;
+        var repairable = repairableFleetShips(parsedFleetNo);
+        if (!repairable.length) return null;
         return {
           fleetNo: parsedFleetNo,
-          position: position,
-          shipCount: ships.length,
-          damagedCount: damagedCount,
+          position: repairable[0].position || "",
+          shipCount: getShipsInFleet(parsedFleetNo).length,
+          damagedCount: repairable.length,
         };
       }
 
@@ -290,12 +302,21 @@ austerlitzModule.factory(
 
       function shipsForRepairTarget(target) {
         if (target.fleetNo != null && target.id == null) {
-          return getShipsInFleet(target.fleetNo).filter(function (ship) {
-            var condition = parseInt(ship.conditionRaw, 10);
-            return !isNaN(condition) && condition < 100;
-          });
+          return repairableFleetShips(target.fleetNo);
         }
         return [target];
+      }
+
+      function shipyardLabelsForShips(ships) {
+        var seen = {};
+        var labels = [];
+        for (var i = 0; i < ships.length; i++) {
+          var label = shipyardLabelForShip(ships[i]);
+          if (!label || seen[label]) continue;
+          seen[label] = true;
+          labels.push(label);
+        }
+        return labels.join("; ");
       }
 
       function openRepairConfirm(itemNo, target) {
@@ -312,7 +333,7 @@ austerlitzModule.factory(
         var modal = $scope.navyRepairModal;
         modal.isOpen = true;
         modal.title = "Repair " + repairLabel(itemNo, target);
-        modal.shipyardLabel = shipyardLabelForShip(ships[0]);
+        modal.shipyardLabel = shipyardLabelsForShips(ships);
         modal.lines = lines;
         modal.totals = totals;
         modal.itemNo = itemNo;

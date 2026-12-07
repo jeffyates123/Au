@@ -269,6 +269,7 @@ austerlitzModule.factory(
             repairItemNos,
             repairShips,
             $scope.getRefShipByType,
+            $scope.isShipAtEligibleShipyard,
           );
           angular.forEach(repairLines, function (line) {
             var yard = null;

@@ -318,7 +318,6 @@ austerlitzModule.factory(
               x: ship.x,
               y: ship.y,
               hasMixedPosition: false,
-              shipNames: [],
               mpValues: [],
             };
           }
@@ -336,9 +335,6 @@ austerlitzModule.factory(
             fleet.merchantCount += 1;
           }
           fleet.totalShips += 1;
-          fleet.shipNames.push(
-            boardingSharedFactory.readShipName(ship, kind, shipLookupByType),
-          );
           var shipMp = boardingSharedFactory.readShipMp(ship);
           if (shipMp !== "-") fleet.mpValues.push(shipMp);
           fleet.totalCapacity += boardingSharedFactory.getCatalogShipLoadCapacity(
@@ -370,7 +366,6 @@ austerlitzModule.factory(
               fleet.hasMixedPosition || fleet.x == null || fleet.y == null
                 ? "Mixed"
                 : toInt(fleet.x, 0) + "/" + toInt(fleet.y, 0);
-            fleet.shipName = fleet.shipNames.length ? fleet.shipNames.join(", ") : "-";
             fleet.mp = fleet.mpValues.length ? Math.min.apply(null, fleet.mpValues) : "-";
             fleet.currentUnitCapacity = currentUnitCapacity;
             fleet.currentBrigadeCapacity = currentUnitCapacity;

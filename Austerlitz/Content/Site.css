@@ -2544,6 +2544,24 @@ textarea {
     overflow-y: auto;
 }
 
+.existingNavyRepairModal {
+    width: 640px;
+    margin-left: -320px;
+    max-height: calc(100vh - 120px);
+    display: flex;
+    flex-direction: column;
+}
+
+.existingNavyRepairModal .landUnitsModalHeader,
+.existingNavyRepairModal .landUnitsModalFooter {
+    flex: 0 0 auto;
+}
+
+.existingNavyRepairModal .landUnitsModalBody {
+    min-height: 0;
+    overflow-y: auto;
+}
+
 .landUnitsBoardingModal {
     width: 1120px;
     margin-left: -560px;

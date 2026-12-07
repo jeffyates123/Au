@@ -1251,7 +1251,7 @@
                 {{isCommanderBoardingUnit(boardingModal.brigade) ? 'Ship' : 'Fleet'}}
               </th>
               <th>X/Y</th>
-              <th>Name</th>
+              <th ng-if="isCommanderBoardingUnit(boardingModal.brigade)">Name</th>
               <th>MP</th>
               <th ng-if="!isCommanderBoardingUnit(boardingModal.brigade)">
                 Warships
@@ -1285,7 +1285,7 @@
             <tr ng-repeat="fleet in boardingModal.fleets track by fleet.fleetNo">
               <td>{{fleet.fleetNo}}</td>
               <td>{{fleet.position}}</td>
-              <td>{{fleet.shipName}}</td>
+              <td ng-if="isCommanderBoardingUnit(boardingModal.brigade)">{{fleet.shipName}}</td>
               <td>{{fleet.mp}}</td>
               <td ng-if="!isCommanderBoardingUnit(boardingModal.brigade)">
                 {{fleet.warshipCount}}

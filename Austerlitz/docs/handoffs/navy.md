@@ -14,7 +14,7 @@ Route `/Section/Naval` has Set-Up Navy and Existing Navy tabs. It handles ship b
 ## Order ownership
 
 - TS01: managed transfer/cost rows for builds and repairs.
-- TS09: repairs.
+- TS09: repairs. A fleet is always on one square. A fleet number from 11 to 59 repairs every damaged ship in that fleet when that square is a shipyard. A ship number repairs that ship. Both write one TS09 row. The cost is construction × (100 − condition) / 500 for wood, economic points, textiles, and money, plus marines up to the ship type's complement.
 - TS10: ship builds.
 - TS14: fleets/federations.
 - TS22: renames.

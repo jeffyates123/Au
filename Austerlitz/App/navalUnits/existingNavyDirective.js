@@ -16,7 +16,7 @@ austerlitzModule.directive("existingNavy", function () {
       isMovementFleetMoved: "&?",
       onFormFederationSaved: "&",
     },
-    templateUrl: "/Templates/existingNavyTemplate.html?v=20261204b",
+    templateUrl: "/Templates/existingNavyTemplate.html?v=20261207f",
     controller: function (
       $scope,
       $q,

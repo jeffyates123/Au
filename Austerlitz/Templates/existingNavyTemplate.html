@@ -23,7 +23,7 @@
         <tr ng-repeat="pair in fleetSummaryPairRows track by $index">
           <td>
             {{pair.left.fleetNo}}
-            <button type="button" class="landUnitsToggleButton" ng-if="isFleetEligibleForRepair(pair.left) || isNavyRepairOrdered(pair.left)" ng-style="getNavyRepairButtonStyle(pair.left)" ng-click="repairNavyTarget(pair.left)">Repair</button>
+            <button type="button" class="landUnitsToggleButton" ng-class="{ landUnitsToggleButtonDisabled: !isFleetEligibleForRepair(pair.left) && !isNavyRepairOrdered(pair.left) }" ng-style="getNavyRepairButtonStyle(pair.left)" ng-click="repairNavyTarget(pair.left)" ng-disabled="!isFleetEligibleForRepair(pair.left) && !isNavyRepairOrdered(pair.left)">Repair</button>
           </td>
           <td ng-dblclick="toggleNavyPositionFilter(pair.left)" title="Double-click to toggle between this X/Y and this sphere">{{pair.left.position}}</td>
           <td>{{pair.left.maxMp}}</td>
@@ -34,7 +34,7 @@
           <td>{{pair.left.availableCap}}</td>
           <td>
             {{pair.right ? pair.right.fleetNo : ''}}
-            <button type="button" class="landUnitsToggleButton" ng-if="pair.right && (isFleetEligibleForRepair(pair.right) || isNavyRepairOrdered(pair.right))" ng-style="getNavyRepairButtonStyle(pair.right)" ng-click="repairNavyTarget(pair.right)">Repair</button>
+            <button type="button" class="landUnitsToggleButton" ng-if="pair.right" ng-class="{ landUnitsToggleButtonDisabled: !isFleetEligibleForRepair(pair.right) && !isNavyRepairOrdered(pair.right) }" ng-style="getNavyRepairButtonStyle(pair.right)" ng-click="repairNavyTarget(pair.right)" ng-disabled="!isFleetEligibleForRepair(pair.right) && !isNavyRepairOrdered(pair.right)">Repair</button>
           </td>
           <td ng-dblclick="pair.right && toggleNavyPositionFilter(pair.right)" title="Double-click to toggle between this X/Y and this sphere">{{pair.right ? pair.right.position : ''}}</td>
           <td>{{pair.right ? pair.right.maxMp : ''}}</td>
@@ -140,7 +140,7 @@
   </div>
 
   <div class="landUnitsModalBackdrop" ng-show="navyRepairModal.isOpen" ng-click="closeNavyRepairModal()"></div>
-  <div class="landUnitsModal" ng-show="navyRepairModal.isOpen">
+  <div class="landUnitsModal existingNavyRepairModal" ng-show="navyRepairModal.isOpen">
     <div class="landUnitsModalHeader">
       <h4>{{navyRepairModal.title}}</h4>
       <button type="button" class="btn btn-link btn-xs" ng-click="closeNavyRepairModal()">&times;</button>
