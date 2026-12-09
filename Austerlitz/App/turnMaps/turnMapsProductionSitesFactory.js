@@ -9,7 +9,9 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                     spyReports: false,
                     changeOfState: false,
                     armyNavyPositions: false,
-                    productionPopulation: false
+                    productionPopulation: false,
+                    productionSiteChanges: false,
+                    epidemics: false
                 };
             };
             $scope.intelligenceFilterState = $scope.getDefaultIntelligenceFilterState();
@@ -262,47 +264,63 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
 
             $scope.getIntelligenceCriteria = function (coord) {
                 var intelligenceStatus = $scope.getCoordinateIntelligenceStatus(coord);
+                var productionSiteChange = $scope.getProductionSiteChangeInfo(coord);
                 var stateChangeCode = $scope.getIntelligenceNewOwnerStateCode(coord);
                 var spyReportText = $scope.getIntelligenceSpyReportText(coord);
                 var hasSpyPresence = $scope.hasSpyAtCoordinate(coord);
                 var armyPositions = $scope.getArmyPositionsAtCoordinate(coord);
                 var navyPositions = $scope.getNavyPositionsAtCoordinate ? $scope.getNavyPositionsAtCoordinate(coord) : [];
+                var epidemicPositions = $scope.getEpidemicPositionsAtCoordinate ? $scope.getEpidemicPositionsAtCoordinate(coord) : [];
                 var isOutOfRange = intelligenceStatus.status === 'tooLow' || intelligenceStatus.status === 'tooHigh';
+                var hasProductionSiteChange = !!(productionSiteChange && productionSiteChange.hasPrevious && productionSiteChange.changed);
                 var hasStateChange = !!stateChangeCode;
                 var hasSpyReport = hasSpyPresence;
                 var hasArmyOrNavy = armyPositions.length > 0 || navyPositions.length > 0;
+                var hasEpidemic = epidemicPositions.length > 0;
 
                 var enabledSpyReport = $scope.isIntelligenceFilterEnabled('spyReports') && hasSpyReport;
                 var enabledStateChange = $scope.isIntelligenceFilterEnabled('changeOfState') && hasStateChange;
                 var enabledArmyNavy = $scope.isIntelligenceFilterEnabled('armyNavyPositions') && hasArmyOrNavy;
                 var enabledPopulation = $scope.isIntelligenceFilterEnabled('productionPopulation') && isOutOfRange;
+                var enabledProductionSiteChange = $scope.isIntelligenceFilterEnabled('productionSiteChanges') && hasProductionSiteChange;
+                var enabledEpidemics = $scope.isIntelligenceFilterEnabled('epidemics') && hasEpidemic;
 
                 var matchedEnabledOptionCount = 0;
                 if (enabledSpyReport) matchedEnabledOptionCount++;
                 if (enabledStateChange) matchedEnabledOptionCount++;
                 if (enabledArmyNavy) matchedEnabledOptionCount++;
                 if (enabledPopulation) matchedEnabledOptionCount++;
+                if (enabledProductionSiteChange) matchedEnabledOptionCount++;
+                if (enabledEpidemics) matchedEnabledOptionCount++;
 
                 var borderRings = [];
                 if (enabledSpyReport) borderRings.push({ color: '#000000', baseWidth: 2 });
                 if (enabledArmyNavy) borderRings.push({ color: '#ff0000', baseWidth: 2 });
                 if (enabledPopulation) borderRings.push({ color: '#555555', baseWidth: 3 });
+                if (enabledProductionSiteChange) borderRings.push({ color: '#008000', baseWidth: 2 });
+                if (enabledEpidemics) borderRings.push({ color: '#8B008B', baseWidth: 2 });
 
                 return {
                     intelligenceStatus: intelligenceStatus,
+                    productionSiteChange: productionSiteChange,
                     stateChangeCode: stateChangeCode,
                     spyReportText: spyReportText,
                     hasSpyPresence: hasSpyPresence,
                     armyPositions: armyPositions,
                     navyPositions: navyPositions,
+                    epidemicPositions: epidemicPositions,
                     isOutOfRange: isOutOfRange,
+                    hasProductionSiteChange: hasProductionSiteChange,
                     hasStateChange: hasStateChange,
                     hasSpyReport: hasSpyReport,
                     hasArmyOrNavy: hasArmyOrNavy,
+                    hasEpidemic: hasEpidemic,
                     enabledSpyReport: enabledSpyReport,
                     enabledStateChange: enabledStateChange,
                     enabledArmyNavy: enabledArmyNavy,
                     enabledPopulation: enabledPopulation,
+                    enabledProductionSiteChange: enabledProductionSiteChange,
+                    enabledEpidemics: enabledEpidemics,
                     matchedEnabledOptionCount: matchedEnabledOptionCount,
                     additionalThicknessPx: matchedEnabledOptionCount > 1 ? (matchedEnabledOptionCount - 1) * 2 : 0,
                     borderRings: borderRings
@@ -485,6 +503,11 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                     tooltipParts.push("Min/Max for '" + siteName + "' not met");
                 }
 
+                if (criteria.enabledProductionSiteChange) {
+                    var changedText = $scope.getIntelligenceChangedTooltip(coord);
+                    if (changedText) tooltipParts.push(changedText);
+                }
+
                 if (criteria.enabledStateChange) {
                     var newOwnerText = $scope.getIntelligenceNewOwnerTooltip(coord);
                     if (newOwnerText) tooltipParts.push(newOwnerText);
@@ -512,6 +535,11 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                     var fleetText = isNaN(fleetNo) ? '?' : fleetNo;
                     var typeText = shipType || 'Ship';
                     tooltipParts.push(typeText + " found here, State: " + (navyState || '?') + " and Fleet: " + fleetText);
+                });
+
+                angular.forEach(criteria.enabledEpidemics ? criteria.epidemicPositions : [], function (epidemicPosition) {
+                    var epidemicState = (epidemicPosition && epidemicPosition.state != null ? epidemicPosition.state : '').toString().trim().toUpperCase();
+                    tooltipParts.push("Epidemic reported" + (epidemicState ? ", State: " + epidemicState : ''));
                 });
 
                 return tooltipParts.join(' | ');

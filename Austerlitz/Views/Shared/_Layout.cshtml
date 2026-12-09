@@ -49,7 +49,7 @@
     <script src="~/App/stateColorFactory.js"></script>
     <script src="~/App/bgModalController.js"></script>
 
-    <script src="~/App/menuController.js"></script>
+    <script src="~/App/menuController.js?v=20261209b"></script>
     <script src="~/App/homeController.js"></script>
     <script src="~/App/landUnits/landUnitsStateFactory.js?v=20261206a"></script>
     <script src="~/App/landUnits/landUnitsModelFactory.js"></script>
@@ -103,9 +103,9 @@
     <script src="~/App/economy/economyTradeFactory.js?v=20261209a"></script>
     <script src="~/App/economyController.js?v=20261208a"></script>
 
-    <script src="~/App/turnMaps/turnMapsConfigFactory.js"></script>
+    <script src="~/App/turnMaps/turnMapsConfigFactory.js?v=20261209a"></script>
     <script src="~/App/turnMaps/turnMapsSharedFactory.js"></script>
-    <script src="~/App/turnMaps/turnMapsProductionSitesFactory.js"></script>
+    <script src="~/App/turnMaps/turnMapsProductionSitesFactory.js?v=20261209a"></script>
     <script src="~/App/turnMaps/turnMapsPopulationDensityRulesFactory.js"></script>
     <script src="~/App/turnMaps/turnMapsPopulationDensityFactory.js"></script>
     <script src="~/App/turnMaps/turnMapsDepotLookupFactory.js"></script>
@@ -120,7 +120,7 @@
     <script src="~/App/turnMaps/turnMapsSpyLookupFactory.js"></script>
     <script src="~/App/turnMaps/turnMapsOrderNavigationFactory.js"></script>
     <script src="~/App/turnMaps/turnMapsMapSelectionFactory.js"></script>
-    <script src="~/App/turnMapsController.js"></script>
+    <script src="~/App/turnMapsController.js?v=20261209b"></script>
 
     <script src="~/App/turnSheet/turnSheetSectionsFactory.js"></script>
     <script src="~/App/turnSheet/turnSheetAllSectionsController.js"></script>
@@ -131,12 +131,46 @@
     <div class="appShell" ng-init="init();">
         <header class="appTopBanner" ng-style="getMenuBarStyle()">
             <div class="appBannerRight appBannerFundsChip">
-                <span class="appBannerFundsLabel">Available Funds (E/C/I):</span>
-                <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarBuildFunds.europe)">{{formatTopBarFundsValue(topBarBuildFunds.europe)}}</span>
-                <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
-                <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarBuildFunds.caribbean)">{{formatTopBarFundsValue(topBarBuildFunds.caribbean)}}</span>
-                <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
-                <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarBuildFunds.india)">{{formatTopBarFundsValue(topBarBuildFunds.india)}}</span>
+                <div ng-if="!getTopBarSelectedSphereKey()">
+                    <div>
+                        <span class="appBannerFundsLabel">Starting Warehouse (E/C/I):</span>
+                        <span class="appBannerFundsValue">{{formatTopBarFundsValue(topBarEconomyBySphere.europe.startingWarehouse)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{formatTopBarFundsValue(topBarEconomyBySphere.caribbean.startingWarehouse)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{formatTopBarFundsValue(topBarEconomyBySphere.india.startingWarehouse)}}</span>
+                    </div>
+                    <div>
+                        <span class="appBannerFundsLabel">Amount Spent (E/C/I):</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarSpentClass(topBarEconomyBySphere.europe.spent)">{{formatTopBarFundsValue(topBarEconomyBySphere.europe.spent)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarSpentClass(topBarEconomyBySphere.caribbean.spent)">{{formatTopBarFundsValue(topBarEconomyBySphere.caribbean.spent)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarSpentClass(topBarEconomyBySphere.india.spent)">{{formatTopBarFundsValue(topBarEconomyBySphere.india.spent)}}</span>
+                    </div>
+                    <div>
+                        <span class="appBannerFundsLabel">Running Total (E/C/I):</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarEconomyBySphere.europe.runningTotal)">{{formatTopBarFundsValue(topBarEconomyBySphere.europe.runningTotal)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarEconomyBySphere.caribbean.runningTotal)">{{formatTopBarFundsValue(topBarEconomyBySphere.caribbean.runningTotal)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarEconomyBySphere.india.runningTotal)">{{formatTopBarFundsValue(topBarEconomyBySphere.india.runningTotal)}}</span>
+                    </div>
+                </div>
+                <div ng-if="getTopBarSelectedSphereKey()">
+                    <div>
+                        <span class="appBannerFundsLabel">{{getTopBarSphereLabel(getTopBarSelectedSphereKey())}} Starting Warehouse:</span>
+                        <span class="appBannerFundsValue">{{formatTopBarFundsValue(topBarEconomyBySphere[getTopBarSelectedSphereKey()].startingWarehouse)}}</span>
+                    </div>
+                    <div>
+                        <span class="appBannerFundsLabel">{{getTopBarSphereLabel(getTopBarSelectedSphereKey())}} Amount Spent:</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarSpentClass(topBarEconomyBySphere[getTopBarSelectedSphereKey()].spent)">{{formatTopBarFundsValue(topBarEconomyBySphere[getTopBarSelectedSphereKey()].spent)}}</span>
+                    </div>
+                    <div>
+                        <span class="appBannerFundsLabel">{{getTopBarSphereLabel(getTopBarSelectedSphereKey())}} Running Total:</span>
+                        <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarEconomyBySphere[getTopBarSelectedSphereKey()].runningTotal)">{{formatTopBarFundsValue(topBarEconomyBySphere[getTopBarSelectedSphereKey()].runningTotal)}}</span>
+                    </div>
+                </div>
             </div>
         </header>
 

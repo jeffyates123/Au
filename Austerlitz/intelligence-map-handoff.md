@@ -10,8 +10,10 @@ The mode is a read-only map overlay. Checked filters highlight:
 - newly owned coordinates, represented by a lowercase state code
 - reported army and navy positions
 - production sites outside their allowed population range
+- production-site changes since the previous month
+- epidemics
 
-Previous-month production-site changes and epidemics are still loaded. They are not filters, rings, or tooltip lines. The mode does not create or save turn-sheet orders.
+The mode does not create or save turn-sheet orders.
 
 ## Current behaviour
 
@@ -19,7 +21,7 @@ Previous-month production-site changes and epidemics are still loaded. They are 
 
 - `Intelligence` is a selectable Turn Maps mode.
 - It shows State, Population, and Production Site text in each coordinate by default.
-- The order strip is replaced by Intelligence Filters: Spy Reports, Change of State, Army/Navy Positions, and Production Population. All four start unchecked. Entering the mode resets them.
+- The order strip is replaced by Intelligence Filters: Spy Reports, Change of State, Army/Navy Positions, Production Population, Production Site Changes, and Epidemics. All start unchecked. Entering the mode resets them.
 - The TS18 strip, movement picker, and all-orders modal stay closed. A click updates the coordinate details line and then stops. A double-click does nothing. Intelligence does not edit TS18.
 - Sea coordinates retain the normal sea appearance and have no intelligence overlay.
 
@@ -32,6 +34,8 @@ Rings are inset box-shadows, not CSS border classes:
 - Spy Reports: black, 2px
 - Army/Navy Positions: red, 2px
 - Production Population: grey, 3px
+- Production Site Changes: green, 2px
+- Epidemics: purple, 2px
 - Change of State colours the background and does not draw its own ring
 
 When more than one checked filter matches, every ring grows by 2px for each extra match.
@@ -41,12 +45,14 @@ When more than one checked filter matches, every ring grows by 2px for each extr
 The tooltip lists only the checked filters that match, joined with ` | `:
 
 - `Min/Max for '...' not met` for an out-of-range production site
+- `Prod site changed from '...' to '...'` for a previous-month site change
 - `New owner is state : '...'` for a lowercase state code
 - `Spy report: '...'`, or `Spy present (no report text)` when the spy has no report
 - `Army found here, State: ... and Bats: ...`
 - `Ship found here, State: ... and Fleet: ...` for each navy position
+- `Epidemic reported, State: ...` for each epidemic row
 
-`getIntelligenceChangedTooltip()` still describes a production-site change. The live tooltip does not call it. Epidemics are indexed and are not shown.
+`getIntelligenceChangedTooltip()` now feeds the live tooltip when Production Site Changes is enabled.
 
 ## Data flow
 
@@ -142,7 +148,7 @@ These own the standalone Intelligence tab and TS20 spy boarding/unloading action
 - The lowercase state-code convention is assumed to mean a new owner.
 - Ring colours and widths are hard-coded in `getIntelligenceCriteria()`. A new condition needs an explicit filter, ring, and tooltip decision there.
 - `intelligencePaletteByBucket` is currently unused. Backgrounds come from `stateColorFactory`; rings come from the criteria.
-- `getIntelligenceChangedTooltip()` and the epidemic lookup are not part of the live highlight. Do not treat them as visible behaviour unless a change wires them back in.
+- Previous-turn production-site comparison depends on having the strict previous-month turn in `turnsList`; when missing, the filter simply finds no match.
 - Each map-cell render calls several helpers that independently recompute `getIntelligenceVisualInfo()`. Keep this in mind before adding more data lookups or enabling wider map views.
 - No automated UI tests exist for this mode.
 
@@ -150,7 +156,7 @@ These own the standalone Intelligence tab and TS20 spy boarding/unloading action
 
 1. Select Intelligence mode and verify default State/Population/Production Site text, with all filters unchecked and no highlight.
 2. Check a sea coordinate remains unhighlighted.
-3. Check each filter on its own: spy report, lowercase state, army or navy position, and out-of-range population. Confirm Change of State colours the background and does not add a ring.
+3. Check each filter on its own: spy report, lowercase state, army or navy position, out-of-range population, production-site change, and epidemic. Confirm Change of State colours the background and does not add a ring.
 4. Check two filters on one square and confirm the rings thicken and the tooltip lists only the checked matches.
 5. Click and double-click a square and confirm TS18 and the movement picker stay closed.
 6. Change the selected state and confirm the map region, prior-turn comparison, and spy lookup refresh.

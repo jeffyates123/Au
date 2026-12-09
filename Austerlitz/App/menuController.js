@@ -1,4 +1,4 @@
-﻿austerlitzModule.controller("menuController", function ($scope, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory) {
+﻿austerlitzModule.controller("menuController", function ($scope, $q, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory) {
     $scope.masterData = masterData;
     $scope.sidebarGameNoOptions = [];
     $scope.sidebarStateOptions = [];
@@ -9,6 +9,11 @@
     $scope.sidebarSelectedTurnDetails = {};
     $scope.sidebarTurnLoading = false;
     $scope.topBarBuildFunds = { europe: 0, caribbean: 0, india: 0 };
+    $scope.topBarEconomyBySphere = {
+        europe: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
+        caribbean: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
+        india: { startingWarehouse: 0, spent: 0, runningTotal: 0 }
+    };
 
     function toInt(value, fallback) {
         var parsed = parseInt(value, 10);
@@ -40,7 +45,7 @@
         return toInt(row.BuildFundsAvailableLd, 0);
     }
 
-    function getBuildFundsBySphere(summary) {
+    function getRunningTotalsBySphere(summary) {
         var result = { europe: 0, caribbean: 0, india: 0 };
         var rows = getSummaryRows(summary);
 
@@ -59,9 +64,61 @@
         return result;
     }
 
+    function getStartingWarehousesBySphere(turnReport) {
+        var result = { europe: 0, caribbean: 0, india: 0 };
+        var report = turnReport || {};
+        var warehouses = report.warehouses || report.Warehouses || [];
+
+        for (var i = 0; i < warehouses.length; i++) {
+            var row = warehouses[i] || {};
+            var itemNo = toInt(row.itemNo != null ? row.itemNo : row.ItemNo, 0);
+            var money = toInt(row.money != null ? row.money : row.Money, 0);
+            if (itemNo === 1) {
+                result.europe = money;
+            } else if (itemNo === 2) {
+                result.caribbean = money;
+            } else if (itemNo === 3) {
+                result.india = money;
+            }
+        }
+
+        return result;
+    }
+
+    function buildTopBarEconomyBySphere(summary, turnReport) {
+        var running = getRunningTotalsBySphere(summary);
+        var starting = getStartingWarehousesBySphere(turnReport);
+
+        function buildSphere(startingValue, runningValue) {
+            return {
+                startingWarehouse: startingValue,
+                spent: startingValue - runningValue,
+                runningTotal: runningValue
+            };
+        }
+
+        return {
+            europe: buildSphere(starting.europe, running.europe),
+            caribbean: buildSphere(starting.caribbean, running.caribbean),
+            india: buildSphere(starting.india, running.india)
+        };
+    }
+
+    function getEmptyTopBarEconomyBySphere() {
+        return {
+            europe: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
+            caribbean: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
+            india: { startingWarehouse: 0, spent: 0, runningTotal: 0 }
+        };
+    }
+
     function setTopBarBuildFundsDisplay(values) {
         var normalized = values || { europe: 0, caribbean: 0, india: 0 };
         $scope.topBarBuildFunds = normalized;
+    }
+
+    function setTopBarEconomyDisplay(values) {
+        $scope.topBarEconomyBySphere = values || getEmptyTopBarEconomyBySphere();
     }
 
     $scope.formatTopBarFundsValue = function (value) {
@@ -70,6 +127,29 @@
 
     $scope.getTopBarFundsClass = function (value) {
         return toInt(value, 0) < 0 ? 'text-danger' : 'text-success';
+    };
+
+    $scope.getTopBarSpentClass = function (value) {
+        return toInt(value, 0) > 0 ? 'text-danger' : 'text-success';
+    };
+
+    $scope.getTopBarSphereLabel = function (sphereKey) {
+        if (sphereKey === 'caribbean') return 'Caribbean';
+        if (sphereKey === 'india') return 'India';
+        return 'Europe';
+    };
+
+    $scope.getTopBarSelectedSphereKey = function () {
+        var path = ($location.path() || '').toLowerCase();
+        if (path.indexOf('/turnmaps') !== 0) {
+            return null;
+        }
+
+        var selected = toText($scope.masterData && $scope.masterData.bannerMapSphere, '').toLowerCase();
+        if (selected === 'caribbean' || selected === 'india' || selected === 'europe') {
+            return selected;
+        }
+        return 'europe';
     };
 
     $scope.getTurnErrorCount = function () {
@@ -86,13 +166,21 @@
         var turnId = $scope.masterData ? $scope.masterData.turnId : null;
         if (!turnId || turnId === 'Unknown') {
             setTopBarBuildFundsDisplay({ europe: 0, caribbean: 0, india: 0 });
+            setTopBarEconomyDisplay(getEmptyTopBarEconomyBySphere());
             return;
         }
 
-        turnReportFactory.getTREconomyComputedSummary(turnId).then(function (summary) {
-            setTopBarBuildFundsDisplay(getBuildFundsBySphere(summary));
+        $q.all([
+            turnReportFactory.getTREconomyComputedSummary(turnId),
+            turnReportFactory.getTRFullTurnDetails(turnId)
+        ]).then(function (results) {
+            var summary = results && results[0] ? results[0] : null;
+            var turnReport = results && results[1] ? results[1] : null;
+            setTopBarBuildFundsDisplay(getRunningTotalsBySphere(summary));
+            setTopBarEconomyDisplay(buildTopBarEconomyBySphere(summary, turnReport));
         }, function () {
             setTopBarBuildFundsDisplay({ europe: 0, caribbean: 0, india: 0 });
+            setTopBarEconomyDisplay(getEmptyTopBarEconomyBySphere());
         });
     };
 

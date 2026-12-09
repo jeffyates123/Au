@@ -38,7 +38,9 @@ austerlitzModule.factory('turnMapsConfigFactory', function () {
                     { key: 'spyReports', label: 'Spy Reports' },
                     { key: 'changeOfState', label: 'Change of State' },
                     { key: 'armyNavyPositions', label: 'Army/Navy Positions' },
-                    { key: 'productionPopulation', label: 'Production Population' }
+                    { key: 'productionPopulation', label: 'Production Population' },
+                    { key: 'productionSiteChanges', label: 'Production Site Changes' },
+                    { key: 'epidemics', label: 'Epidemics' }
                 ],
                 displayOptions: displays,
                 selectedDisplayOption: displays[5],

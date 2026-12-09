@@ -705,6 +705,14 @@ austerlitzModule.controller('turnMapsController', function (
     };
 
     $scope.$watch('selectedMapChoice', function () {
+        var mapId = ($scope.selectedMapChoice && $scope.selectedMapChoice.mapId ? $scope.selectedMapChoice.mapId : '').toString().toUpperCase();
+        if (mapId === 'C') {
+            $scope.masterData.bannerMapSphere = 'caribbean';
+        } else if (mapId === 'I') {
+            $scope.masterData.bannerMapSphere = 'india';
+        } else if (mapId) {
+            $scope.masterData.bannerMapSphere = 'europe';
+        }
         $scope.refreshFilteredMovementItemsForMap();
         $scope.tryApplyInitialMovementOrderSelection();
         $scope.focusCurrentOrder();
