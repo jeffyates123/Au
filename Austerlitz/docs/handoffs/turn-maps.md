@@ -4,7 +4,7 @@
 
 Route `/TurnMaps` renders regional maps and overlays for Terrain, State, Production Site, Inc. Pop. Density, Intelligence, and Movement. The Mode menu defaults to Movement. Movement edits TS18 orders.
 
-The TS18 strip is shown in Terrain, State, and Movement, and hidden in Production Site, Inc. Pop. Density, and Intelligence. The Army/Navy picker opens only in Movement mode. Changing Mode closes it.
+The TS18 strip is shown in Terrain, State, and Movement, and hidden in Production Site, Inc. Pop. Density, and Intelligence. The Army/Navy picker opens only in Movement mode. Changing Mode closes it. Intelligence replaces the order strip with filter checkboxes and does not open the picker or edit TS18. Filter highlighting is in [Intelligence map](../../intelligence-map-handoff.md).
 
 ## Main files
 
@@ -31,6 +31,7 @@ Switch every overlay and region. For movement changes, select an item, route it,
 ## Related handoffs
 
 - [Movement](../../movement-x-handoff.md)
+- [Intelligence map](../../intelligence-map-handoff.md)
 - [Army](army.md)
 - [Navy](navy.md)
 - [Turnsheet API and sections](02-turnsheet-api-and-sections.md)

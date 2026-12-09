@@ -1,6 +1,6 @@
 ---
 description: Math and sea battle handoff guidance
-globs: "{App/mathBattles*,App/mathBattles/**,App/seaBattles*,Controllers/TurnReportApiController.MathBattles*.cs,Services/TurnReportImportService.MathBattles.cs,Austerlitz.DAL/TR_MathBattle*.cs,Templates/mathBattlesTemplate.html,Templates/mathBattlesStatsTemplate.html,Templates/seaBattlesTemplate.html}"
+globs: "{App/mathBattles*,App/mathBattles/**,App/simMatchupCalculatorFactory.js,App/seaBattles*,Controllers/TurnReportApiController.MathBattles*.cs,Services/TurnReportImportService.MathBattles.cs,Austerlitz.DAL/TR_MathBattle*.cs,Templates/mathBattlesTemplate.html,Templates/mathBattlesStatsTemplate.html,Templates/seaBattlesTemplate.html}"
 alwaysApply: false
 ---
 
@@ -8,4 +8,4 @@ alwaysApply: false
 
 Before changing Math Battles, read `docs/handoffs/math-battles.md`. Before changing Sea Battles, read `docs/handoffs/sea-battles.md`.
 
-Preserve battle provenance and JSON compatibility in Math Battles. Sea Battles is client-only and has no persistence API.
+Preserve battle provenance and JSON compatibility in Math Battles. The Stats SIM matchup is calculated in `App/simMatchupCalculatorFactory.js` and does not write orders. The sea-battle simulator stays client-side and does not write turnsheet orders. Imported sea battles remain report snapshots.

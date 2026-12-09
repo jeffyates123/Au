@@ -4,16 +4,14 @@
 
 Document the Turn Maps **Intelligence** display mode so its behaviour can be changed safely in a later chat.
 
-The mode is a read-only map overlay. It combines current and previous turn data to flag:
+The mode is a read-only map overlay. Checked filters highlight:
 
-- production sites outside their allowed population range
-- production-site changes since the previous month
+- spy reports, including a spy present with no report text, and spies boarded on ships
 - newly owned coordinates, represented by a lowercase state code
-- spy reports, including reports from spies boarded on ships
-- reported army positions
-- epidemics
+- reported army and navy positions
+- production sites outside their allowed population range
 
-It does not create or save turn-sheet orders.
+Previous-month production-site changes and epidemics are still loaded. They are not filters, rings, or tooltip lines. The mode does not create or save turn-sheet orders.
 
 ## Current behaviour
 
@@ -21,45 +19,34 @@ It does not create or save turn-sheet orders.
 
 - `Intelligence` is a selectable Turn Maps mode.
 - It shows State, Population, and Production Site text in each coordinate by default.
-- It does not show the normal `unit_Exists` map marker.
-- Sea coordinates retain the normal sea appearance and have no intelligence border.
-- Clicking a coordinate still updates the coordinate details and item-grid selection. It only opens the movement picker if units are present, because Intelligence is not a special picker mode.
-- The normal movement-order toolbar remains visible, and double-click still previews movement routes. Intelligence itself has no save path, but these inherited interactions can still alter TS18 movement work.
+- The order strip is replaced by Intelligence Filters: Spy Reports, Change of State, Army/Navy Positions, and Production Population. All four start unchecked. Entering the mode resets them.
+- The TS18 strip, movement picker, and all-orders modal stay closed. A click updates the coordinate details line and then stops. A double-click does nothing. Intelligence does not edit TS18.
+- Sea coordinates retain the normal sea appearance and have no intelligence overlay.
 
 ### Coordinate highlighting
 
-Each non-sea coordinate first gets a state-coloured background when it has at least one intelligence condition, army position, or epidemic.
+A highlight appears only when a filter is checked and the square matches it. An unmatched square stays white with dark text. A matched square uses a state-coloured background: the spy's state when the spy filter matches, otherwise the army or navy state when that filter matches, otherwise the coordinate's own state.
 
-- A coordinate with a spy report always gets a black background, with a state-coloured border and light text.
-- A coordinate with no highlight gets a white background and dark text.
-- Borders use the strongest applicable condition:
-  - **1px:** no intelligence condition
-  - **2px:** one ordinary intelligence condition
-  - **3px:** spy report
-  - **4px:** multiple intelligence conditions, army position, or epidemic
-- Border colours:
-  - red: population outside its production site's min/max range
-  - green: production-site change
-  - amber: lowercase/new-owner state marker
-  - state colour: spy report
-  - dark goldenrod: army position
-  - purple: epidemic
+Rings are inset box-shadows, not CSS border classes:
 
-The count used for “multiple intelligence conditions” includes only out-of-range population, production-site change, new owner, and spy report. Army positions and epidemics override border priority but do not increase that count.
+- Spy Reports: black, 2px
+- Army/Navy Positions: red, 2px
+- Production Population: grey, 3px
+- Change of State colours the background and does not draw its own ring
+
+When more than one checked filter matches, every ring grows by 2px for each extra match.
 
 ### Tooltip
 
-In Intelligence mode, the coordinate tooltip combines the applicable details:
+The tooltip lists only the checked filters that match, joined with ` | `:
 
-- `Critical: multiple intelligence criteria detected`
-- production site min/max failure
-- prior and current production-site names when changed
-- new owner state code
-- spy report text
-- army state and battalion count
-- epidemic state
+- `Min/Max for '...' not met` for an out-of-range production site
+- `New owner is state : '...'` for a lowercase state code
+- `Spy report: '...'`, or `Spy present (no report text)` when the spy has no report
+- `Army found here, State: ... and Bats: ...`
+- `Ship found here, State: ... and Fleet: ...` for each navy position
 
-`jumpOffText` is prepended when present. Spy reports are deliberately included in the Intelligence tooltip rather than added separately by the generic map-tooltip path.
+`getIntelligenceChangedTooltip()` still describes a production-site change. The live tooltip does not call it. Epidemics are indexed and are not shown.
 
 ## Data flow
 
@@ -125,11 +112,11 @@ All state reports for the current game/month
 - `App/turnMaps/turnMapsSpyLookupFactory.js`
   - loads and indexes previous map, spy reports, army positions, and epidemics.
 - `App/turnMaps/turnMapsSharedFactory.js`
-  - `defineCoordClass()` applies Intelligence background and border classes.
+  - `defineCoordClass()` uses `getIntelligenceClass()` for the Intelligence background and text classes.
 - `Templates/turnMapsTemplate.html`
-  - renders the mode selector, map grid, CSS classes, and tooltip.
+  - renders the mode selector, filter checkboxes, map grid, and tooltip. Rings come from `getIntelligenceCellStyle()`.
 - `Content/Site.css`
-  - defines `intelStateBg_*`, `intelStateBorder_*`, `intelSeverityBorder_*`, `intelText_*`, and `intelBorder_*`.
+  - still defines `intelStateBg_*` and `intelText_*`, which the live cells use. `intelSeverityBorder_*` and `intelBorder_*` remain in the stylesheet and are not applied by the current overlay.
 
 ### Related intelligence screen
 
@@ -153,26 +140,22 @@ These own the standalone Intelligence tab and TS20 spy boarding/unloading action
 - Spy data aggregates reports from every state in the current game/month. This can require several full-turn-report requests and can show overlapping reports from different states at one coordinate.
 - Previous-map comparison is unavailable when the strict prior-month turn is missing from `turnsList`; the affected coordinate simply has no production-site-change signal.
 - The lowercase state-code convention is assumed to mean a new owner.
-- The colours and border widths are hard-coded in `Content/Site.css`; any new condition needs an explicit priority decision in `getIntelligenceVisualInfo()`.
-- `intelligencePaletteByBucket` is currently unused; the active colours are defined by CSS classes.
+- Ring colours and widths are hard-coded in `getIntelligenceCriteria()`. A new condition needs an explicit filter, ring, and tooltip decision there.
+- `intelligencePaletteByBucket` is currently unused. Backgrounds come from `stateColorFactory`; rings come from the criteria.
+- `getIntelligenceChangedTooltip()` and the epidemic lookup are not part of the live highlight. Do not treat them as visible behaviour unless a change wires them back in.
 - Each map-cell render calls several helpers that independently recompute `getIntelligenceVisualInfo()`. Keep this in mind before adding more data lookups or enabling wider map views.
-- Intelligence mode has no interaction guard around normal movement controls. A future change should decide whether analysis mode should remain interactive or explicitly disable TS18 selection and route preview.
 - No automated UI tests exist for this mode.
-
-## Current repository state
-
-- At handoff creation, the only tracked modification is `Services/TurnReportImportParsingUtils.cs`, which is unrelated to Intelligence Map Mode.
-- Several untracked files in `Turns/` appear to be turn data or match documents; do not modify or commit them unless explicitly requested.
 
 ## Recommended validation after changes
 
-1. Select Intelligence mode and verify default State/Population/Production Site text.
+1. Select Intelligence mode and verify default State/Population/Production Site text, with all filters unchecked and no highlight.
 2. Check a sea coordinate remains unhighlighted.
-3. Verify a coordinate for each condition: out-of-range population, site change, lowercase state, spy report, army position, and epidemic.
-4. Verify combinations use the intended strongest border and complete tooltip.
-5. Change the selected state and confirm the map region, prior-turn comparison, and spy lookup refresh.
-6. Board a spy in TS20, return to the map, and verify the report follows the assigned ship/fleet coordinate.
-7. Run `node --check` on changed JavaScript files and `git diff --check`.
+3. Check each filter on its own: spy report, lowercase state, army or navy position, and out-of-range population. Confirm Change of State colours the background and does not add a ring.
+4. Check two filters on one square and confirm the rings thicken and the tooltip lists only the checked matches.
+5. Click and double-click a square and confirm TS18 and the movement picker stay closed.
+6. Change the selected state and confirm the map region, prior-turn comparison, and spy lookup refresh.
+7. Board a spy in TS20, return to the map, and verify the report follows the assigned ship/fleet coordinate.
+8. Run `node --check` on changed JavaScript files and `git diff --check`.
 
 ## Recommended next-chat prompt
 

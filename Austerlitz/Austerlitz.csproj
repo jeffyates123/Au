@@ -280,6 +280,7 @@
     <Content Include="App\landUnits\landUnitsUiFactory.js" />
     <Content Include="App\landUnitsController.js" />
     <Content Include="App\mathBattlesCombatHelperFactory.js" />
+    <Content Include="App\simMatchupCalculatorFactory.js" />
     <Content Include="App\mathBattlesController.js" />
     <Content Include="App\seaBattlesController.js" />
     <Content Include="App\seaBattlesEngineFactory.js" />

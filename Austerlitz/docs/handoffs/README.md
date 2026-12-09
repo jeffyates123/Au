@@ -21,6 +21,7 @@ Use this index before changing an application feature. Read only the matching sc
 | Math Battles and Stats | [Math battles](math-battles.md) |
 | Sea Battles | [Sea battles](sea-battles.md) |
 | Turn Maps and TS18 movement | [Turn maps](turn-maps.md) |
+| Turn Maps Intelligence mode | [Intelligence map](../../intelligence-map-handoff.md) |
 | Turnsheet read-only screens | [Home and turnsheet viewer](home-and-turnsheet-viewer.md) |
 | Errors | [Turn order errors](turn-order-errors.md) |
 | User Settings | [User settings](user-settings.md) |
@@ -36,7 +37,7 @@ Use this index before changing an application feature. Read only the matching sc
 ## Existing implementation handoffs
 
 - [Movement](../../movement-x-handoff.md) describes the reusable Army/Navy movement picker.
-- [Existing Navy](../../existing-navy-handoff.md) records the reusable Existing Navy implementation history.
+- [Existing Navy](../../existing-navy-handoff.md) records how the reusable Existing Navy directive was built. Current Navy behavior is in [Navy](navy.md).
 
 ## Handoff maintenance
 

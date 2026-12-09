@@ -324,6 +324,25 @@ austerlitzModule.factory(
       return itemNos;
     }
 
+    function getCarrierMoneyByItemNo(context) {
+      var turnReport = context.turnReport || {};
+      var ships = turnReport.merchantShips || turnReport.MerchantShips || [];
+      var trains = turnReport.baggageTrains || turnReport.BaggageTrains || [];
+      var balances = {};
+
+      (ships || []).concat(trains || []).forEach(function (item) {
+        var itemNo = toInt(item && (item.itemNo != null ? item.itemNo : item.ItemNo), 0);
+        if (itemNo <= 0) {
+          return;
+        }
+
+        var money = Math.max(0, toInt(item && (item.money != null ? item.money : item.Money), 0));
+        balances[itemNo] = money;
+      });
+
+      return balances;
+    }
+
     // Net louisdore leaving this sphere warehouse for a merchant ship or baggage train.
     // A negative result is money coming back from a ship or train.
     function estimateCarrierMoneyLeavingWarehouse(context) {
@@ -332,6 +351,7 @@ austerlitzModule.factory(
         return 0;
       }
       var carriers = getCarrierItemNos(context || {});
+      var carrierMoneyByItemNo = getCarrierMoneyByItemNo(context || {});
       var netLeaving = 0;
       getTradeRows(context || {}).forEach(function (row) {
         var marker = toText(row.rowMarker != null ? row.rowMarker : row.RowMarker, "").toUpperCase();
@@ -351,10 +371,21 @@ austerlitzModule.factory(
           row.to != null ? row.to : row.To,
           toInt(row.destination != null ? row.destination : row.Destination, 0),
         );
-        if (fromNo === warehouseNo && carriers[toNo]) {
+        var fromIsCarrier = !!carriers[fromNo];
+        var toIsCarrier = !!carriers[toNo];
+        var fromCarrierMoney = fromIsCarrier ? Math.max(0, toInt(carrierMoneyByItemNo[fromNo], 0)) : 0;
+
+        if (fromNo === warehouseNo && toIsCarrier) {
           netLeaving += qty;
-        } else if (toNo === warehouseNo && carriers[fromNo]) {
-          netLeaving -= qty;
+          carrierMoneyByItemNo[toNo] = Math.max(0, toInt(carrierMoneyByItemNo[toNo], 0)) + qty;
+        } else if (toNo === warehouseNo && fromIsCarrier) {
+          var unloadAmount = Math.min(qty, fromCarrierMoney);
+          netLeaving -= unloadAmount;
+          carrierMoneyByItemNo[fromNo] = fromCarrierMoney - unloadAmount;
+        } else if (fromIsCarrier && toIsCarrier) {
+          var carriedAmount = Math.min(qty, fromCarrierMoney);
+          carrierMoneyByItemNo[fromNo] = fromCarrierMoney - carriedAmount;
+          carrierMoneyByItemNo[toNo] = Math.max(0, toInt(carrierMoneyByItemNo[toNo], 0)) + carriedAmount;
         }
       });
       return netLeaving;

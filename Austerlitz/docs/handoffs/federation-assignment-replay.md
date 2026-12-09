@@ -12,7 +12,7 @@ TS14 orders determine effective land federation and naval fleet assignments show
 
 ## Rules
 
-Replay derives the display assignment from current report data plus turnsheet orders; it must not mutate imported report rows. Land federation numbers are 61–90. Fleet numbers are 11–59. Keep those number ranges separate, especially when deriving movement highlighting or filtering.
+Replay derives the display assignment from current report data plus turnsheet orders; it must not mutate imported report rows. Land federation numbers are 61–90. Playable fleet numbers are 11–30, and zero clears a fleet. Keep those number ranges separate, especially when deriving movement highlighting or filtering. TS09 repair uses a wider fleet range, 11–59; that range is not an assignment range.
 
 ## Verify
 

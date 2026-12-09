@@ -211,7 +211,7 @@ austerlitzModule.controller(
         var transferToValue = getInterSphereTransferAmount(currentWarehouseNo, warehouseNo);
         var transferFromValue = getInterSphereTransferAmount(warehouseNo, currentWarehouseNo);
         result.push({
-          label: "=> " + sphereLabel,
+          label: "TO " + sphereLabel,
           value: transferToValue,
           editable: true,
           fromWarehouseNo: currentWarehouseNo,
@@ -219,7 +219,7 @@ austerlitzModule.controller(
           inputValue: transferToValue,
         });
         result.push({
-          label: "<= " + sphereLabel,
+          label: "FROM " + sphereLabel,
           value: transferFromValue,
         });
       });
@@ -1141,7 +1141,7 @@ austerlitzModule.controller(
         label === "Navy Build & Repair" ||
         label === "Production Build" ||
         label === "Direct Buying" ||
-        toText(label, "").indexOf("=> ") === 0
+        toText(label, "").indexOf("TO ") === 0
       );
     }
 
@@ -1178,12 +1178,12 @@ austerlitzModule.controller(
           productionBuildLd: getFinanceRowValueByLabel(financeRows, "Production Build"),
           ldInBarracks: getFinanceRowValueByLabel(financeRows, "LD (Mny) in Barracks"),
           buildFundsAvailableLd: getFinanceRowValueByLabel(financeRows, "Funds Available"),
-          transferToEuropeLd: getFinanceRowValueByLabel(financeRows, "=> Europe"),
-          transferFromEuropeLd: getFinanceRowValueByLabel(financeRows, "<= Europe"),
-          transferToCaribbeanLd: getFinanceRowValueByLabel(financeRows, "=> Caribbean"),
-          transferFromCaribbeanLd: getFinanceRowValueByLabel(financeRows, "<= Caribbean"),
-          transferToIndiaLd: getFinanceRowValueByLabel(financeRows, "=> India"),
-          transferFromIndiaLd: getFinanceRowValueByLabel(financeRows, "<= India"),
+          transferToEuropeLd: getFinanceRowValueByLabel(financeRows, "TO Europe"),
+          transferFromEuropeLd: getFinanceRowValueByLabel(financeRows, "FROM Europe"),
+          transferToCaribbeanLd: getFinanceRowValueByLabel(financeRows, "TO Caribbean"),
+          transferFromCaribbeanLd: getFinanceRowValueByLabel(financeRows, "FROM Caribbean"),
+          transferToIndiaLd: getFinanceRowValueByLabel(financeRows, "TO India"),
+          transferFromIndiaLd: getFinanceRowValueByLabel(financeRows, "FROM India"),
           directSellingLd: getFinanceRowValueByLabel(financeRows, "Direct Selling"),
           directBuyingLd: getFinanceRowValueByLabel(financeRows, "Direct Buying"),
           taxesLd: getFinanceRowValueByLabel(financeRows, "Taxes"),

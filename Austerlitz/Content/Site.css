@@ -2026,19 +2026,19 @@ textarea {
 
 .tradeTurnSheetsTable > thead > tr > th:nth-child(2),
 .tradeTurnSheetsTable > tbody > tr > td:nth-child(2),
-.tradeTurnSheetsTable > thead > tr > th:nth-child(7),
-.tradeTurnSheetsTable > tbody > tr > td:nth-child(7),
-.tradeTurnSheetsTable > thead > tr > th:nth-child(12),
-.tradeTurnSheetsTable > tbody > tr > td:nth-child(12) {
+.tradeTurnSheetsTable > thead > tr > th:nth-child(8),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(8),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(14),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(14) {
     min-width: 92px;
 }
 
 .tradeTurnSheetsTable > thead > tr > th:nth-child(3),
 .tradeTurnSheetsTable > tbody > tr > td:nth-child(3),
-.tradeTurnSheetsTable > thead > tr > th:nth-child(8),
-.tradeTurnSheetsTable > tbody > tr > td:nth-child(8),
-.tradeTurnSheetsTable > thead > tr > th:nth-child(13),
-.tradeTurnSheetsTable > tbody > tr > td:nth-child(13) {
+.tradeTurnSheetsTable > thead > tr > th:nth-child(9),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(9),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(15),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(15) {
     min-width: 72px;
 }
 
@@ -2052,8 +2052,14 @@ textarea {
     white-space: nowrap;
 }
 
+.tradeOrderDeleteCell {
+    width: 34px;
+    min-width: 34px;
+    text-align: center;
+}
+
 .tradeOrderDelete {
-    margin-left: 3px;
+    margin-left: 0;
     padding: 0 2px;
     border: 0;
     background: transparent;
@@ -2068,11 +2074,17 @@ textarea {
     color: #843534;
 }
 
-.tradeTurnSheetsTable > thead > tr > th:nth-child(6),
-.tradeTurnSheetsTable > tbody > tr > td:nth-child(6),
-.tradeTurnSheetsTable > thead > tr > th:nth-child(11),
-.tradeTurnSheetsTable > tbody > tr > td:nth-child(11) {
+.tradeTurnSheetsTable > thead > tr > th:nth-child(7),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(7),
+.tradeTurnSheetsTable > thead > tr > th:nth-child(13),
+.tradeTurnSheetsTable > tbody > tr > td:nth-child(13) {
     border-left: 1px solid #d9d2c6;
+}
+
+.tradeSwitchIcon {
+    display: inline-block;
+    font-size: 16px;
+    line-height: 1;
 }
 
 .transportGoodsNote {
@@ -3055,6 +3067,220 @@ textarea {
 .mathBattlesStatsTable > thead > tr > th,
 .mathBattlesStatsTable > tbody > tr > td {
     white-space: nowrap;
+}
+
+.mathBattleMatchupPanel {
+    border: 1px solid #dddddd;
+    border-radius: 4px;
+    background: #fafafa;
+    padding: 8px;
+    margin: 0 0 10px;
+}
+
+.mathBattleMatchupTitle {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.mathBattleMatchupSubtitle {
+    margin: 4px 0 10px;
+    color: #666666;
+    font-size: 12px;
+}
+
+.mathBattleMatchupSubtitle.compact {
+    margin-bottom: 6px;
+    font-size: 11px;
+}
+
+.mathBattleMatchupMain {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.mathBattleMatchupControlPane {
+    width: auto;
+    max-width: none;
+    flex: 0 0 auto;
+}
+
+.mathBattleMatchupMetricPane {
+    width: auto;
+    max-width: none;
+    flex: 1 1 320px;
+    min-width: 280px;
+    background: #fff;
+    border: 1px solid #e4e0d8;
+    border-radius: 4px;
+    padding: 8px 10px;
+}
+
+.mathBattleMatchupGrid {
+    display: inline-grid;
+    grid-template-columns: max-content max-content;
+    column-gap: 8px;
+    align-items: start;
+    justify-content: start;
+}
+
+.mathBattleMatchupColumn {
+    width: max-content;
+    min-width: 0;
+}
+
+.mathBattleMatchupCard {
+    background: #fff;
+    border: 1px solid #e4e0d8;
+    border-radius: 4px;
+    padding: 6px 8px 8px;
+}
+
+.mathBattleMatchupColumnTitle {
+    font-weight: 600;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: #333;
+}
+
+.mathBattleMatchupColumn label {
+    display: block;
+    margin: 0;
+    font-size: 11px;
+    color: #555;
+}
+
+.mathBattleMatchupFieldRow {
+    display: grid;
+    grid-template-columns: 52px 180px;
+    align-items: center;
+    column-gap: 6px;
+    margin-bottom: 3px;
+}
+
+.mathBattleMatchupFieldRow .form-control.input-sm {
+    height: 26px;
+    padding: 2px 6px;
+}
+
+.mathBattleMatchupPanel select.form-control.input-sm {
+    width: 180px;
+    min-width: 180px;
+    max-width: 180px;
+}
+
+.mathBattleMatchupPanel input.form-control.input-sm {
+    width: 180px;
+    min-width: 180px;
+    max-width: 180px;
+}
+
+.mathBattleMatchupColumn .compact-note {
+    font-size: 10px;
+    margin-top: 2px;
+    padding-left: 58px;
+}
+
+.mathBattleMatchupUnitStats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px 8px;
+    margin: 6px 0 0 58px;
+    padding-top: 6px;
+    border-top: 1px solid #eee;
+    width: 180px;
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+.mathBattleMatchupUnitStats div {
+    font-weight: 700;
+}
+
+.mathBattleMatchupUnitStats span {
+    display: block;
+    color: #777;
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.mathBattleMatchupEngagementRow {
+    display: grid;
+    grid-template-columns: 52px 36px;
+    column-gap: 6px;
+    align-items: center;
+    width: max-content;
+    margin-top: 12px;
+    margin-left: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e4e0d8;
+}
+
+.mathBattleMatchupEngagementLabel {
+    grid-column: 1;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.mathBattleMatchupPanel select.form-control.input-sm.mathBattleMatchupRange {
+    grid-column: 2;
+    width: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    padding: 2px 0 2px 2px;
+}
+
+.mathBattleMatchupEngagementError {
+    grid-column: 1 / -1;
+}
+
+.mathBattleMatchupCheckbox {
+    margin: 10px 0 6px;
+}
+
+.mathBattleMatchupResult {
+    margin-top: 0;
+}
+
+.mathBattleMatchupResultTable {
+    margin-bottom: 6px;
+    background: #fff;
+}
+
+.mathBattleMatchupResultTable > thead > tr > th,
+.mathBattleMatchupResultTable > tbody > tr > td {
+    white-space: nowrap;
+    padding: 4px 6px;
+    font-size: 12px;
+}
+
+.mathBattleMatchupResultTable > thead > tr > th:not(:first-child),
+.mathBattleMatchupResultTable > tbody > tr > td:not(:first-child) {
+    text-align: right;
+}
+
+.mathBattleMatchupFootnote {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #777;
+}
+
+.mathBattleMatchupRatioCell {
+    text-align: center;
+}
+
+.mathBattleMatchupMultipliers {
+    margin-top: 6px;
+}
+
+.mathBattleMatchupMultipliers h4 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mathBattleMatchupToggle {
+    margin-top: 6px;
 }
 
 .seaBattlesPage {

@@ -1,6 +1,6 @@
 "use strict";
 
-austerlitzModule.controller("mathBattlesStatsController", function ($scope, rulesCatalogFactory, mathBattlesCombatHelperFactory) {
+austerlitzModule.controller("mathBattlesStatsController", function ($scope, $timeout, rulesCatalogFactory, mathBattlesCombatHelperFactory, simMatchupCalculatorFactory) {
     var RECRUITS_PER_BATTALION = 800;
     var RECRUITS_PER_EC_BLOCK = 25;
     var TRAINING_START_EF = 3;
@@ -13,6 +13,47 @@ austerlitzModule.controller("mathBattlesStatsController", function ($scope, rule
     $scope.availableStatsNations = [];
     $scope.selectedStatsNation = "";
     $scope.hasUserSelectedStatsNation = false;
+    $scope.activeStatsTab = "unitStats";
+    $scope.matchup = {
+        attackerNation: "",
+        defenderNation: "",
+        attackerItemNo: "",
+        defenderItemNo: "",
+        attackerEf: 3,
+        defenderEf: 3,
+        attackerFormation: "",
+        defenderFormation: "",
+        attackerCoverType: "clear",
+        defenderCoverType: "clear",
+        distance: 1,
+    };
+    $scope.matchupRangeOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+    $scope.matchupCoverTypes = [
+        { code: "clear", label: "Clear 100%" },
+        { code: "bushes", label: "Bushes 80%" },
+        { code: "forest", label: "Forest 60%" },
+        { code: "village", label: "Village 50%" },
+        { code: "entrenchment", label: "Entrenchment" },
+        { code: "river", label: "River 125%" }
+    ];
+    $scope.matchupRows = {
+        attacker: [],
+        defender: []
+    };
+    $scope.matchupLoading = {
+        attacker: false,
+        defender: false
+    };
+    $scope.matchupErrors = {
+        attacker: "",
+        defender: ""
+    };
+    $scope.matchupFormationOptions = {
+        attacker: [],
+        defender: []
+    };
+    $scope.matchupResult = null;
+    $scope.showMatchupMultipliers = false;
 
     $scope.normalizeStateCode = function (value) {
         return ((value || "") + "").trim().toUpperCase();
@@ -161,6 +202,7 @@ austerlitzModule.controller("mathBattlesStatsController", function ($scope, rule
             ef: ef,
             hc: hc,
             formation: armyItem.formation != null ? armyItem.formation : armyItem.Formation,
+            troopSpecification: armyItem.troopSpecification != null ? armyItem.troopSpecification : armyItem.TroopSpecification,
             cost: cost,
             ecPtsPer25: ecPtsPer25,
             ectsPerBattalion: ectsPerBattalion,
@@ -177,6 +219,218 @@ austerlitzModule.controller("mathBattlesStatsController", function ($scope, rule
                 ? Math.round(louisdorePerBattalionWithTraining / calcTotal)
                 : null
         };
+    };
+
+    $scope.getMatchupSelectedNation = function (side) {
+        return side === "defender" ? $scope.matchup.defenderNation : $scope.matchup.attackerNation;
+    };
+
+    $scope.setMatchupSelectedNation = function (side, nationCode) {
+        if (side === "defender") {
+            $scope.matchup.defenderNation = nationCode;
+        } else {
+            $scope.matchup.attackerNation = nationCode;
+        }
+    };
+
+    $scope.getMatchupSelectedItemNo = function (side) {
+        return side === "defender" ? $scope.matchup.defenderItemNo : $scope.matchup.attackerItemNo;
+    };
+
+    $scope.setMatchupSelectedItemNo = function (side, itemNo) {
+        if (side === "defender") {
+            $scope.matchup.defenderItemNo = itemNo;
+        } else {
+            $scope.matchup.attackerItemNo = itemNo;
+        }
+    };
+
+    $scope.getMatchupSelectedFormation = function (side) {
+        return side === "defender" ? $scope.matchup.defenderFormation : $scope.matchup.attackerFormation;
+    };
+
+    $scope.setMatchupSelectedFormation = function (side, formation) {
+        if (side === "defender") {
+            $scope.matchup.defenderFormation = formation;
+        } else {
+            $scope.matchup.attackerFormation = formation;
+        }
+    };
+
+    $scope.getMatchupSelectedEf = function (side) {
+        return side === "defender" ? $scope.matchup.defenderEf : $scope.matchup.attackerEf;
+    };
+
+    $scope.setMatchupSelectedEf = function (side, ef) {
+        if (side === "defender") {
+            $scope.matchup.defenderEf = ef;
+        } else {
+            $scope.matchup.attackerEf = ef;
+        }
+    };
+
+    $scope.findMatchupRow = function (side) {
+        var rows = $scope.matchupRows[side] || [];
+        var selectedItemNo = $scope.getMatchupSelectedItemNo(side);
+        for (var i = 0; i < rows.length; i++) {
+            if (((rows[i].itemNo || "") + "") === ((selectedItemNo || "") + "")) {
+                return rows[i];
+            }
+        }
+
+        return null;
+    };
+
+    $scope.syncFormationOptions = function (side) {
+        var selectedRow = $scope.findMatchupRow(side);
+        var formations = selectedRow ? simMatchupCalculatorFactory.getAvailableFormations(selectedRow) : [];
+        $scope.matchupFormationOptions[side] = formations;
+        $scope.setMatchupSelectedFormation(
+            side,
+            simMatchupCalculatorFactory.getPreferredFormation(selectedRow, $scope.getMatchupSelectedFormation(side))
+        );
+    };
+
+    $scope.getMatchupEfBounds = function (side) {
+        var selectedRow = $scope.findMatchupRow(side);
+        var tableEf = selectedRow ? $scope.toPositiveInt(selectedRow.ef) : 0;
+        var minEf = 3;
+        var maxEf = Math.max(minEf, tableEf + 2);
+        return {
+            min: minEf,
+            base: tableEf || minEf,
+            max: maxEf
+        };
+    };
+
+    $scope.getMatchupEfOptions = function (side) {
+        var bounds = $scope.getMatchupEfBounds(side);
+        var values = [];
+        for (var ef = bounds.min; ef <= bounds.max; ef++) {
+            values.push(ef);
+        }
+        return values;
+    };
+
+    $scope.clampMatchupEf = function (side, proposedEf) {
+        var bounds = $scope.getMatchupEfBounds(side);
+        var parsed = parseInt(proposedEf, 10);
+        if (isNaN(parsed)) {
+            parsed = bounds.base;
+        }
+        if (parsed < bounds.min) {
+            parsed = bounds.min;
+        }
+        if (parsed > bounds.max) {
+            parsed = bounds.max;
+        }
+        return parsed;
+    };
+
+    $scope.ensureMatchupEfDefaultedToBase = function (side) {
+        var current = $scope.getMatchupSelectedEf(side);
+        var hasValue = current !== null && current !== undefined && ((current + "") !== "");
+        if (!hasValue) {
+            var bounds = $scope.getMatchupEfBounds(side);
+            $scope.setMatchupSelectedEf(side, bounds.base);
+            return;
+        }
+
+        $scope.setMatchupSelectedEf(side, $scope.clampMatchupEf(side, current));
+    };
+
+    $scope.syncMatchupEfFromSelectedUnit = function (side) {
+        var selectedRow = $scope.findMatchupRow(side);
+        var defaultEf = selectedRow ? $scope.toPositiveInt(selectedRow.ef) : 3;
+        $scope.setMatchupSelectedEf(side, $scope.clampMatchupEf(side, defaultEf));
+    };
+
+    $scope.recalculateMatchup = function () {
+        var attackerUnit = $scope.findMatchupRow("attacker");
+        var defenderUnit = $scope.findMatchupRow("defender");
+        if (!attackerUnit || !defenderUnit) {
+            $scope.matchupResult = null;
+            return;
+        }
+
+        var distance = parseInt($scope.matchup.distance, 10);
+        if (isNaN(distance) || distance < 1) {
+            distance = 1;
+        }
+        if (distance > 15) {
+            distance = 15;
+        }
+        $scope.matchup.distance = distance;
+
+        var attackerEffectiveEf = $scope.clampMatchupEf("attacker", $scope.matchup.attackerEf);
+        var defenderEffectiveEf = $scope.clampMatchupEf("defender", $scope.matchup.defenderEf);
+        $scope.matchup.attackerEf = attackerEffectiveEf;
+        $scope.matchup.defenderEf = defenderEffectiveEf;
+
+        $scope.matchupResult = simMatchupCalculatorFactory.calculateMatchup({
+            attackerUnit: angular.extend({}, attackerUnit, { effectiveEf: attackerEffectiveEf }),
+            defenderUnit: angular.extend({}, defenderUnit, { effectiveEf: defenderEffectiveEf }),
+            attackerFormation: $scope.matchup.attackerFormation,
+            defenderFormation: $scope.matchup.defenderFormation,
+            distance: distance,
+            attackerCoverType: $scope.matchup.attackerCoverType,
+            defenderCoverType: $scope.matchup.defenderCoverType
+        });
+    };
+
+    $scope.loadMatchupRows = function (side, stateCode, preferredItemNo) {
+        var normalizedStateCode = $scope.normalizeStateCode(stateCode);
+        $scope.setMatchupSelectedNation(side, normalizedStateCode);
+        $scope.matchupErrors[side] = "";
+
+        if (!normalizedStateCode) {
+            $scope.matchupRows[side] = [];
+            $scope.setMatchupSelectedItemNo(side, "");
+            $scope.setMatchupSelectedEf(side, 3);
+            $scope.matchupFormationOptions[side] = [];
+            $scope.setMatchupSelectedFormation(side, "");
+            $scope.recalculateMatchup();
+            return;
+        }
+
+        $scope.matchupLoading[side] = true;
+        rulesCatalogFactory.getArmyList(normalizedStateCode).then(function (armyList) {
+            var rows = (armyList || []).map(function (item) {
+                return $scope.mapArmyItemToStatsRow(item || {});
+            });
+            $scope.matchupRows[side] = rows;
+
+            var selectedItemNo = ((preferredItemNo || "") + "").trim();
+            if (selectedItemNo) {
+                var exists = false;
+                for (var i = 0; i < rows.length; i++) {
+                    if (((rows[i].itemNo || "") + "") === selectedItemNo) {
+                        exists = true;
+                        break;
+                    }
+                }
+                $scope.setMatchupSelectedItemNo(side, exists ? selectedItemNo : (rows.length ? rows[0].itemNo : ""));
+            } else {
+                $scope.setMatchupSelectedItemNo(side, rows.length ? rows[0].itemNo : "");
+            }
+            $scope.syncMatchupEfFromSelectedUnit(side);
+            $scope.syncFormationOptions(side);
+            $scope.recalculateMatchup();
+            $timeout(function () {
+                $scope.syncMatchupEfFromSelectedUnit(side);
+                $scope.recalculateMatchup();
+            }, 0);
+        }, function () {
+            $scope.matchupRows[side] = [];
+            $scope.setMatchupSelectedItemNo(side, "");
+            $scope.setMatchupSelectedEf(side, 3);
+            $scope.matchupFormationOptions[side] = [];
+            $scope.setMatchupSelectedFormation(side, "");
+            $scope.matchupErrors[side] = "Could not load army list.";
+            $scope.recalculateMatchup();
+        }).finally(function () {
+            $scope.matchupLoading[side] = false;
+        });
     };
 
     $scope.loadStatsRows = function (stateCode) {
@@ -214,6 +468,29 @@ austerlitzModule.controller("mathBattlesStatsController", function ($scope, rule
 
         $scope.selectedStatsNation = selectedNation;
         $scope.loadStatsRows(selectedNation);
+        $scope.initializeMatchupDefaults(selectedNation);
+    };
+
+    $scope.initializeMatchupDefaults = function (selectedNation) {
+        if (!$scope.availableStatsNations.length) {
+            $scope.matchup.attackerNation = "";
+            $scope.matchup.defenderNation = "";
+            $scope.loadMatchupRows("attacker", "", "");
+            $scope.loadMatchupRows("defender", "", "");
+            return;
+        }
+
+        var attackerNation = selectedNation || $scope.availableStatsNations[0].code;
+        var defenderNation = attackerNation;
+        for (var i = 0; i < $scope.availableStatsNations.length; i++) {
+            if ($scope.availableStatsNations[i].code !== attackerNation) {
+                defenderNation = $scope.availableStatsNations[i].code;
+                break;
+            }
+        }
+
+        $scope.loadMatchupRows("attacker", attackerNation, $scope.matchup.attackerItemNo);
+        $scope.loadMatchupRows("defender", defenderNation, $scope.matchup.defenderItemNo);
     };
 
     $scope.loadNationOptions = function () {
@@ -237,6 +514,108 @@ austerlitzModule.controller("mathBattlesStatsController", function ($scope, rule
         $scope.hasUserSelectedStatsNation = true;
         $scope.selectedStatsNation = $scope.normalizeStateCode($scope.selectedStatsNation);
         $scope.loadStatsRows($scope.selectedStatsNation);
+    };
+
+    $scope.onMatchupNationChanged = function (side) {
+        var nation = $scope.getMatchupSelectedNation(side);
+        $scope.loadMatchupRows(side, nation, "");
+    };
+
+    $scope.onMatchupUnitChanged = function (side) {
+        $scope.syncMatchupEfFromSelectedUnit(side);
+        $scope.syncFormationOptions(side);
+        $scope.recalculateMatchup();
+    };
+
+    $scope.onMatchupFormationChanged = function () {
+        $scope.recalculateMatchup();
+    };
+
+    $scope.onMatchupDistanceChanged = function () {
+        var parsed = parseInt($scope.matchup.distance, 10);
+        if (isNaN(parsed) || parsed < 1) {
+            parsed = 1;
+        }
+        if (parsed > 15) {
+            parsed = 15;
+        }
+        $scope.matchup.distance = parsed;
+        $scope.recalculateMatchup();
+    };
+
+    $scope.onMatchupCoverChanged = function () {
+        $scope.recalculateMatchup();
+    };
+
+    $scope.onMatchupEfChanged = function (side) {
+        $scope.ensureMatchupEfDefaultedToBase(side);
+        $scope.recalculateMatchup();
+    };
+
+    $scope.onMatchupEfBlur = function (side) {
+        var current = $scope.getMatchupSelectedEf(side);
+        if (current === null || current === undefined || ((current + "") === "")) {
+            var bounds = $scope.getMatchupEfBounds(side);
+            $scope.setMatchupSelectedEf(side, bounds.base);
+        } else {
+            $scope.setMatchupSelectedEf(side, $scope.clampMatchupEf(side, current));
+        }
+        $scope.recalculateMatchup();
+    };
+
+    $scope.selectStatsTab = function (tabName) {
+        $scope.activeStatsTab = tabName === "simMatchup" ? "simMatchup" : "unitStats";
+        if ($scope.activeStatsTab === "simMatchup") {
+            $scope.syncMatchupEfFromSelectedUnit("attacker");
+            $scope.syncMatchupEfFromSelectedUnit("defender");
+            $scope.recalculateMatchup();
+            $timeout(function () {
+                $scope.syncMatchupEfFromSelectedUnit("attacker");
+                $scope.syncMatchupEfFromSelectedUnit("defender");
+                $scope.recalculateMatchup();
+            }, 0);
+        }
+    };
+
+    $scope.toggleMatchupMultipliers = function () {
+        $scope.showMatchupMultipliers = !$scope.showMatchupMultipliers;
+    };
+
+    $scope.formatFormationLabel = function (formation) {
+        var code = ((formation || "") + "").toLowerCase();
+        if (code === "column") {
+            return "Column";
+        }
+        if (code === "line") {
+            return "Line";
+        }
+        if (code === "skirmish") {
+            return "Skirmish";
+        }
+        if (code === "square") {
+            return "Square";
+        }
+        if (code === "artillery") {
+            return "Artillery";
+        }
+
+        return formation;
+    };
+
+    $scope.getMatchupRatioClass = function () {
+        if (!$scope.matchupResult || $scope.matchupResult.attackerToDefenderRatio == null) {
+            return "";
+        }
+
+        var ratio = $scope.matchupResult.attackerToDefenderRatio;
+        if (ratio >= 1.15) {
+            return "text-success";
+        }
+        if (ratio <= 0.85) {
+            return "text-danger";
+        }
+
+        return "text-warning";
     };
 
     $scope.trySetPreferredNationFromLoadedState = function () {
@@ -268,6 +647,34 @@ austerlitzModule.controller("mathBattlesStatsController", function ($scope, rule
     }, function (newValue, oldValue) {
         if (newValue > 0 && newValue !== oldValue && !$scope.availableStatsNations.length) {
             $scope.applyNationOptions($scope.mapStateCatalogToNationOptions($scope.extractStateCatalogRows()));
+        }
+    });
+
+    $scope.$watch(function () {
+        return ($scope.matchup.attackerItemNo || "") + "|" + ($scope.matchupRows.attacker || []).length;
+    }, function () {
+        $scope.ensureMatchupEfDefaultedToBase("attacker");
+    });
+
+    $scope.$watch(function () {
+        return ($scope.matchup.defenderItemNo || "") + "|" + ($scope.matchupRows.defender || []).length;
+    }, function () {
+        $scope.ensureMatchupEfDefaultedToBase("defender");
+    });
+
+    $scope.$watch(function () {
+        return $scope.matchup.attackerEf;
+    }, function (newValue) {
+        if (newValue === null || newValue === undefined || ((newValue + "") === "")) {
+            $scope.ensureMatchupEfDefaultedToBase("attacker");
+        }
+    });
+
+    $scope.$watch(function () {
+        return $scope.matchup.defenderEf;
+    }, function (newValue) {
+        if (newValue === null || newValue === undefined || ((newValue + "") === "")) {
+            $scope.ensureMatchupEfDefaultedToBase("defender");
         }
     });
 

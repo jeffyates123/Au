@@ -1,5 +1,5 @@
 <section class="mathBattlesPage mathBattlesStatsPage">
-  <h2>Mathematical Battles -Stats</h2>
+  <h2>Unit STats</h2>
   <div class="form-inline mathBattleStatePicker">
     <label for="mathBattlesStatsNationSelectId">Nation:&nbsp;</label>
     <select id="mathBattlesStatsNationSelectId"
@@ -14,20 +14,329 @@
     Loaded nation: <strong>{{statsStateCode || '-'}}</strong>
   </div>
 
-  <div class="alert alert-info landUnitsAlert" ng-show="armyStatsLoading">
+  <div class="landUnitsTabs">
+    <button type="button" class="landUnitsTabButton" ng-class="{ active: activeStatsTab === 'unitStats' }" ng-click="selectStatsTab('unitStats')">Unit Stats</button>
+    <button type="button" class="landUnitsTabButton" ng-class="{ active: activeStatsTab === 'simMatchup' }" ng-click="selectStatsTab('simMatchup')">SIM Matchup</button>
+  </div>
+
+  <div class="mathBattleMatchupPanel" ng-show="activeStatsTab === 'simMatchup'">
+    <div class="mathBattleMatchupTitle">SIM Matchup</div>
+    <div class="mathBattleMatchupMain">
+      <div class="mathBattleMatchupControlPane">
+        <div class="mathBattleMatchupGrid">
+          <div class="mathBattleMatchupColumn mathBattleMatchupCard">
+            <div class="mathBattleMatchupColumnTitle">Attacker</div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Nation</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.attackerNation"
+                      ng-change="onMatchupNationChanged('attacker')"
+                      ng-options="nation.code as nation.label for nation in availableStatsNations"
+                      ng-disabled="!availableStatsNations.length || matchupLoading.attacker">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Unit</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.attackerItemNo"
+                      ng-change="onMatchupUnitChanged('attacker')"
+                      ng-options="row.itemNo as (row.itemNo + ' - ' + row.name + ' (EF ' + row.ef + ')') for row in matchupRows.attacker"
+                      ng-disabled="matchupLoading.attacker || !matchupRows.attacker.length">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Formation</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.attackerFormation"
+                      ng-change="onMatchupFormationChanged()"
+                      ng-options="formation as formatFormationLabel(formation) for formation in matchupFormationOptions.attacker"
+                      ng-disabled="!matchupFormationOptions.attacker.length">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>EF</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.attackerEf"
+                      ng-change="onMatchupEfChanged('attacker')"
+                      ng-options="ef as ef for ef in getMatchupEfOptions('attacker')"
+                      ng-disabled="!matchupRows.attacker.length">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Cover</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.attackerCoverType"
+                      ng-change="onMatchupCoverChanged()"
+                      ng-options="cover.code as cover.label for cover in matchupCoverTypes">
+              </select>
+            </div>
+            <div class="small text-muted compact-note">
+              Base {{getMatchupEfBounds('attacker').base}} · {{getMatchupEfBounds('attacker').min}}–{{getMatchupEfBounds('attacker').max}}
+            </div>
+            <div class="mathBattleMatchupUnitStats" ng-if="findMatchupRow('attacker')">
+              <div><span>LR</span>{{findMatchupRow('attacker').lr}}</div>
+              <div><span>Range</span>{{findMatchupRow('attacker').rg}}</div>
+              <div><span>HC</span>{{findMatchupRow('attacker').hc}}</div>
+              <div><span>MP.S</span>{{findMatchupRow('attacker').simMP}}</div>
+              <div><span>Spec</span>{{findMatchupRow('attacker').troopSpecification || '-'}}</div>
+            </div>
+          </div>
+
+          <div class="mathBattleMatchupColumn mathBattleMatchupCard">
+            <div class="mathBattleMatchupColumnTitle">Defender</div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Nation</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.defenderNation"
+                      ng-change="onMatchupNationChanged('defender')"
+                      ng-options="nation.code as nation.label for nation in availableStatsNations"
+                      ng-disabled="!availableStatsNations.length || matchupLoading.defender">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Unit</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.defenderItemNo"
+                      ng-change="onMatchupUnitChanged('defender')"
+                      ng-options="row.itemNo as (row.itemNo + ' - ' + row.name + ' (EF ' + row.ef + ')') for row in matchupRows.defender"
+                      ng-disabled="matchupLoading.defender || !matchupRows.defender.length">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Formation</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.defenderFormation"
+                      ng-change="onMatchupFormationChanged()"
+                      ng-options="formation as formatFormationLabel(formation) for formation in matchupFormationOptions.defender"
+                      ng-disabled="!matchupFormationOptions.defender.length">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>EF</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.defenderEf"
+                      ng-change="onMatchupEfChanged('defender')"
+                      ng-options="ef as ef for ef in getMatchupEfOptions('defender')"
+                      ng-disabled="!matchupRows.defender.length">
+              </select>
+            </div>
+            <div class="mathBattleMatchupFieldRow">
+              <label>Cover</label>
+              <select class="form-control input-sm"
+                      ng-model="matchup.defenderCoverType"
+                      ng-change="onMatchupCoverChanged()"
+                      ng-options="cover.code as cover.label for cover in matchupCoverTypes">
+              </select>
+            </div>
+            <div class="small text-muted compact-note">
+              Base {{getMatchupEfBounds('defender').base}} · {{getMatchupEfBounds('defender').min}}–{{getMatchupEfBounds('defender').max}}
+            </div>
+            <div class="mathBattleMatchupUnitStats" ng-if="findMatchupRow('defender')">
+              <div><span>LR</span>{{findMatchupRow('defender').lr}}</div>
+              <div><span>Range</span>{{findMatchupRow('defender').rg}}</div>
+              <div><span>HC</span>{{findMatchupRow('defender').hc}}</div>
+              <div><span>MP.S</span>{{findMatchupRow('defender').simMP}}</div>
+              <div><span>Spec</span>{{findMatchupRow('defender').troopSpecification || '-'}}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mathBattleMatchupEngagementRow">
+          <label for="simMatchupDistanceId" class="mathBattleMatchupEngagementLabel">Range</label>
+          <select id="simMatchupDistanceId"
+                  class="form-control input-sm mathBattleMatchupRange"
+                  ng-model="matchup.distance"
+                  ng-options="range for range in matchupRangeOptions"
+                  ng-change="onMatchupDistanceChanged()"
+                  title="Closest square is 1. Artillery fires at 250% there. Hand-to-hand is also at range 1.">
+          </select>
+          <div class="text-danger small mathBattleMatchupEngagementError" ng-show="matchupErrors.attacker">{{matchupErrors.attacker}}</div>
+          <div class="text-danger small mathBattleMatchupEngagementError" ng-show="matchupErrors.defender">{{matchupErrors.defender}}</div>
+        </div>
+      </div>
+
+      <div class="mathBattleMatchupMetricPane">
+        <div class="mathBattleMatchupResult" ng-if="matchupResult">
+      <table class="table landUnitsTable mathBattleMatchupResultTable">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Attacker</th>
+            <th>Defender</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr title="Section 7.2.7 casualties: base × firing formation × distance × target exposure × terrain × cuirassier. Artillery at range 1 is 250%. No fire beyond RG.">
+            <td>Ranged points</td>
+            <td>{{matchupResult.attacker.firepowerScore | number:2}}</td>
+            <td>{{matchupResult.defender.firepowerScore | number:2}}</td>
+          </tr>
+          <tr title="Section 7.2.8 casualties at range 1 only: base × formation × situation × cover casualties. Artillery column is 100%. No hand-to-hand if either side cannot enter the terrain.">
+            <td>H2H points</td>
+            <td>{{matchupResult.attacker.meleeScore | number:2}}</td>
+            <td>{{matchupResult.defender.meleeScore | number:2}}</td>
+          </tr>
+          <tr title="Ranged points plus H2H points. The random factor z(1-3) is taken as 2.">
+            <td>Total casualties</td>
+            <td>{{matchupResult.attacker.effectivenessScore | number:2}}</td>
+            <td>{{matchupResult.defender.effectivenessScore | number:2}}</td>
+          </tr>
+          <tr title="Attacker effectiveness divided by defender effectiveness.">
+            <td>Advantage ratio (A / D)</td>
+            <td colspan="2" class="mathBattleMatchupRatioCell">
+              <strong ng-class="getMatchupRatioClass()">
+                {{matchupResult.attackerToDefenderRatio != null ? (matchupResult.attackerToDefenderRatio | number:3) : '-'}}
+              </strong>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="mathBattleMatchupFootnote" title="Sections 7.2.7 and 7.2.8. z(1-3) uses midpoint 2. Movement, defensive fire, and elevation are not applied.">
+        Figures follow sections 7.2.7 and 7.2.8. Random factor uses the midpoint 2.
+      </div>
+
+      <button type="button" class="btn btn-default btn-xs mathBattleMatchupToggle" ng-click="toggleMatchupMultipliers()">
+        {{showMatchupMultipliers ? 'Hide raw multipliers' : 'Show raw multipliers'}}
+      </button>
+
+      <div class="mathBattleMatchupMultipliers" ng-if="showMatchupMultipliers">
+        <h4>Raw multipliers (%)</h4>
+        <table class="table landUnitsTable mathBattleMatchupResultTable">
+          <thead>
+            <tr>
+              <th>Multiplier</th>
+              <th>Attacker</th>
+              <th>Defender</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr title="LR or HC × EF × 800 × 2 / 1500, before the percentage tables. The 2 is the midpoint of z(1-3).">
+              <td>Ranged base</td>
+              <td>{{matchupResult.attacker.multipliers.fireBasePoints | number:2}}</td>
+              <td>{{matchupResult.defender.multipliers.fireBasePoints | number:2}}</td>
+            </tr>
+            <tr title="Percent of base ranged points available from firing formation.">
+              <td>Firing formation %</td>
+              <td>{{matchupResult.attacker.multipliers.fireFormationPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.fireFormationPercent | number:2}}%</td>
+            </tr>
+            <tr title="Section 7.2.7. Range 1 is 100% for infantry and cavalry, and 250% for light, heavy and mounted artillery. Beyond RG is 0%.">
+              <td>Distance %</td>
+              <td>{{matchupResult.attacker.multipliers.fireRangePercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.fireRangePercent | number:2}}%</td>
+            </tr>
+            <tr title="Section 7.2.7 target formation exposure. Infantry line 80%, cavalry column 85%, artillery column 80%.">
+              <td>Target exposure %</td>
+              <td>{{matchupResult.attacker.multipliers.targetExposurePercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.targetExposurePercent | number:2}}%</td>
+            </tr>
+            <tr title="Section 7.2.7 terrain: clear 100, bushes 80, forest 60, village 50, river 125. Entrenchment is 50 for infantry and artillery.">
+              <td>Terrain %</td>
+              <td>{{matchupResult.attacker.multipliers.targetCoverProtectionPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.targetCoverProtectionPercent | number:2}}%</td>
+            </tr>
+            <tr title="Cuirassiers take 30% fewer long-range casualties, so 70% remains.">
+              <td>Cuirassier LR %</td>
+              <td>{{matchupResult.attacker.multipliers.targetCuirassierProtectionPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.targetCuirassierProtectionPercent | number:2}}%</td>
+            </tr>
+            <tr title="HC × EF × 800 × 2 / 1500, before the hand-to-hand percentage tables.">
+              <td>H2H base</td>
+              <td>{{matchupResult.attacker.multipliers.h2hBasePoints | number:2}}</td>
+              <td>{{matchupResult.defender.multipliers.h2hBasePoints | number:2}}</td>
+            </tr>
+            <tr title="Section 7.2.8. Column 100%, line 60%, skirmish 40%, infantry square 35%. Lancers in line versus infantry are 200%.">
+              <td>H2H formation %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hFormationPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hFormationPercent | number:2}}%</td>
+            </tr>
+            <tr title="0% when either side cannot enter the other side's terrain. Cavalry cannot enter villages. Only light cavalry can enter forest.">
+              <td>H2H terrain access %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hTerrainAccessPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hTerrainAccessPercent | number:2}}%</td>
+            </tr>
+            <tr title="Light cavalry against infantry in forest: 65%.">
+              <td>LC forest vs infantry %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hLcForestPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hLcForestPercent | number:2}}%</td>
+            </tr>
+            <tr title="Light cavalry against infantry in bushes: 80%. Other cavalry: 70%.">
+              <td>Cavalry bushes vs infantry %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hBushesPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hBushesPercent | number:2}}%</td>
+            </tr>
+            <tr title="Heavy cavalry against light cavalry: 85%.">
+              <td>Heavy vs light cavalry %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hHeavyVsLcPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hHeavyVsLcPercent | number:2}}%</td>
+            </tr>
+            <tr title="Lancers against other cavalry: 80%. This is separate from the 200% line-versus-infantry rate.">
+              <td>Lancer vs cavalry %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hLancerVsCavalryPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hLancerVsCavalryPercent | number:2}}%</td>
+            </tr>
+            <tr title="Product of terrain access, forest, bushes, heavy-versus-light, and lancer-versus-cavalry. Applied on top of the base, not inside it.">
+              <td>H2H cavalry factors %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hSpecialPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hSpecialPercent | number:2}}%</td>
+            </tr>
+            <tr title="Cavalry against entrenched infantry or artillery: 20%. Infantry against them: 40%.">
+              <td>H2H entrenchment %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hEntrenchmentPercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hEntrenchmentPercent | number:2}}%</td>
+            </tr>
+            <tr title="Infantry in a village take 80% of hand-to-hand casualties. Cavalry cannot attack a village.">
+              <td>H2H village %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hVillagePercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hVillagePercent | number:2}}%</td>
+            </tr>
+            <tr title="Hand-to-hand applies only at range 1, the adjacent square.">
+              <td>H2H in contact %</td>
+              <td>{{matchupResult.attacker.multipliers.h2hRangePhasePercent | number:2}}%</td>
+              <td>{{matchupResult.defender.multipliers.h2hRangePhasePercent | number:2}}%</td>
+            </tr>
+            <tr title="Section 7.2.9.1 base check, 50 + EF × 5. This does not reduce casualties.">
+              <td>Morale check %</td>
+              <td>{{matchupResult.attacker.multipliers.moraleCheckPercent | number:0}}%</td>
+              <td>{{matchupResult.defender.multipliers.moraleCheckPercent | number:0}}%</td>
+            </tr>
+            <tr title="Section 7.2.9.2 attack check. Infantry against cavalry is 20 points lower. Infantry against artillery is 10 points lower. This does not reduce casualties.">
+              <td>Attack morale %</td>
+              <td>{{matchupResult.attacker.multipliers.attackMoralePercent | number:0}}%</td>
+              <td>{{matchupResult.defender.multipliers.attackMoralePercent | number:0}}%</td>
+            </tr>
+            <tr title="Infantry chance to form square against cavalry: morale check minus 10 points, only if the troop list includes square. This does not reduce casualties.">
+              <td>Square form check %</td>
+              <td>{{matchupResult.attacker.multipliers.squareFormCheckPercent == null ? '—' : (matchupResult.attacker.multipliers.squareFormCheckPercent | number:0) + '%'}}</td>
+              <td>{{matchupResult.defender.multipliers.squareFormCheckPercent == null ? '—' : (matchupResult.defender.multipliers.squareFormCheckPercent | number:0) + '%'}}</td>
+            </tr>
+            <tr title="Cavalry chance to penetrate that square: morale check minus 35 points. Passing makes the infantry flee. Failing stops the cavalry two squares away. This does not reduce casualties.">
+              <td>Square penetration %</td>
+              <td>{{matchupResult.attacker.multipliers.squarePenetrationPercent == null ? '—' : (matchupResult.attacker.multipliers.squarePenetrationPercent | number:0) + '%'}}</td>
+              <td>{{matchupResult.defender.multipliers.squarePenetrationPercent == null ? '—' : (matchupResult.defender.multipliers.squarePenetrationPercent | number:0) + '%'}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-info landUnitsAlert" ng-show="activeStatsTab === 'unitStats' && armyStatsLoading">
     Loading army stats...
   </div>
-  <div class="alert alert-danger landUnitsAlert" ng-show="armyStatsLoadError">
+  <div class="alert alert-danger landUnitsAlert" ng-show="activeStatsTab === 'unitStats' && armyStatsLoadError">
     {{armyStatsLoadError}}
   </div>
-  <div class="alert alert-warning landUnitsAlert" ng-show="!armyStatsLoading && !armyStatsLoadError && !statsStateCode">
+  <div class="alert alert-warning landUnitsAlert" ng-show="activeStatsTab === 'unitStats' && !armyStatsLoading && !armyStatsLoadError && !statsStateCode">
     No nation is currently selected.
   </div>
-  <div class="alert alert-warning landUnitsAlert" ng-show="!armyStatsLoading && !armyStatsLoadError && statsStateCode && !armyStatsRows.length">
+  <div class="alert alert-warning landUnitsAlert" ng-show="activeStatsTab === 'unitStats' && !armyStatsLoading && !armyStatsLoadError && statsStateCode && !armyStatsRows.length">
     No army table rows found for nation {{statsStateCode}}.
   </div>
 
-  <div class="landUnitsTableWrap" ng-if="armyStatsRows.length">
+  <div class="landUnitsTableWrap" ng-if="activeStatsTab === 'unitStats' && armyStatsRows.length">
     <table class="table landUnitsTable mathBattlesStatsTable">
       <thead>
         <tr>

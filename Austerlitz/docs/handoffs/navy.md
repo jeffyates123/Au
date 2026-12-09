@@ -19,7 +19,7 @@ Route `/Section/Naval` has Set-Up Navy and Existing Navy tabs. It handles ship b
 - TS14: fleets/federations.
 - TS22: renames.
 
-Fleet numbers are 11–59. Existing Navy is also used by Turn Maps Movement, so preserve its standalone and modal modes.
+Playable fleet numbers for TS14 assignment and Movement are 11–30. Zero clears a fleet. TS09 repair accepts a fleet number from 11 to 59 and repairs every damaged ship in that fleet. Existing Navy is also used by Turn Maps Movement, so preserve its standalone and modal modes.
 
 ## Verify
 

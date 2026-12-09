@@ -1,8 +1,12 @@
 # Existing Navy handoff
 
-## Next goal
+## Status
 
-Apply the Existing Army approach to the Existing Navy tab:
+Existing Navy is already a reusable directive: `App/navalUnits/existingNavyDirective.js` and `Templates/existingNavyTemplate.html`. Navy renders it inline. Turn Maps Movement hosts it in the modal and the wide pane. Current behaviour is in [Navy](docs/handoffs/navy.md) and [Movement](movement-x-handoff.md). Playable fleets are 11–30. TS09 repair accepts 11–59. The notes below are the record of how that directive was built.
+
+## Original goal
+
+This work is done. The original goal was to apply the Existing Army approach to the Existing Navy tab:
 
 - Extract Navy's current Existing Navy display and actions into a reusable directive.
 - Keep Navy > Existing Navy working as it does now.
@@ -40,7 +44,7 @@ Use this as a structural reference only. Keep Navy implementation simple; do not
 - Land federation numbers are 61–90.
 - Commander numbers are 1–10.
 - Brigade numbers are four digits.
-- Fleet federation numbers are 11–59 and must not affect Army moved highlighting.
+- Playable fleet numbers are 11–30 and must not affect Army moved highlighting. TS09 repair accepts 11–59 and is not a movement range.
 - Current selection is yellow; a routed TS18 order is light blue.
 - Selecting an item without route data is provisional and does not autosave.
 
@@ -68,7 +72,9 @@ Use this as a structural reference only. Keep Navy implementation simple; do not
 - `App/intelligenceController.js`
 - `Templates/landUnitsTemplate.html`
 
-## Current local changes
+## Files touched while the directive was built
+
+These were the local changes at the time. They are not the current working tree.
 
 Modified:
 
@@ -99,4 +105,4 @@ Untracked `Turns/Online Austerlitz - Spain 436.xlsx` is user data; do not modify
 
 ## Recommended next-chat prompt
 
-> Read `@existing-navy-handoff.md`, inspect the current git diff, and implement a reusable Existing Navy view using Existing Army as a reference. Preserve Existing Navy behavior first, then add a modal host and prepare it for future Movement reuse. Do not modify unrelated Army work or the untracked Spain Excel file.
+> Read `@docs/handoffs/navy.md` and `@movement-x-handoff.md`. Existing Navy is already the reusable directive. Treat code as source of truth and make the requested small change without restructuring unrelated Army or Movement behavior.

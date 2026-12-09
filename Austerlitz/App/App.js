@@ -31,7 +31,7 @@
         })
         .when('/Military/MathBattles/Stats', {
             controller: 'mathBattlesStatsController',
-            templateUrl: '/Templates/mathBattlesStatsTemplate.html'
+            templateUrl: '/Templates/mathBattlesStatsTemplate.html?v=20261208j'
         })
         .when('/Military/SeaBattles', {
             controller: 'seaBattlesController',

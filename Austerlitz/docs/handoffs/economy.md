@@ -21,7 +21,9 @@ Warehouses 1–3 correspond to the regional spheres. Economy writes the computed
 
 `LD (Mny) in Barracks` stays on one line. It starts from the turn-report barracks money in that sphere. TS01 rows that move louisdore from one of those barracks to that sphere's warehouse are subtracted, and the same amount is added to Starting Revenue. That money stays in Funds Available because it is still in the sphere.
 
-Inter-sphere money is `=> Europe`, `<= Europe`, and the same pair for Caribbean and India. `=>` is money leaving this sphere's warehouse. `<=` is money arriving. `Transfer to Ship/Baggage` is the net money moved this turn between this sphere's warehouse and a merchant ship or baggage train (TS17 and TS19, goods 10). Money sent out is taken off Funds Available. Money sent back is added. The header Available Funds (E/C/I) is that same Funds Available figure, saved when Economy loads. The finance total line is `Funds Available`.
+Inter-sphere money is `TO Europe` and `FROM Europe`, and the same pair for Caribbean and India. `TO` is editable money leaving this sphere's warehouse. `FROM` is money arriving. `Increase Headcount` is on every sphere. On Europe it uses the TS05 plan for brigades on Europe coordinates when that estimate is above zero: men added per battalion stop at 800, priced with the Europe recruit multiplier. Otherwise, and on Caribbean and India, the line is TS01 section 5 louis d'or in that sphere. It is taken off Funds Available.
+
+`Transfer to Ship/Baggage` is the net louisdore leaving this sphere's warehouse for a merchant ship or baggage train (TS17 and TS19, goods 10, marker blank or `TRADE`). Money sent from the warehouse is the full quantity and is added to that carrier's running balance. Money coming back is limited to the money that carrier still holds, starting from its turn-report balance and replaying earlier carrier orders this turn. Money moved between two ships, two trains, or a ship and a train does not change this line, but it does change what a later unload can return. Money sent out is taken off Funds Available. Money sent back is added. The header Available Funds (E/C/I) is that same Funds Available figure, saved when Economy loads. The finance total line is `Funds Available`.
 
 Trade money estimates call `App/trade/tradePriceFactory.js`. Trade goods ids and fallback factors come from `App/trade/tradeGoodsFactory.js`. Do not copy this trade catalog or price formula into Economy.
 
@@ -31,7 +33,7 @@ Tax Revenue deep link: `/Section/Intelligence?tab=taxRevenue`. An old `/Section/
 
 ## Verify
 
-Switch Europe, Caribbean, and India. Confirm both modes, production-site rows, computed totals, and the header Available Funds after reloading the selected turn. On Build & Maintain, confirm `LD (Mny) in Barracks` is one line, sphere transfers read `=>` and `<=`, and `Transfer to Ship/Baggage` drops Funds Available by money sent from that warehouse onto a ship or baggage train. Open Intelligence and confirm Tax Revenue is the first tab, with country columns and production matrices.
+Switch Europe, Caribbean, and India. Confirm both modes, production-site rows, computed totals, and the header Available Funds after reloading the selected turn. On Build & Maintain, confirm `LD (Mny) in Barracks` is one line, sphere transfers read `TO` and `FROM`, and `Increase Headcount` is present. Confirm `Transfer to Ship/Baggage` drops Funds Available by money sent from that warehouse onto a ship or baggage train, and that an unload larger than the carrier's money only returns the money on hand. Open Intelligence and confirm Tax Revenue is the first tab, with country columns and production matrices.
 
 ## Related handoffs
 

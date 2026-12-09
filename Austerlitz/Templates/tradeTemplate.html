@@ -361,8 +361,10 @@
           class="btn btn-default btn-sm"
           ng-click="switchTradePicks()"
           ng-disabled="!selectedTradeFrom && !selectedTradeTo"
+          title="Switch From and To"
+          aria-label="Switch From and To"
         >
-          &lt;-switch-&gt;
+          <span class="tradeSwitchIcon" aria-hidden="true">&#8646;</span>
         </button>
         <button
           type="button"
@@ -511,22 +513,29 @@
                 <th>Qty</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Del</th>
                 <th>Order</th>
                 <th>Gds</th>
                 <th>Qty</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Del</th>
                 <th>Order</th>
                 <th>Gds</th>
                 <th>Qty</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Del</th>
               </tr>
             </thead>
             <tbody>
               <tr ng-repeat="triplet in ts17Triplets track by $index">
-                <td class="tradeOrderCell">
-                  {{triplet[0] ? triplet[0].orderNo : ($index + 1)}}
+                <td class="tradeOrderCell">{{triplet[0] ? triplet[0].orderNo : ($index + 1)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
+                <td>{{triplet[0] && triplet[0].from != null ? triplet[0].from : ''}}</td>
+                <td>{{triplet[0] && triplet[0].to != null ? triplet[0].to : ''}}</td>
+                <td class="tradeOrderDeleteCell">
                   <button
                     type="button"
                     class="tradeOrderDelete"
@@ -538,12 +547,12 @@
                     &times;
                   </button>
                 </td>
-                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
-                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
-                <td>{{triplet[0] && triplet[0].from != null ? triplet[0].from : ''}}</td>
-                <td>{{triplet[0] && triplet[0].to != null ? triplet[0].to : ''}}</td>
-                <td class="tradeOrderCell">
-                  {{triplet[1] ? triplet[1].orderNo : ($index + 7)}}
+                <td class="tradeOrderCell">{{triplet[1] ? triplet[1].orderNo : ($index + 7)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
+                <td>{{triplet[1] && triplet[1].from != null ? triplet[1].from : ''}}</td>
+                <td>{{triplet[1] && triplet[1].to != null ? triplet[1].to : ''}}</td>
+                <td class="tradeOrderDeleteCell">
                   <button
                     type="button"
                     class="tradeOrderDelete"
@@ -555,12 +564,12 @@
                     &times;
                   </button>
                 </td>
-                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
-                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
-                <td>{{triplet[1] && triplet[1].from != null ? triplet[1].from : ''}}</td>
-                <td>{{triplet[1] && triplet[1].to != null ? triplet[1].to : ''}}</td>
-                <td class="tradeOrderCell">
-                  {{triplet[2] ? triplet[2].orderNo : ($index + 13)}}
+                <td class="tradeOrderCell">{{triplet[2] ? triplet[2].orderNo : ($index + 13)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
+                <td>{{triplet[2] && triplet[2].from != null ? triplet[2].from : ''}}</td>
+                <td>{{triplet[2] && triplet[2].to != null ? triplet[2].to : ''}}</td>
+                <td class="tradeOrderDeleteCell">
                   <button
                     type="button"
                     class="tradeOrderDelete"
@@ -572,13 +581,9 @@
                     &times;
                   </button>
                 </td>
-                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
-                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
-                <td>{{triplet[2] && triplet[2].from != null ? triplet[2].from : ''}}</td>
-                <td>{{triplet[2] && triplet[2].to != null ? triplet[2].to : ''}}</td>
               </tr>
               <tr ng-if="!ts17Rows || ts17Rows.length === 0">
-                <td colspan="15" class="text-muted">No TS17 rows found for this turn.</td>
+                <td colspan="18" class="text-muted">No TS17 rows found for this turn.</td>
               </tr>
             </tbody>
           </table>
@@ -595,22 +600,29 @@
                 <th>Qty</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Del</th>
                 <th>Order</th>
                 <th>Gds</th>
                 <th>Qty</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Del</th>
                 <th>Order</th>
                 <th>Gds</th>
                 <th>Qty</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Del</th>
               </tr>
             </thead>
             <tbody>
               <tr ng-repeat="triplet in ts19Triplets track by $index">
-                <td class="tradeOrderCell">
-                  {{triplet[0] ? triplet[0].orderNo : ($index + 1)}}
+                <td class="tradeOrderCell">{{triplet[0] ? triplet[0].orderNo : ($index + 1)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
+                <td>{{triplet[0] && triplet[0].source != null ? triplet[0].source : ''}}</td>
+                <td>{{triplet[0] && triplet[0].destination != null ? triplet[0].destination : ''}}</td>
+                <td class="tradeOrderDeleteCell">
                   <button
                     type="button"
                     class="tradeOrderDelete"
@@ -622,12 +634,12 @@
                     &times;
                   </button>
                 </td>
-                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
-                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
-                <td>{{triplet[0] && triplet[0].source != null ? triplet[0].source : ''}}</td>
-                <td>{{triplet[0] && triplet[0].destination != null ? triplet[0].destination : ''}}</td>
-                <td class="tradeOrderCell">
-                  {{triplet[1] ? triplet[1].orderNo : ($index + 7)}}
+                <td class="tradeOrderCell">{{triplet[1] ? triplet[1].orderNo : ($index + 7)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
+                <td>{{triplet[1] && triplet[1].source != null ? triplet[1].source : ''}}</td>
+                <td>{{triplet[1] && triplet[1].destination != null ? triplet[1].destination : ''}}</td>
+                <td class="tradeOrderDeleteCell">
                   <button
                     type="button"
                     class="tradeOrderDelete"
@@ -639,12 +651,12 @@
                     &times;
                   </button>
                 </td>
-                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
-                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
-                <td>{{triplet[1] && triplet[1].source != null ? triplet[1].source : ''}}</td>
-                <td>{{triplet[1] && triplet[1].destination != null ? triplet[1].destination : ''}}</td>
-                <td class="tradeOrderCell">
-                  {{triplet[2] ? triplet[2].orderNo : ($index + 13)}}
+                <td class="tradeOrderCell">{{triplet[2] ? triplet[2].orderNo : ($index + 13)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
+                <td>{{triplet[2] && triplet[2].source != null ? triplet[2].source : ''}}</td>
+                <td>{{triplet[2] && triplet[2].destination != null ? triplet[2].destination : ''}}</td>
+                <td class="tradeOrderDeleteCell">
                   <button
                     type="button"
                     class="tradeOrderDelete"
@@ -656,13 +668,9 @@
                     &times;
                   </button>
                 </td>
-                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
-                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
-                <td>{{triplet[2] && triplet[2].source != null ? triplet[2].source : ''}}</td>
-                <td>{{triplet[2] && triplet[2].destination != null ? triplet[2].destination : ''}}</td>
               </tr>
               <tr ng-if="!ts19Rows || ts19Rows.length === 0">
-                <td colspan="15" class="text-muted">No TS19 rows found for this turn.</td>
+                <td colspan="18" class="text-muted">No TS19 rows found for this turn.</td>
               </tr>
             </tbody>
           </table>
