@@ -1,4 +1,4 @@
-﻿austerlitzModule.controller("menuController", function ($scope, $q, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory) {
+﻿austerlitzModule.controller("menuController", function ($scope, $q, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory, turnSheetSectionsFactory) {
     $scope.masterData = masterData;
     $scope.sidebarGameNoOptions = [];
     $scope.sidebarStateOptions = [];
@@ -13,6 +13,14 @@
         europe: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
         caribbean: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
         india: { startingWarehouse: 0, spent: 0, runningTotal: 0 }
+    };
+    $scope.topBarSlotCounts = {
+        ts01: { used: 0, max: 10, remaining: 10 },
+        ts09: { used: 0, max: 6, remaining: 6 },
+        ts14: { used: 0, max: 21, remaining: 21 },
+        ts18: { used: 0, max: 30, remaining: 30 },
+        ts20: { used: 0, max: 16, remaining: 16 },
+        ts22: { used: 0, max: 4, remaining: 4 }
     };
 
     function toInt(value, fallback) {
@@ -121,6 +129,76 @@
         $scope.topBarEconomyBySphere = values || getEmptyTopBarEconomyBySphere();
     }
 
+    function isPopulatedTsValue(value) {
+        return !(value === null || value === undefined || value === '');
+    }
+
+    function getSectionRows(turnSheet, sectionKey) {
+        if (!turnSheet || !sectionKey) {
+            return [];
+        }
+
+        var camelKey = 'ts' + sectionKey;
+        var pascalKey = 'TS' + sectionKey;
+        return turnSheet[camelKey] || turnSheet[pascalKey] || [];
+    }
+
+    function countUsedRows(rows, config) {
+        if (!rows || !rows.length || !config || !config.columns) {
+            return 0;
+        }
+
+        var dataFields = config.columns
+            .map(function (column) { return column && column.field; })
+            .filter(function (field) { return !!field && field !== 'orderNo'; });
+
+        var used = 0;
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            var hasData = false;
+            for (var f = 0; f < dataFields.length; f++) {
+                if (isPopulatedTsValue(row && row[dataFields[f]])) {
+                    hasData = true;
+                    break;
+                }
+            }
+            if (hasData) {
+                used++;
+            }
+        }
+
+        return used;
+    }
+
+    function buildSlotCountEntry(turnSheet, sectionKey) {
+        var config = turnSheetSectionsFactory.getByKey(sectionKey);
+        var maxRows = toInt(config && config.maxRows, 0);
+        var usedRows = countUsedRows(getSectionRows(turnSheet, sectionKey), config);
+        if (usedRows > maxRows) {
+            usedRows = maxRows;
+        }
+        return {
+            used: usedRows,
+            max: maxRows,
+            remaining: Math.max(0, maxRows - usedRows)
+        };
+    }
+
+    function buildTopBarSlotCounts(turnSheet) {
+        return {
+            ts01: buildSlotCountEntry(turnSheet, 'TransferGoods'),
+            ts09: buildSlotCountEntry(turnSheet, 'RepairShips_BaggageTrains'),
+            ts14: buildSlotCountEntry(turnSheet, 'FormFederations'),
+            ts18: buildSlotCountEntry(turnSheet, 'Movement'),
+            ts20: buildSlotCountEntry(turnSheet, 'Boarding'),
+            ts22: buildSlotCountEntry(turnSheet, 'ChangeNames')
+        };
+    }
+
+    function setTopBarSlotCounts(values) {
+        $scope.topBarSlotCounts = values || buildTopBarSlotCounts({});
+    }
+
     $scope.formatTopBarFundsValue = function (value) {
         return toInt(value, 0).toLocaleString();
     };
@@ -137,6 +215,11 @@
         if (sphereKey === 'caribbean') return 'Caribbean';
         if (sphereKey === 'india') return 'India';
         return 'Europe';
+    };
+
+    $scope.getTopBarSlotsLabel = function (slot) {
+        var data = slot || { remaining: 0, max: 0 };
+        return toInt(data.remaining, 0) + '/' + toInt(data.max, 0);
     };
 
     $scope.getTopBarSelectedSphereKey = function () {
@@ -167,20 +250,25 @@
         if (!turnId || turnId === 'Unknown') {
             setTopBarBuildFundsDisplay({ europe: 0, caribbean: 0, india: 0 });
             setTopBarEconomyDisplay(getEmptyTopBarEconomyBySphere());
+            setTopBarSlotCounts(buildTopBarSlotCounts({}));
             return;
         }
 
         $q.all([
             turnReportFactory.getTREconomyComputedSummary(turnId),
-            turnReportFactory.getTRFullTurnDetails(turnId)
+            turnReportFactory.getTRFullTurnDetails(turnId),
+            turnSheetFactory.getTSFullTurnDetails(turnId)
         ]).then(function (results) {
             var summary = results && results[0] ? results[0] : null;
             var turnReport = results && results[1] ? results[1] : null;
+            var turnSheet = results && results[2] ? results[2] : {};
             setTopBarBuildFundsDisplay(getRunningTotalsBySphere(summary));
             setTopBarEconomyDisplay(buildTopBarEconomyBySphere(summary, turnReport));
+            setTopBarSlotCounts(buildTopBarSlotCounts(turnSheet));
         }, function () {
             setTopBarBuildFundsDisplay({ europe: 0, caribbean: 0, india: 0 });
             setTopBarEconomyDisplay(getEmptyTopBarEconomyBySphere());
+            setTopBarSlotCounts(buildTopBarSlotCounts({}));
         });
     };
 

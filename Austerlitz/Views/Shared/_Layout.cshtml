@@ -50,7 +50,7 @@
     <script src="~/App/stateColorFactory.js"></script>
     <script src="~/App/bgModalController.js"></script>
 
-    <script src="~/App/menuController.js?v=20261209b"></script>
+    <script src="~/App/menuController.js?v=20261209c"></script>
     <script src="~/App/homeController.js"></script>
     <script src="~/App/landUnits/landUnitsStateFactory.js?v=20261206a"></script>
     <script src="~/App/landUnits/landUnitsModelFactory.js"></script>
@@ -157,6 +157,20 @@
                         <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
                         <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarEconomyBySphere.india.runningTotal)">{{formatTopBarFundsValue(topBarEconomyBySphere.india.runningTotal)}}</span>
                     </div>
+                    <div>
+                        <span class="appBannerFundsLabel">Slots Left (01/09/14/18/20/22):</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts01)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts09)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts14)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts18)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts20)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts22)}}</span>
+                    </div>
                 </div>
                 <div ng-if="getTopBarSelectedSphereKey()">
                     <div>
@@ -170,6 +184,20 @@
                     <div>
                         <span class="appBannerFundsLabel">{{getTopBarSphereLabel(getTopBarSelectedSphereKey())}} Running Total:</span>
                         <span class="appBannerFundsValue" ng-class="getTopBarFundsClass(topBarEconomyBySphere[getTopBarSelectedSphereKey()].runningTotal)">{{formatTopBarFundsValue(topBarEconomyBySphere[getTopBarSelectedSphereKey()].runningTotal)}}</span>
+                    </div>
+                    <div>
+                        <span class="appBannerFundsLabel">Slots Left (01/09/14/18/20/22):</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts01)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts09)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts14)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts18)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts20)}}</span>
+                        <span class="appBannerFundsSeparator" aria-hidden="true">|</span>
+                        <span class="appBannerFundsValue">{{getTopBarSlotsLabel(topBarSlotCounts.ts22)}}</span>
                     </div>
                 </div>
             </div>
