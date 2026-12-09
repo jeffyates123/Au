@@ -431,6 +431,22 @@
     </div>
 
     <div class="landUnitsTableWrap" ng-show="isTradeReadyForInput()">
+      <p
+        class="text-muted"
+        ng-if="isCarrierTradeEndpoint('from') || isCarrierTradeEndpoint('to')"
+      >
+        <span ng-if="isCarrierTradeEndpoint('from')">
+          {{getCarrierTradeMoneyBalance('from').label}} Money on hand:
+          {{getCarrierTradeMoneyBalance('from').money}}
+        </span>
+        <span ng-if="isCarrierTradeEndpoint('from') && isCarrierTradeEndpoint('to')">
+          &nbsp;|&nbsp;
+        </span>
+        <span ng-if="isCarrierTradeEndpoint('to')">
+          {{getCarrierTradeMoneyBalance('to').label}} Money on hand:
+          {{getCarrierTradeMoneyBalance('to').money}}
+        </span>
+      </p>
       <table class="table landUnitsTable tradeCalculatorTable">
         <thead>
           <tr>

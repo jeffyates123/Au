@@ -970,11 +970,17 @@ austerlitzModule.controller(
       var available = projectGoodsQty(fromEndpoint, goodsId);
       var isMoney = toInt(goodsId, null) === moneyGoodsId;
       if (isMoney) {
-        var fromIsCarrier = fromEndpoint && (fromEndpoint.kind === "train" || fromEndpoint.kind === "merchant");
-        if (fromIsCarrier || available > 0) {
-          return null;
+        if (requiredQty > available) {
+          return (
+            tradeEndpointLabel(fromEndpoint) +
+            " has " +
+            available +
+            " Money available. The quantity is " +
+            requiredQty +
+            (repeats > 1 ? " (" + quantity + " x " + repeats + ")." : ".")
+          );
         }
-        return tradeEndpointLabel(fromEndpoint) + " has no Money to unload.";
+        return null;
       }
       if (requiredQty > available) {
         return (
@@ -1157,17 +1163,6 @@ austerlitzModule.controller(
         return { error: "Enter a quantity.", records: [] };
       }
       var repeatCount = getTradeRepeatCount(fromEndpoint, toEndpoint, targetRow);
-      var moneyWarning = null;
-      if (goodsId === moneyGoodsId) {
-        var availableMoney = projectGoodsQty(fromEndpoint, goodsId);
-        if (quantity * repeatCount > availableMoney && availableMoney > 0) {
-          moneyWarning =
-            tradeEndpointLabel(fromEndpoint) +
-            " is carrying " +
-            availableMoney +
-            " Money. The order is written as entered; the game unloads only that amount.";
-        }
-      }
 
       var blockReason = getTransferBlockReason(
         sectionKey,
@@ -1183,7 +1178,7 @@ austerlitzModule.controller(
 
       return {
         error: null,
-        warning: moneyWarning || getCarrierGoodsTypeWarning(toEndpoint, goodsId, quantity * repeatCount),
+        warning: getCarrierGoodsTypeWarning(toEndpoint, goodsId, quantity * repeatCount),
         records: buildTradeRecords(goodsId, quantity, fromEndpoint.itemNo, toEndpoint.itemNo, repeatCount),
       };
     }
@@ -1910,6 +1905,26 @@ austerlitzModule.controller(
 
     $scope.isTradeReadyForInput = function () {
       return !!(currentTradeEndpoint($scope.selectedTradeFrom) && currentTradeEndpoint($scope.selectedTradeTo));
+    };
+
+    $scope.isCarrierTradeEndpoint = function (side) {
+      var endpoint = side === "to"
+        ? currentTradeEndpoint($scope.selectedTradeTo)
+        : currentTradeEndpoint($scope.selectedTradeFrom);
+      return !!(endpoint && (endpoint.kind === "train" || endpoint.kind === "merchant"));
+    };
+
+    $scope.getCarrierTradeMoneyBalance = function (side) {
+      var endpoint = side === "to"
+        ? currentTradeEndpoint($scope.selectedTradeTo)
+        : currentTradeEndpoint($scope.selectedTradeFrom);
+      if (!(endpoint && (endpoint.kind === "train" || endpoint.kind === "merchant"))) {
+        return null;
+      }
+      return {
+        label: tradeEndpointLabel(endpoint),
+        money: Math.max(0, projectGoodsQty(endpoint, moneyGoodsId)),
+      };
     };
 
     $scope.calculateTrade = function () {

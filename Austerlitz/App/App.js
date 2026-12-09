@@ -43,7 +43,7 @@
         })
         .when('/Section/Trade', {
             controller: 'tradeController',
-            templateUrl: '/Templates/tradeTemplate.html?v=20261207b'
+            templateUrl: '/Templates/tradeTemplate.html?v=20261209b'
         })
         .when('/Section/Economy', {
             controller: 'economyController',
