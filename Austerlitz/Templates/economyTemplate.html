@@ -245,6 +245,13 @@
       </div>
 
       <aside class="economyFinancePane" ng-show="economyViewMode === 'buildMaintain'">
+        <div class="alert alert-warning" ng-show="economyTs01OverflowWarnings.length">
+          <div
+            ng-repeat="warning in economyTs01OverflowWarnings track by $index"
+          >
+            {{warning}}
+          </div>
+        </div>
         <h4>{{getEconomyFinancePaneTitle()}}</h4>
         <table class="table economyFinanceTable">
           <tbody>

@@ -17,6 +17,7 @@ austerlitzModule.controller(
     economySphereFactory,
     economyProductionFactory,
     economyTradeFactory,
+    ts01OverflowWarningsFactory,
   ) {
     var sphereByTab = economyConfigFactory.sphereByTab;
     var economyTabs = economyConfigFactory.economyTabs;
@@ -1145,6 +1146,14 @@ austerlitzModule.controller(
       );
     }
 
+    function refreshEconomyOverflowWarnings() {
+      $scope.economyTs01OverflowWarnings =
+        ts01OverflowWarningsFactory.getCombinedWarnings(
+          $scope.masterData,
+          $scope.masterData && $scope.masterData.turnId,
+        );
+    }
+
     function buildEconomyComputedSummaryPayload(buildRows) {
       var payload = {
         turnId: toText($scope.masterData && $scope.masterData.turnId, ""),
@@ -1384,6 +1393,7 @@ austerlitzModule.controller(
     }
 
     function refreshEconomyViewForTab(tabKey) {
+      refreshEconomyOverflowWarnings();
       var warehouseRaw = getWarehouseRowForSphere(tabKey);
       $scope.economyWarehouse = normalizeWarehouseForDisplay(warehouseRaw, tabKey);
 
@@ -1513,6 +1523,7 @@ austerlitzModule.controller(
     $scope.economyArmyList = [];
     $scope.economyArmyListState = "";
     $scope.economyInterSphereTransfers = {};
+    $scope.economyTs01OverflowWarnings = [];
 
     $scope.selectEconomyTab = function (tabKey) {
       var nextTab = economyTabs[tabKey] ? tabKey : "europe";
@@ -1666,6 +1677,7 @@ austerlitzModule.controller(
       if (!$scope.masterData || !$scope.masterData.turnId || $scope.masterData.turnId === "Unknown") {
         $scope.economyProductionRows = createProductionRows();
         $scope.economyFinanceRows = [];
+        $scope.economyTs01OverflowWarnings = [];
         $scope.economyLoadError = "Select a turn to view economy details.";
         return;
       }

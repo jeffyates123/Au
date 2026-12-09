@@ -10,6 +10,7 @@ austerlitzModule.factory(
     turnMapsTransferGoodsStorageFactory,
     setUpBrigadesSharedFactory,
     setUpTransferPipelineFactory,
+    ts01OverflowWarningsFactory,
     $q,
   ) {
     var TS_COST_TYPE_ORDER = setUpBrigadesSharedFactory.TS_COST_TYPE_ORDER;
@@ -32,6 +33,7 @@ austerlitzModule.factory(
     var SPHERE_INDIA = "India";
     var SPHERE_UNKNOWN = "Unknown";
     var DEFAULT_TURN_STATE_CODE = "E";
+    var TS01_OVERFLOW_SOURCE_ARMY = ts01OverflowWarningsFactory.SOURCES.army;
 
     function toInt(value, fallback) {
       return ts01TransferGoodsUtilsFactory.toInt(value, fallback);
@@ -130,6 +132,11 @@ austerlitzModule.factory(
 
     return {
       attach: function ($scope, rulesCatalogFactory, turnSheetFactory) {
+        $scope.ts01OverflowWarningsForUi =
+          ts01OverflowWarningsFactory.getCombinedWarnings(
+          $scope.masterData,
+          $scope.masterData && $scope.masterData.turnId,
+        );
         $scope.lastSetUpDepotBySphere = $scope.lastSetUpDepotBySphere || {};
         $scope.lastSetUpDepotItemNo = toInt($scope.lastSetUpDepotItemNo, 0) || null;
 
@@ -1047,6 +1054,18 @@ austerlitzModule.factory(
                 " cost line(s) could not be written.",
             );
           }
+
+          ts01OverflowWarningsFactory.setWarnings(
+            $scope.masterData,
+            $scope.masterData && $scope.masterData.turnId,
+            TS01_OVERFLOW_SOURCE_ARMY,
+            $scope.economyTsCostWarnings,
+          );
+          $scope.ts01OverflowWarningsForUi =
+            ts01OverflowWarningsFactory.getCombinedWarnings(
+              $scope.masterData,
+              $scope.masterData && $scope.masterData.turnId,
+            );
 
           $scope.managedTransferGoodsRowOrderNos = result.managedOrderNos;
           $scope.saveManagedTransferGoodsRowsToStorage();

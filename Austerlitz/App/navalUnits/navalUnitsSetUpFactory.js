@@ -2,12 +2,17 @@
 
 austerlitzModule.factory(
   "navalUnitsSetUpFactory",
-  function (ts01TransferGoodsUtilsFactory, navalUnitsRepairFactory) {
+  function (
+    ts01TransferGoodsUtilsFactory,
+    navalUnitsRepairFactory,
+    ts01OverflowWarningsFactory,
+  ) {
   var MAX_BUILD_ROWS = 8;
   var MAX_TRANSFER_GOODS_ROWS = 10;
   var WARSHIP_MAX_TYPE = 25;
   var TS_NAVY_BUILD_SECTION = "10";
   var TS_NAVY_REPAIR_SECTION = "9";
+  var TS01_OVERFLOW_SOURCE_NAVY = ts01OverflowWarningsFactory.SOURCES.navy;
 
   function toInt(value, fallback) {
     var parsed = parseInt(value, 10);
@@ -79,6 +84,12 @@ austerlitzModule.factory(
 
   return {
     attach: function ($scope, turnSheetFactory) {
+      $scope.navyTsCostWarnings = [];
+      $scope.ts01OverflowWarningsForUi =
+        ts01OverflowWarningsFactory.getCombinedWarnings(
+          $scope.masterData,
+          $scope.masterData && $scope.masterData.turnId,
+        );
       $scope.buildShipTypeOptions = function () {
         var ships = $scope.refShips || [];
         $scope.shipTypeOptions = ships
@@ -458,6 +469,18 @@ austerlitzModule.factory(
         $scope.tsNavyTransferGoodsList = keptRows.concat(managedRows);
         $scope.refreshNavyTransferGoodsRows();
         if (!$scope.tsNavyTransferGoodsList.length && !hadManagedCosts) {
+          $scope.navyTsCostWarnings = [];
+          ts01OverflowWarningsFactory.setWarnings(
+            $scope.masterData,
+            $scope.masterData && $scope.masterData.turnId,
+            TS01_OVERFLOW_SOURCE_NAVY,
+            $scope.navyTsCostWarnings,
+          );
+          $scope.ts01OverflowWarningsForUi =
+            ts01OverflowWarningsFactory.getCombinedWarnings(
+              $scope.masterData,
+              $scope.masterData && $scope.masterData.turnId,
+            );
           return;
         }
         console.log(
@@ -467,12 +490,26 @@ austerlitzModule.factory(
           "managedRows=" + managedRows.length,
         );
         if (overflowCount > 0) {
-          console.warn(
+          $scope.navyTsCostWarnings = [
             "Navy build cost rows exceed TS_01 capacity by " +
               overflowCount +
               " row(s).",
-          );
+          ];
+          console.warn($scope.navyTsCostWarnings[0]);
+        } else {
+          $scope.navyTsCostWarnings = [];
         }
+        ts01OverflowWarningsFactory.setWarnings(
+          $scope.masterData,
+          $scope.masterData && $scope.masterData.turnId,
+          TS01_OVERFLOW_SOURCE_NAVY,
+          $scope.navyTsCostWarnings,
+        );
+        $scope.ts01OverflowWarningsForUi =
+          ts01OverflowWarningsFactory.getCombinedWarnings(
+            $scope.masterData,
+            $scope.masterData && $scope.masterData.turnId,
+          );
         $scope.queueNavySave("TransferGoods");
       };
 

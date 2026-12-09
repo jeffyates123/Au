@@ -35,6 +35,14 @@
   </div>
 
   <div class="landUnitsTabPane" ng-show="activeArmyTab === 'setUpBrigades'">
+    <div class="alert alert-warning" ng-show="ts01OverflowWarningsForUi.length">
+      <div
+        ng-repeat="warning in ts01OverflowWarningsForUi track by $index"
+      >
+        {{warning}}
+      </div>
+    </div>
+
     <div class="landUnitsTableWrap">
       <table class="table landUnitsTable landUnitsSetUpTable">
         <thead>
