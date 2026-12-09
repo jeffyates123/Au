@@ -81,15 +81,16 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 
 ### Provisional TS18 selection
 
-- Selecting a unit, federation, or fleet reuses its existing TS18 when one exists. Otherwise the selection writes the current empty or unrouted row, or the next empty row, and autosaves before a route exists.
+- Selecting a unit, federation, or fleet reuses its existing TS18 when one exists. Otherwise the selection fills the current empty or unrouted row, or the next empty row, in memory. It does not autosave until a route or manual direction/distance is set.
 - A row click on a unit or ship that already has its own route shows that route. A unit in a federation that already has a route shows the federation route and order. A ship in a fleet that already has a route shows the fleet route and order. Those clicks do not open the reachable zone.
 - A new move, `Move Fed`, `Move Fleet`, `Reset Fed`, `Reset Fleet`, and a click on the TS18 movement row show the reachable zone. The next map click, and only that click, uses the zone. A click on a reachable square writes that route, redraws it, and autosaves. It does not open the unit picker, even when another of your units is on that square and even when you do not own the square.
-- A click outside the zone cancels the attempt, then behaves as a normal map click. A new unrouted order is cleared and autosaved. Reset has already cleared the old route, so a miss clears that order and does not restore the route. A zone opened from the TS18 row on an order that still has a route restores those segments.
+- A click outside the zone cancels the attempt, then behaves as a normal map click. A new unrouted order is cleared and autosaved. Reset keeps the old route until a new destination is chosen, so a miss restores that route. A zone opened from the TS18 row on an order that still has a route also restores those segments.
 - If the item has no valid map coordinate, the zone is not shown and the coordinate details say it may be boarded. If nothing is reachable, the details say so and the destination attempt ends. That unrouted row is left in place.
 - A normal map click on a square that shows one of your units opens the position-filtered picker. Square ownership is not required.
 - A manual direction or distance edit cancels the pending zone, redraws the typed route, and autosaves.
 - Double-clicking the selected item’s own square clears its route segments and autosaves. Double-click route layout still works in Terrain, State, and Movement.
 - Navigating away from an unrouted row clears it and autosaves the clear.
+- Pending autosaves are flushed on Turn Maps unload so the latest queued save is posted before leaving the route.
 - Light-blue “moved” status requires direction/distance data, not selection alone.
 
 ### ID ranges used by Movement highlighting / fleet pick
@@ -156,10 +157,10 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 Movement row / Move Fed / Move Fleet
   -> selectMovementOrderItem(...)
   -> current unrouted row, or next empty tsMovementList row
-  -> itemNo, type, MP, X/Y written; route segments cleared
-  -> queueAutoSaveTsGrid('Movement')
+  -> itemNo, type, MP, X/Y written; route state armed
   -> route selection or manual direction/distance
-  -> queueAutoSaveTsGrid('Movement') again
+  -> queueAutoSaveTsGrid('Movement')
+  -> unload flush posts any queued save
 ```
 
 Key source:

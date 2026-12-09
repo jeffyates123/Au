@@ -592,29 +592,49 @@ austerlitzModule.controller('turnMapsController', function (
         return hasMovementOrder;
     };
 
+    function getAutoSaveRecordsForTsType(tsType) {
+        if (tsType === 'Movement') return $scope.tsMovementList;
+        if (tsType === 'BuildProductionSites') return $scope.tsBuildProductionSitesList;
+        if (tsType === 'IncreasePopulationDensity') return $scope.tsIncreasePopulationDensityList;
+        if (tsType === 'TransferGoods') return $scope.tsTransferGoodsList;
+        return null;
+    }
+
+    function applyAutoSavedRows(tsType, savedRows) {
+        if (tsType === 'BuildProductionSites') $scope.tsBuildProductionSitesList = $scope.normalizeBuildProductionSiteRows(savedRows);
+        if (tsType === 'IncreasePopulationDensity') $scope.tsIncreasePopulationDensityList = $scope.normalizeIncreasePopulationDensityRows(savedRows);
+        if (tsType === 'TransferGoods') {
+            $scope.tsTransferGoodsList = $scope.normalizeTransferGoodsRows(savedRows);
+            $scope.refreshTransferGoodsCostRows();
+        }
+        if (tsType === 'Movement') $scope.tsMovementList = savedRows;
+    }
+
+    $scope.executeAutoSaveTsGrid = function (tsType) {
+        var records = getAutoSaveRecordsForTsType(tsType);
+        if (!records) return;
+
+        turnSheetFactory.postTSRecords(records, tsType).then(function (savedRows) {
+            applyAutoSavedRows(tsType, savedRows);
+        });
+    };
+
+    $scope.flushAutoSaveTsGrid = function (tsType) {
+        if ($scope.autoSavePromises[tsType]) {
+            $timeout.cancel($scope.autoSavePromises[tsType]);
+            $scope.autoSavePromises[tsType] = null;
+        }
+        $scope.executeAutoSaveTsGrid(tsType);
+    };
+
     $scope.queueAutoSaveTsGrid = function (tsType) {
         if ($scope.autoSavePromises[tsType]) {
             $timeout.cancel($scope.autoSavePromises[tsType]);
         }
 
         $scope.autoSavePromises[tsType] = $timeout(function () {
-            var records = null;
-            if (tsType === 'Movement') records = $scope.tsMovementList;
-            if (tsType === 'BuildProductionSites') records = $scope.tsBuildProductionSitesList;
-            if (tsType === 'IncreasePopulationDensity') records = $scope.tsIncreasePopulationDensityList;
-            if (tsType === 'TransferGoods') records = $scope.tsTransferGoodsList;
-
-            if (!records) return;
-
-            turnSheetFactory.postTSRecords(records, tsType).then(function (savedRows) {
-                if (tsType === 'BuildProductionSites') $scope.tsBuildProductionSitesList = $scope.normalizeBuildProductionSiteRows(savedRows);
-                if (tsType === 'IncreasePopulationDensity') $scope.tsIncreasePopulationDensityList = $scope.normalizeIncreasePopulationDensityRows(savedRows);
-                if (tsType === 'TransferGoods') {
-                    $scope.tsTransferGoodsList = $scope.normalizeTransferGoodsRows(savedRows);
-                    $scope.refreshTransferGoodsCostRows();
-                }
-                if (tsType === 'Movement') $scope.tsMovementList = savedRows;
-            });
+            $scope.autoSavePromises[tsType] = null;
+            $scope.executeAutoSaveTsGrid(tsType);
         }, 100);
     };
 
@@ -765,6 +785,11 @@ austerlitzModule.controller('turnMapsController', function (
 
     $scope.$on('$destroy', function () {
         angular.element($window).off('resize', onViewportResize);
+        angular.forEach(Object.keys($scope.autoSavePromises || {}), function (tsType) {
+            if ($scope.autoSavePromises[tsType]) {
+                $scope.flushAutoSaveTsGrid(tsType);
+            }
+        });
     });
 
     turnReportFactory.getMapCoordinates($scope.masterData.turnId).then(function (mapCoordinates) {

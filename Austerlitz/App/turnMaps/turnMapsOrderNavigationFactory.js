@@ -500,11 +500,6 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
         }
 
         var targetRow = $scope.getCurrentMovementOrderRow();
-        if (clearExistingRoute && targetRow && $scope.hasAnyMovementDirectionOrDistance(targetRow)) {
-            $scope.clearMovementRouteSegments(targetRow);
-            $scope.queueAutoSaveTsGrid('Movement');
-        }
-
         if (!clearExistingRoute && targetRow && $scope.hasAnyMovementDirectionOrDistance(targetRow)) {
             if ($scope.orderUi) $scope.orderUi.awaitingMovementDestination = false;
             $scope.focusCurrentMovementOrder();
@@ -575,7 +570,6 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
             $scope.closeMovementPickerModal();
         }
         $scope.armMovementDestinationForCurrentRow();
-        $scope.queueAutoSaveTsGrid('Movement');
     };
 
         }
