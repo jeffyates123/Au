@@ -87,6 +87,24 @@ austerlitzModule.factory('ts01TransferGoodsUtilsFactory', function () {
         }
     }
 
+    var managedTs01StoragePrefixes = [
+        'austerlitz.landUnits.managedTs01Rows.'
+    ];
+
+    // Drop remembered companion-row numbers after the turnsheet itself is replaced.
+    // Use explicit known keys to avoid broad localStorage scans.
+    function clearManagedOrderNosForTurn(turnId) {
+        if (!turnId || !window.localStorage) {
+            return;
+        }
+
+        for (var i = 0; i < managedTs01StoragePrefixes.length; i++) {
+            var prefix = managedTs01StoragePrefixes[i];
+            if (!prefix) continue;
+            window.localStorage.removeItem(buildManagedStorageKey(prefix, turnId));
+        }
+    }
+
     function getDepotByItemNo(turnReport, depotItemNo) {
         if (!turnReport || depotItemNo == null) return null;
         var barracks = turnReport.barracks || [];
@@ -128,6 +146,7 @@ austerlitzModule.factory('ts01TransferGoodsUtilsFactory', function () {
         buildManagedStorageKey: buildManagedStorageKey,
         loadManagedOrderNos: loadManagedOrderNos,
         saveManagedOrderNos: saveManagedOrderNos,
+        clearManagedOrderNosForTurn: clearManagedOrderNosForTurn,
         getDepotByItemNo: getDepotByItemNo,
         getDepotSourceItemNoAtCoordinate: getDepotSourceItemNoAtCoordinate
     };

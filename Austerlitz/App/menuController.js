@@ -1,4 +1,4 @@
-﻿austerlitzModule.controller("menuController", function ($scope, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData) {
+﻿austerlitzModule.controller("menuController", function ($scope, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory) {
     $scope.masterData = masterData;
     $scope.sidebarGameNoOptions = [];
     $scope.sidebarStateOptions = [];
@@ -446,6 +446,7 @@
         }
 
         turnSheetFactory.clearTurnOrders(turnId).then(function () {
+            ts01TransferGoodsUtilsFactory.clearManagedOrderNosForTurn(turnId);
             turnDataLoaderService.loadTS($scope.masterData, turnId).finally(function () {
                 if ($route && $route.reload) {
                     $route.reload();

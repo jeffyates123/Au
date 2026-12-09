@@ -17,6 +17,7 @@ The application imports, exports, saves, and clears turnsheet spreadsheets using
 - The template's worksheet and row layout maps to TS01–TS23 sections.
 - Import reports failures per section through `failedSections`; do not hide partial failures.
 - Save/export and clear affect turnsheet orders, not imported turn-report data.
+- Clear turn orders drops the browser's remembered managed TS01 order numbers for that turn. Spreadsheet import does the same only when TS01 imports successfully. See [Managed TS01 transfers](managed-ts01-transfers.md).
 
 ## Verify
 

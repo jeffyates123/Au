@@ -56,10 +56,26 @@ window.sendTurnsheetImportFile = function (file) {
     });
 };
 
-austerlitzModule.controller("homeController", function ($scope, $route, turnDataLoaderService, turnSheetFactory, masterData) {
+austerlitzModule.controller("homeController", function ($scope, $route, turnDataLoaderService, turnSheetFactory, masterData, ts01TransferGoodsUtilsFactory) {
     $scope.fileLoading = false;
     $scope.turnsheetImportLoading = false;
     $scope.masterData = masterData;
+
+    function hasFailedSection(failedSections, sectionCode) {
+        var code = ((sectionCode || '') + '').trim().toUpperCase();
+        if (!code) {
+            return false;
+        }
+
+        for (var i = 0; i < (failedSections || []).length; i++) {
+            var row = failedSections[i] || {};
+            var section = ((row.section || row.Section || '') + '').trim().toUpperCase();
+            if (section === code || section.indexOf(code) === 0) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     $scope.importTurnsheetSpreadsheet = function (file) {
         if (!file) {
@@ -86,6 +102,9 @@ austerlitzModule.controller("homeController", function ($scope, $route, turnData
                 summary += '\n\nFailed sections:\n' + failureText;
             }
 
+            if (!hasFailedSection(failedSections, 'TS01')) {
+                ts01TransferGoodsUtilsFactory.clearManagedOrderNosForTurn(turnId);
+            }
             turnDataLoaderService.loadTurn($scope.masterData, turnId).finally(function () {
                 $scope.turnsheetImportLoading = false;
                 if ($route && $route.reload) {

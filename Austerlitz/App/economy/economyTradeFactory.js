@@ -131,7 +131,7 @@ austerlitzModule.factory(
         return fromTurnSheet;
       }
 
-      return estimateTradeSummaryHeuristic(context);
+      return { directSelling: 0, directBuying: 0 };
     }
 
     function estimateTradeSummaryFromTurnSheet(context) {
@@ -256,60 +256,6 @@ austerlitzModule.factory(
       };
     }
 
-    function estimateTradeSummaryHeuristic(context) {
-      var turnReport = context.turnReport || {};
-      var tradingCities = turnReport.tradingPortsAndCities || turnReport.TradingPortsAndCities || [];
-      var bounds = getBounds(context);
-      if (!bounds || !tradingCities || !tradingCities.length) {
-        return { directSelling: 0, directBuying: 0 };
-      }
-
-      var totalDirectSelling = 0;
-      var totalDirectBuying = 0;
-      var tradeFraction = 0.1;
-
-      (tradingCities || []).forEach(function (city) {
-        var x = toInt(city.x != null ? city.x : city.X, 0);
-        var y = toInt(city.y != null ? city.y : city.Y, 0);
-        if (!inBounds(x, y, bounds)) {
-          return;
-        }
-
-        var rate = Math.max(0, toInt(city.rate != null ? city.rate : city.Rate, 0));
-        if (rate <= 0) {
-          return;
-        }
-
-        (tradingGoodsConfig || []).forEach(function (good) {
-          var cityKey = good && good.key;
-          if (!cityKey) {
-            return;
-          }
-          var stock = getCityTradeStock(city, cityKey);
-          if (stock <= 0) {
-            return;
-          }
-
-          var tradeQty = Math.max(1, Math.round(Math.max(0, stock) * tradeFraction));
-          var priced = tradePriceFactory.calculate({
-            goodsFactor: good.fallbackGoodsFactor,
-            stock: stock,
-            directBuyQty: tradeQty,
-            qty: tradeQty,
-            n: 1,
-            rate: rate,
-          });
-          totalDirectSelling += priced.totalSell;
-          totalDirectBuying += priced.totalDirect;
-        });
-      });
-
-      return {
-        directSelling: totalDirectSelling,
-        directBuying: totalDirectBuying,
-      };
-    }
-
     function getCarrierItemNos(context) {
       var turnReport = context.turnReport || {};
       var ships = turnReport.merchantShips || turnReport.MerchantShips || [];
@@ -395,7 +341,6 @@ austerlitzModule.factory(
       buildTradeDirectByGoodForSphere: buildTradeDirectByGoodForSphere,
       estimateTradeSummaryForSphere: estimateTradeSummaryForSphere,
       estimateTradeSummaryFromTurnSheet: estimateTradeSummaryFromTurnSheet,
-      estimateTradeSummaryHeuristic: estimateTradeSummaryHeuristic,
       estimateCarrierMoneyLeavingWarehouse: estimateCarrierMoneyLeavingWarehouse,
     };
   },

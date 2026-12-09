@@ -25,7 +25,7 @@ Inter-sphere money is `TO Europe` and `FROM Europe`, and the same pair for Carib
 
 `Transfer to Ship/Baggage` is the net louisdore leaving this sphere's warehouse for a merchant ship or baggage train (TS17 and TS19, goods 10, marker blank or `TRADE`). Money sent from the warehouse is the full quantity and is added to that carrier's running balance. Money coming back is limited to the money that carrier still holds, starting from its turn-report balance and replaying earlier carrier orders this turn. Money moved between two ships, two trains, or a ship and a train does not change this line, but it does change what a later unload can return. Money sent out is taken off Funds Available. Money sent back is added. The header Available Funds (E/C/I) is that same Funds Available figure, saved when Economy loads. The finance total line is `Funds Available`.
 
-Trade money estimates call `App/trade/tradePriceFactory.js`. Trade goods ids and fallback factors come from `App/trade/tradeGoodsFactory.js`. Do not copy this trade catalog or price formula into Economy.
+Direct Selling and Direct Buying come only from `TRADE` rows on TS17 and TS19. With no such rows, both are zero. Do not estimate them from city stock. Trade money estimates call `App/trade/tradePriceFactory.js`. Trade goods ids and fallback factors come from `App/trade/tradeGoodsFactory.js`. Do not copy this trade catalog or price formula into Economy.
 
 `economyTabs` is Europe, Caribbean, and India only. Computed-summary and warehouse refresh loops must use `sphereByTab` only.
 
@@ -33,7 +33,7 @@ Tax Revenue deep link: `/Section/Intelligence?tab=taxRevenue`. An old `/Section/
 
 ## Verify
 
-Switch Europe, Caribbean, and India. Confirm both modes, production-site rows, computed totals, and the header Available Funds after reloading the selected turn. On Build & Maintain, confirm `LD (Mny) in Barracks` is one line, sphere transfers read `TO` and `FROM`, and `Increase Headcount` is present. Confirm `Transfer to Ship/Baggage` drops Funds Available by money sent from that warehouse onto a ship or baggage train, and that an unload larger than the carrier's money only returns the money on hand. Open Intelligence and confirm Tax Revenue is the first tab, with country columns and production matrices.
+Switch Europe, Caribbean, and India. Confirm both modes, production-site rows, computed totals, and the header Available Funds after reloading the selected turn. With no TRADE rows, Direct Selling and Direct Buying are zero. On Build & Maintain, confirm `LD (Mny) in Barracks` is one line, sphere transfers read `TO` and `FROM`, and `Increase Headcount` is present. Confirm `Transfer to Ship/Baggage` drops Funds Available by money sent from that warehouse onto a ship or baggage train, and that an unload larger than the carrier's money only returns the money on hand. Open Intelligence and confirm Tax Revenue is the first tab, with country columns and production matrices.
 
 ## Related handoffs
 

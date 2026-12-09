@@ -17,13 +17,15 @@ Some feature actions automatically create TS01 Transfer Goods rows to represent 
 
 Managed rows track ownership/order numbers in localStorage so updates replace the correct companion cost row. A feature may edit only its own managed rows; it must not clear or overwrite user rows or rows owned by another feature.
 
+Clear turn orders delete `managedTs01Rows` entries for that turn. Spreadsheet import clears that memory only when TS01 import succeeds (TS01 is not in `failedSections`). The next setup pass must rediscover its rows from the turnsheet, not from order numbers that belonged to a replaced sheet.
+
 Army headcount and training do not write TS01 themselves. The setup cost pipeline is the only writer for sections 3, 4, 5, and 6.
 
 Set Up Brigades hosts share only pure row normalization, TS-section ordering, and cost helpers. Their depot rules, visible-row rules, localStorage prefixes, and save callbacks remain host-specific.
 
 ## Verify
 
-Create, edit, and remove the owning action. Confirm exactly one companion TS01 row is created/updated/removed and unrelated TS01 rows survive.
+Create, edit, and remove the owning action. Confirm exactly one companion TS01 row is created/updated/removed and unrelated TS01 rows survive. Clear the turn, then open Set-Up Brigades and confirm it does not rewrite slots from the previous sheet's order numbers. Import a spreadsheet where TS01 succeeds and confirm the same. Import one where TS01 fails and confirm remembered order numbers are not cleared.
 
 ## Related handoffs
 
