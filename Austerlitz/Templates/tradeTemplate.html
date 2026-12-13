@@ -756,7 +756,7 @@
   </div>
 
   <div class="landUnitsTabPane" ng-show="activeTradeTab === 'autoTrading'">
-        <p class="text-muted">Enter a Qty for any goods to sell. Calculate Trade shares the empty orders across them and keeps the best Louis d'or return.</p>
+        <p class="text-muted">Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale.</p>
     <div class="tradeCalculatorHeader">
       <div class="tradePhasePicker">
         <button
@@ -785,6 +785,14 @@
         >
           {{getTradePickButtonLabel('to')}}
         </button>
+        <button
+          type="button"
+          class="btn btn-default btn-sm"
+          ng-click="clearAutoTradePicks()"
+          ng-disabled="!selectedTradeFrom && !selectedTradeTo"
+        >
+          Clear
+        </button>
       </div>
       <div class="tradeCalculatorActions">
         <button
@@ -798,25 +806,23 @@
           type="button"
           class="btn btn-primary btn-sm"
           ng-click="calculateAutoTrade()"
-          ng-disabled="!isTradeReadyForInput()"
+          ng-disabled="!autoTradeQueue.length || autoTradeCalculating"
         >
           Calculate Trade
         </button>
         <button
           type="button"
           class="btn btn-default btn-sm"
-          ng-click="toggleAutoTradeSection('ts17')"
-          ng-style="getTradeBoardToggleStyle(autoTradeUseTs17)"
+          ng-click="undoLastAutoTrade()"
+          ng-disabled="!canUndoLastAutoTrade()"
         >
-          Trade 1
+          Undo Last Trade
         </button>
-        <button
-          type="button"
-          class="btn btn-default btn-sm"
-          ng-click="toggleAutoTradeSection('ts19')"
-          ng-style="getTradeBoardToggleStyle(autoTradeUseTs19)"
-        >
-          Trade 2
+        <button type="button" class="btn btn-default btn-sm" ng-click="clearTrade1()">
+          Clear Trade1
+        </button>
+        <button type="button" class="btn btn-default btn-sm" ng-click="clearTrade2()">
+          Clear Trade2
         </button>
       </div>
     </div>
@@ -851,52 +857,123 @@
       {{getTradePositionHint()}}
     </div>
 
-    <div class="landUnitsTableWrap" ng-show="isTradeReadyForInput()">
-      <p
-        class="text-muted"
-        ng-if="isCarrierTradeEndpoint('from') || isCarrierTradeEndpoint('to')"
-      >
-        <span ng-if="isCarrierTradeEndpoint('from')">
-          {{getCarrierTradeMoneyBalance('from').label}} Money on hand:
-          {{getCarrierTradeMoneyBalance('from').money}}
-        </span>
-        <span ng-if="isCarrierTradeEndpoint('from') && isCarrierTradeEndpoint('to')">
-          &nbsp;|&nbsp;
-        </span>
-        <span ng-if="isCarrierTradeEndpoint('to')">
-          {{getCarrierTradeMoneyBalance('to').label}} Money on hand:
-          {{getCarrierTradeMoneyBalance('to').money}}
-        </span>
-      </p>
-      <table class="table landUnitsTable tradeCalculatorTable">
-        <thead>
-          <tr>
-            <th>Id</th>
-            <th>Good</th>
-            <th>Available</th>
-            <th>Qty</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr ng-repeat="row in getAutoTradeSellRows() track by row.key">
-            <td>{{getTradingGoodsCode(row)}}</td>
-            <td>{{row.label}}</td>
-            <td>{{row.fromStock}}</td>
-            <td>
-              <input
-                type="number"
-                min="0"
-                ng-attr-max="{{row.fromStock}}"
-                class="form-control input-sm tradeCalcInput"
-                ng-model="autoSellQtyByGoodsId[row.goodsId]"
-              />
-            </td>
-          </tr>
-          <tr ng-if="getAutoTradeSellRows().length === 0">
-            <td colspan="4" class="text-muted">No goods available to sell.</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="autoTradeSplit" ng-show="isTradeReadyForInput() || autoTradeQueue.length">
+      <div class="autoTradeSplitPane" ng-show="isTradeReadyForInput()">
+        <p
+          class="text-muted"
+          ng-if="isCarrierTradeEndpoint('from') || isCarrierTradeEndpoint('to')"
+        >
+          <span ng-if="isCarrierTradeEndpoint('from')">
+            {{getCarrierTradeMoneyBalance('from').label}} Money on hand:
+            {{getCarrierTradeMoneyBalance('from').money}}
+          </span>
+          <span ng-if="isCarrierTradeEndpoint('from') && isCarrierTradeEndpoint('to')">
+            &nbsp;|&nbsp;
+          </span>
+          <span ng-if="isCarrierTradeEndpoint('to')">
+            {{getCarrierTradeMoneyBalance('to').label}} Money on hand:
+            {{getCarrierTradeMoneyBalance('to').money}}
+          </span>
+        </p>
+        <div class="landUnitsTableWrap">
+          <table class="table landUnitsTable tradeCalculatorTable">
+            <thead>
+              <tr>
+                <th>GF</th>
+                <th>Good</th>
+                <th>Available</th>
+                <th>Qty</th>
+                <th>+Trade1</th>
+                <th>+Trade2</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr ng-repeat="row in getAutoTradeSellRows() track by row.key">
+                <td>{{row.goodsFactor}}</td>
+                <td>{{row.label}} ({{getTradingGoodsCode(row)}})</td>
+                <td>{{getAutoTradeRemaining(row)}}</td>
+                <td>
+                  <input
+                    type="number"
+                    min="0"
+                    ng-attr-max="{{getAutoTradeRemaining(row)}}"
+                    class="form-control input-sm tradeCalcInput"
+                    ng-model="autoSellQtyByGoodsId[row.goodsId]"
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    ng-click="addAutoTrade('ts17', row)"
+                  >
+                    +Trade1
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    ng-click="addAutoTrade('ts19', row)"
+                  >
+                    +Trade2
+                  </button>
+                </td>
+              </tr>
+              <tr ng-if="getAutoTradeSellRows().length === 0">
+                <td colspan="6" class="text-muted">No goods available to sell.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="autoTradeSplitPane">
+        <div class="tradeTurnSheetsPaneTitle">Trades this turn</div>
+        <div class="landUnitsTableWrap">
+          <table class="table landUnitsTable tradeCalculatorTable">
+            <thead>
+              <tr>
+                <th>Good</th>
+                <th>Amount</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Trade</th>
+                <th></th>
+                <th>£</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr ng-repeat="item in autoTradeQueue track by $index">
+                <td>{{item.goodsLabel}}</td>
+                <td>{{item.quantity}}</td>
+                <td>{{item.fromLabel}}</td>
+                <td>{{item.toLabel}}</td>
+                <td>{{autoTradeSectionLabel(item.sectionKey)}}</td>
+                <td class="autoTradeQueueActions">
+                  <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    ng-click="editAutoTrade(item)"
+                  >
+                    Edit Trade
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    ng-click="removeAutoTrade(item)"
+                  >
+                    Del
+                  </button>
+                </td>
+                <td>{{getAutoTradeQueueLouis(item)}}</td>
+              </tr>
+              <tr ng-if="!autoTradeQueue.length">
+                <td colspan="7" class="text-muted">No trades added yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <div class="tradeTurnSheetsGrid">

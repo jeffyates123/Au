@@ -1976,6 +1976,7 @@ austerlitzModule.controller(
     $scope.clearTradingGridInputs = function () {
       $scope.selectedTradeFrom = null;
       $scope.selectedTradeTo = null;
+      $scope.autoTradeQueue = [];
       clearTradingInputValues();
       $scope.clearTradingCalculatedValues();
       clearTradeSyncMessage();
@@ -2010,6 +2011,242 @@ austerlitzModule.controller(
     $scope.autoTradeUseTs17 = false;
     $scope.autoTradeUseTs19 = false;
     $scope.autoSellQtyByGoodsId = {};
+    $scope.autoTradeQueue = [];
+    $scope.lastAutoTradeUndo = null;
+    $scope.autoTradeCalculating = false;
+    $scope.autoTradeUndoing = false;
+
+    function queuedQtyForSource(fromEndpoint, goodsId) {
+      var total = 0;
+      if (!fromEndpoint) {
+        return total;
+      }
+      ($scope.autoTradeQueue || []).forEach(function (item) {
+        if (
+          item.goodsId === goodsId &&
+          item.fromKind === fromEndpoint.kind &&
+          item.fromItemNo === fromEndpoint.itemNo
+        ) {
+          total += item.quantity;
+        }
+      });
+      return total;
+    }
+
+    $scope.getAutoTradeRemaining = function (row) {
+      var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
+      var goodsId = toInt(row && row.goodsId, null);
+      var stock = Math.max(0, toInt(row && row.fromStock, 0));
+      return Math.max(0, stock - queuedQtyForSource(fromEndpoint, goodsId));
+    };
+
+    $scope.autoTradeSectionLabel = function (sectionKey) {
+      return sectionKey === "ts17" ? "Trade 1" : "Trade 2";
+    };
+
+    $scope.removeAutoTrade = function (item) {
+      $scope.autoTradeQueue = ($scope.autoTradeQueue || []).filter(function (queued) {
+        return queued !== item;
+      });
+    };
+
+    $scope.clearAutoTradePicks = function () {
+      $scope.selectedTradeFrom = null;
+      $scope.selectedTradeTo = null;
+      $scope.autoSellQtyByGoodsId = {};
+    };
+
+    $scope.editAutoTrade = function (item) {
+      if (!item) {
+        return;
+      }
+      $scope.selectedTradeFrom = { kind: item.fromKind, itemNo: item.fromItemNo };
+      $scope.selectedTradeTo = { kind: item.toKind, itemNo: item.toItemNo };
+      $scope.removeAutoTrade(item);
+      refreshTradingCalcStocks();
+      $scope.autoSellQtyByGoodsId[item.goodsId] = item.quantity;
+    };
+
+    function autoTradeWrittenOrdersIntact(undo) {
+      var written = undo && undo.written;
+      if (!written || !written.length) {
+        return false;
+      }
+      var i;
+      for (i = 0; i < written.length; i++) {
+        var item = written[i];
+        var rows = getTurnSheetRows(item.sectionKey) || [];
+        var found = false;
+        var rowIndex;
+        for (rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+          if (autoTradeOrderMatches(item.sectionKey, rows[rowIndex], item)) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    $scope.canUndoLastAutoTrade = function () {
+      if (!$scope.lastAutoTradeUndo || $scope.autoTradeCalculating || $scope.autoTradeUndoing) {
+        return false;
+      }
+      if (($scope.autoTradeQueue || []).length > 0) {
+        return false;
+      }
+      return autoTradeWrittenOrdersIntact($scope.lastAutoTradeUndo);
+    };
+
+    $scope.undoLastAutoTrade = function () {
+      var undo = $scope.lastAutoTradeUndo;
+      if (!$scope.canUndoLastAutoTrade()) {
+        return;
+      }
+      $scope.autoTradeUndoing = true;
+      clearTradeSyncMessage();
+      var chain = $q.when(true);
+      ["ts17", "ts19"].forEach(function (sectionKey) {
+        var written = (undo.written || []).filter(function (item) {
+          return item.sectionKey === sectionKey;
+        });
+        if (!written.length) {
+          return;
+        }
+        chain = chain.then(function () {
+          var rows = angular.copy(getTurnSheetRows(sectionKey) || []);
+          var cleared = 0;
+          rows.forEach(function (row) {
+            written.forEach(function (item) {
+              if (autoTradeOrderMatches(sectionKey, row, item)) {
+                clearTradeOrderValues(sectionKey, row);
+                cleared++;
+              }
+            });
+          });
+          if (!cleared) {
+            return true;
+          }
+          return turnSheetFactory.postTSRecords(rows, getPostTypeForSection(sectionKey)).then(function () {
+            setTurnSheetRows(sectionKey, rows);
+          });
+        });
+      });
+      chain.then(function () {
+        $scope.autoTradeQueue = angular.copy(undo.queue || []);
+        $scope.lastAutoTradeUndo = null;
+        setTradeSyncMessage("Restored the last trade to the list.", "success");
+        return loadTradeTurnSheetRows();
+      }, function () {
+        setTradeSyncMessage("Failed to undo the last trade.", "danger");
+      }).finally(function () {
+        $scope.autoTradeUndoing = false;
+      });
+    };
+
+    $scope.addAutoTrade = function (sectionKey, row) {
+      if (!$scope.isTradeReadyForInput()) {
+        return;
+      }
+      clearTradeSyncMessage();
+      refreshTradingCalcStocks();
+      var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
+      var toEndpoint = currentTradeEndpoint($scope.selectedTradeTo);
+      if (!toEndpoint || toEndpoint.kind !== "city") {
+        window.alert("You must be selling to a trade city.");
+        return;
+      }
+      var goodsId = toInt(row && row.goodsId, null);
+      var quantity = Math.max(0, Math.round(toNumber($scope.autoSellQtyByGoodsId[goodsId], 0)));
+      if (quantity <= 0) {
+        setTradeSyncMessage("Enter a quantity to sell.", "warning");
+        return;
+      }
+      var remaining = $scope.getAutoTradeRemaining(row);
+      if (quantity > remaining) {
+        setTradeSyncMessage(
+          tradeEndpointLabel(fromEndpoint) +
+            " has " +
+            remaining +
+            " " +
+            tradeGoodsName(goodsId) +
+            " available.",
+          "warning",
+        );
+        return;
+      }
+      if (sectionKey === "ts17") {
+        var ts17Reason = getTs17BlockReason(fromEndpoint, toEndpoint);
+        if (ts17Reason) {
+          setTradeSyncMessage(ts17Reason, "warning");
+          return;
+        }
+      } else if (fromEndpoint.sphere !== toEndpoint.sphere) {
+        setTradeSyncMessage("TS19 needs both items in the same sphere.", "warning");
+        return;
+      }
+
+      $scope.autoTradeQueue.push({
+        sectionKey: sectionKey,
+        goodsId: goodsId,
+        goodsLabel: row.label,
+        goodsFactor: row.goodsFactor,
+        quantity: quantity,
+        fromKind: fromEndpoint.kind,
+        fromItemNo: fromEndpoint.itemNo,
+        toKind: toEndpoint.kind,
+        toItemNo: toEndpoint.itemNo,
+        fromLabel: tradeEndpointLabel(fromEndpoint),
+        toLabel: tradeEndpointLabel(toEndpoint),
+      });
+      $scope.autoSellQtyByGoodsId[goodsId] = null;
+    };
+
+    function queuedSaleExtraStock(item) {
+      var extra = 0;
+      var queue = $scope.autoTradeQueue || [];
+      var i;
+      for (i = 0; i < queue.length; i++) {
+        var earlier = queue[i];
+        if (earlier === item) {
+          break;
+        }
+        if (
+          earlier.goodsId === item.goodsId &&
+          earlier.sectionKey === item.sectionKey &&
+          earlier.toKind === item.toKind &&
+          earlier.toItemNo === item.toItemNo
+        ) {
+          extra += earlier.quantity;
+        }
+      }
+      return extra;
+    }
+
+    $scope.getAutoTradeQueueLouis = function (item) {
+      if (!item) {
+        return "";
+      }
+      var city = currentTradeEndpoint({ kind: item.toKind, itemNo: item.toItemNo });
+      if (!city || city.kind !== "city") {
+        return "";
+      }
+      var quote = citySellQuote(
+        { goodsId: item.goodsId, goodsFactor: item.goodsFactor },
+        city,
+        queuedSaleExtraStock(item),
+      );
+      var louis = sellReturnFromStock(
+        { goodsFactor: item.goodsFactor },
+        [item.quantity],
+        quote.stock,
+        quote.rate,
+      );
+      return louis.toLocaleString("en-GB");
+    };
 
     $scope.toggleAutoTradeSection = function (sectionKey) {
       if (sectionKey === "ts17") {
@@ -2082,9 +2319,11 @@ austerlitzModule.controller(
       return totalSell;
     }
 
-    function citySellQuote(row, cityEndpoint) {
+    function citySellQuote(row, cityEndpoint, extraStock) {
       return {
-        stock: Math.max(0, projectGoodsQty(cityEndpoint, row && row.goodsId)),
+        stock:
+          Math.max(0, projectGoodsQty(cityEndpoint, row && row.goodsId)) +
+          Math.max(0, toInt(extraStock, 0)),
         rate: Math.max(0, toNumber(cityEndpoint && cityEndpoint.rate, 0)),
       };
     }
@@ -2181,7 +2420,7 @@ austerlitzModule.controller(
 
     function findBestAutoSell(goods, slotCount, cityEndpoint) {
       var quotes = goods.map(function (good) {
-        return citySellQuote(good.row, cityEndpoint);
+        return citySellQuote(good.row, good.cityEndpoint || cityEndpoint, good.extraStock);
       });
       var quantitySum = 0;
       goods.forEach(function (good) {
@@ -2212,11 +2451,12 @@ austerlitzModule.controller(
       var bestLouis = -1;
       var attempts = 0;
       function consider(counts) {
+        var snapshot = counts.slice();
+        var louis = allocationLouis(curves, snapshot);
         attempts++;
-        var louis = allocationLouis(curves, counts);
         if (louis > bestLouis) {
           bestLouis = louis;
-          bestCounts = counts.slice();
+          bestCounts = snapshot;
         }
       }
 
@@ -2224,13 +2464,20 @@ austerlitzModule.controller(
         var counts = [];
         (function walk(index, remaining) {
           if (index === goods.length - 1) {
-            counts[index] = remaining;
-            consider(counts);
+            if (remaining >= 1 && remaining <= maxOrders[index]) {
+              counts[index] = remaining;
+              consider(counts.slice());
+            }
             return;
           }
           var minRest = goods.length - index - 1;
+          var maxRest = 0;
+          for (var restIndex = index + 1; restIndex < goods.length; restIndex++) {
+            maxRest += maxOrders[restIndex];
+          }
+          var lowest = Math.max(1, remaining - maxRest);
           var highest = Math.min(maxOrders[index], remaining - minRest);
-          for (var orderCount = 1; orderCount <= highest; orderCount++) {
+          for (var orderCount = lowest; orderCount <= highest; orderCount++) {
             counts[index] = orderCount;
             walk(index + 1, remaining - orderCount);
           }
@@ -2330,153 +2577,251 @@ austerlitzModule.controller(
 
     function writeAutoSellSection(sectionKey, records) {
       if (!records.length) {
-        return $q.when(true);
+        return $q.when([]);
       }
+      var slots = listEmptyTradeOrderSlots(sectionKey);
       var writable = getWritableRowsWithCapacityCheck(sectionKey, records);
       if (!writable.hasCapacity) {
         return $q.reject("Not enough empty rows.");
       }
+      var written = [];
+      for (var i = 0; i < records.length; i++) {
+        written.push({
+          sectionKey: sectionKey,
+          orderNo: slots[i].orderNo,
+          goods: records[i].goods,
+          quantity: records[i].quantity,
+          fromNo: records[i].fromNo,
+          toNo: records[i].toNo,
+        });
+      }
       return turnSheetFactory.postTSRecords(writable.rows, getPostTypeForSection(sectionKey)).then(function () {
         setTurnSheetRows(sectionKey, writable.rows);
+        return written;
       });
     }
 
+    function autoTradeOrderMatches(sectionKey, row, written) {
+      if (toInt(row && row.orderNo, null) !== written.orderNo) {
+        return false;
+      }
+      if (toInt(row.goods, null) !== written.goods || toInt(row.quantity, null) !== written.quantity) {
+        return false;
+      }
+      if (sectionKey === "ts17") {
+        return toInt(row.from, null) === written.fromNo && toInt(row.to, null) === written.toNo;
+      }
+      return toInt(row.source, null) === written.fromNo && toInt(row.destination, null) === written.toNo;
+    }
+
+    function joinTradePhrases(parts) {
+      if (!parts.length) {
+        return "";
+      }
+      if (parts.length === 1) {
+        return parts[0];
+      }
+      if (parts.length === 2) {
+        return parts[0] + " and " + parts[1];
+      }
+      return parts.slice(0, parts.length - 1).join(", ") + " and " + parts[parts.length - 1];
+    }
+
     $scope.calculateAutoTrade = function () {
-      if (!$scope.isTradeReadyForInput()) {
+      var queue = $scope.autoTradeQueue || [];
+      if ($scope.autoTradeCalculating) {
         return;
       }
+      if (!queue.length) {
+        setTradeSyncMessage("Add a trade with +Trade1 or +Trade2.", "warning");
+        return;
+      }
+      $scope.autoTradeCalculating = true;
       clearTradeSyncMessage();
       refreshTradingCalcStocks();
-      var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
-      var toEndpoint = currentTradeEndpoint($scope.selectedTradeTo);
-      if (!toEndpoint || toEndpoint.kind !== "city") {
-        window.alert("You must be selling to a trade city.");
-        return;
-      }
-      if (!$scope.autoTradeUseTs17 && !$scope.autoTradeUseTs19) {
-        window.alert("Choose Trade 1 or Trade 2.");
-        return;
-      }
 
-      var selectedRows = [];
-      $scope.getAutoTradeSellRows().forEach(function (row) {
-        var goodsId = toInt(row.goodsId, null);
-        var quantity = Math.max(0, Math.round(toNumber($scope.autoSellQtyByGoodsId[goodsId], 0)));
-        if (quantity > 0) {
-          selectedRows.push({ row: row, quantity: quantity });
+      var linesBySection = { ts17: [], ts19: [] };
+      var sourceUsed = {};
+      var blocked = null;
+      queue.forEach(function (item) {
+        if (blocked) {
+          return;
         }
-      });
-      if (!selectedRows.length) {
-        setTradeSyncMessage("Enter a quantity to sell.", "warning");
-        return;
-      }
-      var overLimit = null;
-      selectedRows.forEach(function (chosen) {
-        var available = Math.max(0, toInt(chosen.row.fromStock, 0));
-        if (!overLimit && chosen.quantity > available) {
-          overLimit =
-            tradeEndpointLabel(fromEndpoint) +
+        var fromEndpoint = currentTradeEndpoint({ kind: item.fromKind, itemNo: item.fromItemNo });
+        var toEndpoint = currentTradeEndpoint({ kind: item.toKind, itemNo: item.toItemNo });
+        if (!fromEndpoint || !toEndpoint || toEndpoint.kind !== "city") {
+          blocked = item.fromLabel + " to " + item.toLabel + " is no longer a sale to a trade city.";
+          return;
+        }
+        if (item.sectionKey === "ts17") {
+          var ts17Reason = getTs17BlockReason(fromEndpoint, toEndpoint);
+          if (ts17Reason) {
+            blocked = ts17Reason;
+            return;
+          }
+        } else if (fromEndpoint.sphere !== toEndpoint.sphere) {
+          blocked = "TS19 needs both items in the same sphere.";
+          return;
+        }
+        var sourceKey = fromEndpoint.kind + ":" + fromEndpoint.itemNo + ":" + item.goodsId;
+        var used = sourceUsed[sourceKey] || 0;
+        var available = Math.max(0, projectGoodsQty(fromEndpoint, item.goodsId));
+        if (used + item.quantity > available) {
+          blocked =
+            item.fromLabel +
             " has " +
             available +
             " " +
-            tradeGoodsName(chosen.row.goodsId) +
+            tradeGoodsName(item.goodsId) +
             " available.";
+          return;
         }
+        sourceUsed[sourceKey] = used + item.quantity;
+
+        var extraStock = 0;
+        linesBySection[item.sectionKey].forEach(function (prior) {
+          if (prior.toEndpoint.itemNo === toEndpoint.itemNo && prior.goodsId === item.goodsId) {
+            extraStock += prior.quantity;
+          }
+        });
+        var calcRow = null;
+        ($scope.tradingCalcRows || []).forEach(function (row) {
+          if (!calcRow && toInt(row.goodsId, null) === item.goodsId) {
+            calcRow = row;
+          }
+        });
+        linesBySection[item.sectionKey].push({
+          goodsId: item.goodsId,
+          quantity: item.quantity,
+          fromLabel: item.fromLabel,
+          toLabel: item.toLabel,
+          fromEndpoint: fromEndpoint,
+          toEndpoint: toEndpoint,
+          good: {
+            row: {
+              goodsId: item.goodsId,
+              goodsFactor: calcRow ? calcRow.goodsFactor : item.goodsFactor,
+            },
+            quantity: item.quantity,
+            cityEndpoint: toEndpoint,
+            extraStock: extraStock,
+          },
+        });
       });
-      if (overLimit) {
-        setTradeSyncMessage(overLimit, "warning");
-        return;
-      }
-
-      var slots = [];
-      var skipped = [];
-      if ($scope.autoTradeUseTs17) {
-        var ts17Reason = getTs17BlockReason(fromEndpoint, toEndpoint);
-        if (ts17Reason) {
-          skipped.push(ts17Reason);
-        } else {
-          slots = slots.concat(listEmptyTradeOrderSlots("ts17"));
-        }
-      }
-      if ($scope.autoTradeUseTs19) {
-        if (fromEndpoint.sphere !== toEndpoint.sphere) {
-          skipped.push("TS19 needs both items in the same sphere.");
-        } else {
-          slots = slots.concat(listEmptyTradeOrderSlots("ts19"));
-        }
-      }
-      if (!slots.length) {
-        setTradeSyncMessage(
-          skipped.length ? skipped[0] : "No empty orders in the selected trade sections.",
-          "warning",
-        );
-        return;
-      }
-
-      var best = findBestAutoSell(selectedRows, slots.length, toEndpoint);
-      if (!best) {
-        setTradeSyncMessage(
-          selectedRows.length + " goods need at least " + selectedRows.length + " empty orders.",
-          "warning",
-        );
+      if (blocked) {
+        $scope.autoTradeCalculating = false;
+        setTradeSyncMessage(blocked, "warning");
         return;
       }
 
       var recordsBySection = { ts17: [], ts19: [] };
-      var slotIndex = 0;
-      best.plans.forEach(function (plan) {
-        plan.parts.forEach(function (qty) {
-          var slot = slots[slotIndex];
-          slotIndex += 1;
-          recordsBySection[slot.sectionKey].push({
-            goods: plan.row.goodsId,
-            quantity: qty,
-            fromNo: fromEndpoint.itemNo,
-            toNo: toEndpoint.itemNo,
-            rowMarker: tradeRowMarker,
-          });
-        });
-      });
-
-      var soldParts = best.plans.map(function (plan) {
-        return (
-          plan.quantity +
-          " " +
-          tradeGoodsName(plan.row.goodsId) +
-          " as " +
-          describeAutoSellSplit(plan.parts)
+      var soldParts = [];
+      var louis = 0;
+      var attempts = 0;
+      var sectionProblem = null;
+      try {
+      ["ts17", "ts19"].forEach(function (sectionKey) {
+        var lines = linesBySection[sectionKey];
+        if (!lines.length || sectionProblem) {
+          return;
+        }
+        var slots = listEmptyTradeOrderSlots(sectionKey);
+        if (slots.length < lines.length) {
+          sectionProblem =
+            $scope.autoTradeSectionLabel(sectionKey) +
+            " needs at least " +
+            lines.length +
+            " empty orders.";
+          return;
+        }
+        var best = findBestAutoSell(
+          lines.map(function (line) {
+            return line.good;
+          }),
+          slots.length,
+          lines[0].toEndpoint,
         );
+        if (!best) {
+          sectionProblem =
+            $scope.autoTradeSectionLabel(sectionKey) +
+            " needs at least " +
+            lines.length +
+            " empty orders.";
+          return;
+        }
+        var slotIndex = 0;
+        best.plans.forEach(function (plan, index) {
+          var line = lines[index];
+          plan.parts.forEach(function (qty) {
+            recordsBySection[sectionKey].push({
+              goods: line.goodsId,
+              quantity: qty,
+              fromNo: line.fromEndpoint.itemNo,
+              toNo: line.toEndpoint.itemNo,
+              rowMarker: tradeRowMarker,
+            });
+            slotIndex += 1;
+          });
+          soldParts.push(
+            line.quantity +
+              " " +
+              tradeGoodsName(line.goodsId) +
+              " from " +
+              line.fromLabel +
+              " to " +
+              line.toLabel +
+              " as " +
+              describeAutoSellSplit(plan.parts),
+          );
+        });
+        if (slotIndex > slots.length) {
+          sectionProblem = "Not enough empty orders.";
+          return;
+        }
+        louis += best.louis;
+        attempts += best.attempts;
       });
-      var soldText = soldParts[0];
-      if (soldParts.length === 2) {
-        soldText = soldParts[0] + " and " + soldParts[1];
-      } else if (soldParts.length > 2) {
-        soldText = soldParts.slice(0, soldParts.length - 1).join(", ") + " and " + soldParts[soldParts.length - 1];
+      } catch (err) {
+        $scope.autoTradeCalculating = false;
+        setTradeSyncMessage("Failed to calculate the trade.", "danger");
+        return;
       }
-      var triedNote =
-        best.plans.length > 1
-          ? " Tried " + best.attempts + " ways to share the empty orders."
-          : "";
-      var skippedNote = skipped.length ? " " + skipped[0] : "";
+      if (sectionProblem) {
+        $scope.autoTradeCalculating = false;
+        setTradeSyncMessage(sectionProblem, "warning");
+        return;
+      }
 
+      var triedNote = attempts > 1 ? " Tried " + attempts + " ways to share the empty orders." : "";
+      var savedQueue = angular.copy(queue);
+      var writtenOrders = [];
       writeAutoSellSection("ts17", recordsBySection.ts17)
-        .then(function () {
+        .then(function (writtenTs17) {
+          writtenOrders = writtenOrders.concat(writtenTs17 || []);
           return writeAutoSellSection("ts19", recordsBySection.ts19);
         })
-        .then(function () {
+        .then(function (writtenTs19) {
+          writtenOrders = writtenOrders.concat(writtenTs19 || []);
+          $scope.lastAutoTradeUndo = {
+            queue: savedQueue,
+            written: writtenOrders,
+          };
+          $scope.autoTradeQueue = [];
           setTradeSyncMessage(
             "Sold " +
-              soldText +
+              joinTradePhrases(soldParts) +
               ". Return " +
-              best.louis.toLocaleString("en-GB") +
+              louis.toLocaleString("en-GB") +
               " Louis d'or." +
-              triedNote +
-              skippedNote,
-            skipped.length ? "warning" : "success",
+              triedNote,
+            "success",
           );
           return loadTradeTurnSheetRows();
         }, function () {
           setTradeSyncMessage("Failed to write the sell orders.", "danger");
+        })
+        .finally(function () {
+          $scope.autoTradeCalculating = false;
         });
     };
 
@@ -2792,6 +3137,8 @@ austerlitzModule.controller(
     }
 
     $scope.initTrade = function () {
+      $scope.autoTradeQueue = [];
+      $scope.lastAutoTradeUndo = null;
       if (
         !$scope.masterData ||
         !$scope.masterData.turnId ||

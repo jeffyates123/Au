@@ -1865,6 +1865,25 @@ textarea {
     border-right: 1px solid #d9d2c6;
 }
 
+.autoTradeSplit {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.autoTradeSplitPane {
+    flex: 1 1 50%;
+    min-width: 0;
+}
+
+.autoTradeQueueActions {
+    white-space: nowrap;
+}
+
+.autoTradeQueueActions .btn {
+    margin: 0 2px;
+}
+
 .tradeCalcInput {
     max-width: 78px;
     margin: 0 auto;
