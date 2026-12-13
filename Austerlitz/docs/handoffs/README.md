@@ -17,7 +17,7 @@ Use this index before changing an application feature. Read only the matching sc
 | Economy: Europe, Caribbean, India. Tax Revenue is the first Intelligence tab | [Economy](economy.md) |
 | Army: Set-Up Brigades, Existing Army, Intelligence | [Army](army.md) |
 | Navy: Set-Up Navy, Existing Navy | [Navy](navy.md) |
-| Trade: Trading, Baggage Trains, Merchant Ships, Trading Cities, Transport Goods | [Trade](trade.md) |
+| Trade: Trading, Auto-Trading, Baggage Trains, Merchant Ships, Trading Cities, Transport Goods | [Trade](trade.md) |
 | Math Battles and Stats | [Math battles](math-battles.md) |
 | Sea Battles | [Sea battles](sea-battles.md) |
 | Turn Maps and TS18 movement | [Turn maps](turn-maps.md) |

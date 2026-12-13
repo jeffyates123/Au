@@ -14,6 +14,14 @@
         <button
           type="button"
           class="landUnitsTabButton"
+          ng-class="{ active: activeTradeTab === 'autoTrading' }"
+          ng-click="selectTradeTab('autoTrading')"
+        >
+          Auto-Trading
+        </button>
+        <button
+          type="button"
+          class="landUnitsTabButton"
           ng-class="{ active: activeTradeTab === 'baggageTrains' }"
           ng-click="selectTradeTab('baggageTrains')"
         >
@@ -564,6 +572,328 @@
                 +Trade2
               </button>
             </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tradeTurnSheetsGrid">
+      <div class="tradeTurnSheetsPane">
+        <div class="tradeTurnSheetsPaneTitle">TS17 - Trade and Loading 1</div>
+        <div class="landUnitsTableWrap">
+          <table class="table landUnitsTable tradeTurnSheetsTable">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Gds</th>
+                <th>Qty</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Del</th>
+                <th>Order</th>
+                <th>Gds</th>
+                <th>Qty</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Del</th>
+                <th>Order</th>
+                <th>Gds</th>
+                <th>Qty</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Del</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr ng-repeat="triplet in ts17Triplets track by $index">
+                <td class="tradeOrderCell">{{triplet[0] ? triplet[0].orderNo : ($index + 1)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
+                <td>{{triplet[0] && triplet[0].from != null ? triplet[0].from : ''}}</td>
+                <td>{{triplet[0] && triplet[0].to != null ? triplet[0].to : ''}}</td>
+                <td class="tradeOrderDeleteCell">
+                  <button
+                    type="button"
+                    class="tradeOrderDelete"
+                    title="Delete order"
+                    ng-if="tradeOrderHasValues(triplet[0])"
+                    ng-click="deleteTradeOrder('ts17', triplet[0])"
+                    ng-disabled="tradeOrderDeleting"
+                  >
+                    &times;
+                  </button>
+                </td>
+                <td class="tradeOrderCell">{{triplet[1] ? triplet[1].orderNo : ($index + 7)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
+                <td>{{triplet[1] && triplet[1].from != null ? triplet[1].from : ''}}</td>
+                <td>{{triplet[1] && triplet[1].to != null ? triplet[1].to : ''}}</td>
+                <td class="tradeOrderDeleteCell">
+                  <button
+                    type="button"
+                    class="tradeOrderDelete"
+                    title="Delete order"
+                    ng-if="tradeOrderHasValues(triplet[1])"
+                    ng-click="deleteTradeOrder('ts17', triplet[1])"
+                    ng-disabled="tradeOrderDeleting"
+                  >
+                    &times;
+                  </button>
+                </td>
+                <td class="tradeOrderCell">{{triplet[2] ? triplet[2].orderNo : ($index + 13)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
+                <td>{{triplet[2] && triplet[2].from != null ? triplet[2].from : ''}}</td>
+                <td>{{triplet[2] && triplet[2].to != null ? triplet[2].to : ''}}</td>
+                <td class="tradeOrderDeleteCell">
+                  <button
+                    type="button"
+                    class="tradeOrderDelete"
+                    title="Delete order"
+                    ng-if="tradeOrderHasValues(triplet[2])"
+                    ng-click="deleteTradeOrder('ts17', triplet[2])"
+                    ng-disabled="tradeOrderDeleting"
+                  >
+                    &times;
+                  </button>
+                </td>
+              </tr>
+              <tr ng-if="!ts17Rows || ts17Rows.length === 0">
+                <td colspan="18" class="text-muted">No TS17 rows found for this turn.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tradeTurnSheetsPane">
+        <div class="tradeTurnSheetsPaneTitle">TS19 - Trade and Loading 2</div>
+        <div class="landUnitsTableWrap">
+          <table class="table landUnitsTable tradeTurnSheetsTable">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Gds</th>
+                <th>Qty</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Del</th>
+                <th>Order</th>
+                <th>Gds</th>
+                <th>Qty</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Del</th>
+                <th>Order</th>
+                <th>Gds</th>
+                <th>Qty</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Del</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr ng-repeat="triplet in ts19Triplets track by $index">
+                <td class="tradeOrderCell">{{triplet[0] ? triplet[0].orderNo : ($index + 1)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[0] && triplet[0].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[0] && triplet[0].quantity)}}</td>
+                <td>{{triplet[0] && triplet[0].source != null ? triplet[0].source : ''}}</td>
+                <td>{{triplet[0] && triplet[0].destination != null ? triplet[0].destination : ''}}</td>
+                <td class="tradeOrderDeleteCell">
+                  <button
+                    type="button"
+                    class="tradeOrderDelete"
+                    title="Delete order"
+                    ng-if="tradeOrderHasValues(triplet[0])"
+                    ng-click="deleteTradeOrder('ts19', triplet[0])"
+                    ng-disabled="tradeOrderDeleting"
+                  >
+                    &times;
+                  </button>
+                </td>
+                <td class="tradeOrderCell">{{triplet[1] ? triplet[1].orderNo : ($index + 7)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[1] && triplet[1].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[1] && triplet[1].quantity)}}</td>
+                <td>{{triplet[1] && triplet[1].source != null ? triplet[1].source : ''}}</td>
+                <td>{{triplet[1] && triplet[1].destination != null ? triplet[1].destination : ''}}</td>
+                <td class="tradeOrderDeleteCell">
+                  <button
+                    type="button"
+                    class="tradeOrderDelete"
+                    title="Delete order"
+                    ng-if="tradeOrderHasValues(triplet[1])"
+                    ng-click="deleteTradeOrder('ts19', triplet[1])"
+                    ng-disabled="tradeOrderDeleting"
+                  >
+                    &times;
+                  </button>
+                </td>
+                <td class="tradeOrderCell">{{triplet[2] ? triplet[2].orderNo : ($index + 13)}}</td>
+                <td>{{formatTurnSheetGoods(triplet[2] && triplet[2].goods)}}</td>
+                <td>{{formatTurnSheetQuantity(triplet[2] && triplet[2].quantity)}}</td>
+                <td>{{triplet[2] && triplet[2].source != null ? triplet[2].source : ''}}</td>
+                <td>{{triplet[2] && triplet[2].destination != null ? triplet[2].destination : ''}}</td>
+                <td class="tradeOrderDeleteCell">
+                  <button
+                    type="button"
+                    class="tradeOrderDelete"
+                    title="Delete order"
+                    ng-if="tradeOrderHasValues(triplet[2])"
+                    ng-click="deleteTradeOrder('ts19', triplet[2])"
+                    ng-disabled="tradeOrderDeleting"
+                  >
+                    &times;
+                  </button>
+                </td>
+              </tr>
+              <tr ng-if="!ts19Rows || ts19Rows.length === 0">
+                <td colspan="18" class="text-muted">No TS19 rows found for this turn.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="landUnitsTabPane" ng-show="activeTradeTab === 'autoTrading'">
+        <p class="text-muted">Enter a Qty for any goods to sell. Calculate Trade shares the empty orders across them and keeps the best Louis d'or return.</p>
+    <div class="tradeCalculatorHeader">
+      <div class="tradePhasePicker">
+        <button
+          type="button"
+          class="btn btn-sm"
+          ng-class="getTradePickButtonClass('from')"
+          ng-click="openTradePicker('from')"
+        >
+          {{getTradePickButtonLabel('from')}}
+        </button>
+        <button
+          type="button"
+          class="btn btn-default btn-sm"
+          ng-click="switchTradePicks()"
+          ng-disabled="!selectedTradeFrom && !selectedTradeTo"
+          title="Switch From and To"
+          aria-label="Switch From and To"
+        >
+          <span class="tradeSwitchIcon" aria-hidden="true">&#8646;</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          ng-class="getTradePickButtonClass('to')"
+          ng-click="openTradePicker('to')"
+        >
+          {{getTradePickButtonLabel('to')}}
+        </button>
+      </div>
+      <div class="tradeCalculatorActions">
+        <button
+          type="button"
+          class="btn btn-default btn-sm"
+          ng-click="clearTradingGridInputs()"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          ng-click="calculateAutoTrade()"
+          ng-disabled="!isTradeReadyForInput()"
+        >
+          Calculate Trade
+        </button>
+        <button
+          type="button"
+          class="btn btn-default btn-sm"
+          ng-click="toggleAutoTradeSection('ts17')"
+          ng-style="getTradeBoardToggleStyle(autoTradeUseTs17)"
+        >
+          Trade 1
+        </button>
+        <button
+          type="button"
+          class="btn btn-default btn-sm"
+          ng-click="toggleAutoTradeSection('ts19')"
+          ng-style="getTradeBoardToggleStyle(autoTradeUseTs19)"
+        >
+          Trade 2
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="alert tradeSyncAlert"
+      ng-class="{
+        'alert-warning': tradeSyncMessageType === 'warning',
+        'alert-danger': tradeSyncMessageType === 'danger',
+        'alert-success': tradeSyncMessageType === 'success'
+      }"
+      ng-show="tradeSyncMessage"
+    >
+      {{tradeSyncMessage}}
+    </div>
+
+    <div class="alert alert-info" ng-show="!selectedTradeFrom && !selectedTradeTo">
+      Pick From or Pick To to begin.
+    </div>
+    <div class="alert alert-info" ng-show="selectedTradeFrom && !selectedTradeTo">
+      Pick To in the same sphere.
+    </div>
+    <div class="alert alert-info" ng-show="selectedTradeTo && !selectedTradeFrom">
+      Pick From in the same sphere.
+    </div>
+
+    <div
+      class="alert"
+      ng-class="tradePositionHintIsWarning() ? 'alert-warning' : 'alert-info'"
+      ng-show="isTradeReadyForInput() && !tradeSyncMessage && tradePositionHintIsWarning()"
+    >
+      {{getTradePositionHint()}}
+    </div>
+
+    <div class="landUnitsTableWrap" ng-show="isTradeReadyForInput()">
+      <p
+        class="text-muted"
+        ng-if="isCarrierTradeEndpoint('from') || isCarrierTradeEndpoint('to')"
+      >
+        <span ng-if="isCarrierTradeEndpoint('from')">
+          {{getCarrierTradeMoneyBalance('from').label}} Money on hand:
+          {{getCarrierTradeMoneyBalance('from').money}}
+        </span>
+        <span ng-if="isCarrierTradeEndpoint('from') && isCarrierTradeEndpoint('to')">
+          &nbsp;|&nbsp;
+        </span>
+        <span ng-if="isCarrierTradeEndpoint('to')">
+          {{getCarrierTradeMoneyBalance('to').label}} Money on hand:
+          {{getCarrierTradeMoneyBalance('to').money}}
+        </span>
+      </p>
+      <table class="table landUnitsTable tradeCalculatorTable">
+        <thead>
+          <tr>
+            <th>Id</th>
+            <th>Good</th>
+            <th>Available</th>
+            <th>Qty</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="row in getAutoTradeSellRows() track by row.key">
+            <td>{{getTradingGoodsCode(row)}}</td>
+            <td>{{row.label}}</td>
+            <td>{{row.fromStock}}</td>
+            <td>
+              <input
+                type="number"
+                min="0"
+                ng-attr-max="{{row.fromStock}}"
+                class="form-control input-sm tradeCalcInput"
+                ng-model="autoSellQtyByGoodsId[row.goodsId]"
+              />
+            </td>
+          </tr>
+          <tr ng-if="getAutoTradeSellRows().length === 0">
+            <td colspan="4" class="text-muted">No goods available to sell.</td>
           </tr>
         </tbody>
       </table>

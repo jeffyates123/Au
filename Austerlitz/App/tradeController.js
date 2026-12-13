@@ -19,6 +19,7 @@ austerlitzModule.controller(
       merchantShips: true,
       tradingCities: true,
       trading: true,
+      autoTrading: true,
       transportGoods: true,
     };
     var tradingGoodsConfig = tradeGoodsFactory.tradingGoodsConfig || [];
@@ -177,6 +178,7 @@ austerlitzModule.controller(
         row.qty = null;
         row.n = null;
       });
+      $scope.autoSellQtyByGoodsId = {};
     }
 
     function getSphereForCoordinates(x, y) {
@@ -2003,6 +2005,479 @@ austerlitzModule.controller(
         label: tradeEndpointLabel(endpoint),
         money: Math.max(0, projectGoodsQty(endpoint, moneyGoodsId)),
       };
+    };
+
+    $scope.autoTradeUseTs17 = false;
+    $scope.autoTradeUseTs19 = false;
+    $scope.autoSellQtyByGoodsId = {};
+
+    $scope.toggleAutoTradeSection = function (sectionKey) {
+      if (sectionKey === "ts17") {
+        $scope.autoTradeUseTs17 = !$scope.autoTradeUseTs17;
+        return;
+      }
+      if (sectionKey === "ts19") {
+        $scope.autoTradeUseTs19 = !$scope.autoTradeUseTs19;
+      }
+    };
+
+    $scope.getAutoTradeSellRows = function () {
+      return $scope.getTradingEntryRows().filter(function (row) {
+        var goodsId = toInt(row && row.goodsId, null);
+        return goodsId != null && goodsId !== moneyGoodsId && Math.max(0, toInt(row && row.fromStock, 0)) > 0;
+      });
+    };
+
+    function listEmptyTradeOrderSlots(sectionKey) {
+      var byOrderNo = {};
+      (getTurnSheetRows(sectionKey) || []).forEach(function (row) {
+        var orderNo = toInt(row && row.orderNo, null);
+        if (orderNo != null) {
+          byOrderNo[orderNo] = row;
+        }
+      });
+      var slots = [];
+      for (var orderNo = 1; orderNo <= tradeTurnSheetMaxRows; orderNo++) {
+        var row = byOrderNo[orderNo];
+        if (!row || !toOccupiedInt(row.goods, null) || !toOccupiedInt(row.quantity, null)) {
+          slots.push({ sectionKey: sectionKey, orderNo: orderNo });
+        }
+      }
+      return slots;
+    }
+
+    function evenSplitAscending(total, slotCount) {
+      var count = Math.min(slotCount, total);
+      var quantities = [];
+      if (count <= 0) {
+        return quantities;
+      }
+      var base = Math.floor(total / count);
+      var extra = total - base * count;
+      var i;
+      for (i = 0; i < count - extra; i++) {
+        quantities.push(base);
+      }
+      for (i = 0; i < extra; i++) {
+        quantities.push(base + 1);
+      }
+      return quantities;
+    }
+
+    function sellReturnFromStock(row, quantities, stock, rate) {
+      var runningStock = Math.max(0, stock);
+      var totalSell = 0;
+      (quantities || []).forEach(function (qty) {
+        var values = tradePriceFactory.calculate({
+          goodsFactor: row.goodsFactor,
+          stock: runningStock,
+          directBuyQty: 0,
+          qty: qty,
+          n: 1,
+          rate: rate,
+        });
+        totalSell += values.totalSell;
+        runningStock += qty;
+      });
+      return totalSell;
+    }
+
+    function citySellQuote(row, cityEndpoint) {
+      return {
+        stock: Math.max(0, projectGoodsQty(cityEndpoint, row && row.goodsId)),
+        rate: Math.max(0, toNumber(cityEndpoint && cityEndpoint.rate, 0)),
+      };
+    }
+
+    function bestSellQuantities(row, quantity, slotCount, quote) {
+      var quantities = evenSplitAscending(quantity, slotCount);
+      var guard = 0;
+      while (quantities.length > 1 && guard < 100000) {
+        guard++;
+        var current = sellReturnFromStock(row, quantities, quote.stock, quote.rate);
+        var improved = false;
+        for (var from = 0; from < quantities.length && !improved; from++) {
+          if (quantities[from] <= 1) {
+            continue;
+          }
+          for (var to = 0; to < quantities.length; to++) {
+            if (to === from) {
+              continue;
+            }
+            quantities[from] -= 1;
+            quantities[to] += 1;
+            if (sellReturnFromStock(row, quantities, quote.stock, quote.rate) > current) {
+              improved = true;
+              break;
+            }
+            quantities[from] += 1;
+            quantities[to] -= 1;
+          }
+        }
+        if (!improved) {
+          break;
+        }
+      }
+      return quantities;
+    }
+
+    function sellCurve(good, quote, maxOrders) {
+      var curve = [];
+      var limit = Math.min(maxOrders, good.quantity);
+      for (var orderCount = 1; orderCount <= limit; orderCount++) {
+        var parts = bestSellQuantities(good.row, good.quantity, orderCount, quote);
+        curve[orderCount] = {
+          parts: parts,
+          louis: sellReturnFromStock(good.row, parts, quote.stock, quote.rate),
+        };
+      }
+      return curve;
+    }
+
+    function countSlotShares(maxOrders, usable) {
+      var memo = {};
+      function walk(index, remaining) {
+        var key = index + ":" + remaining;
+        if (memo[key] != null) {
+          return memo[key];
+        }
+        var total = 0;
+        if (index === maxOrders.length - 1) {
+          total = remaining >= 1 && remaining <= maxOrders[index] ? 1 : 0;
+        } else {
+          var minRest = maxOrders.length - index - 1;
+          var highest = Math.min(maxOrders[index], remaining - minRest);
+          for (var orderCount = 1; orderCount <= highest; orderCount++) {
+            total += walk(index + 1, remaining - orderCount);
+          }
+        }
+        memo[key] = total;
+        return total;
+      }
+      return walk(0, usable);
+    }
+
+    function allocationLouis(curves, counts) {
+      var total = 0;
+      for (var i = 0; i < counts.length; i++) {
+        total += curves[i][counts[i]].louis;
+      }
+      return total;
+    }
+
+    function plansFromCounts(goods, curves, counts, louis, attempts) {
+      return {
+        plans: goods.map(function (good, index) {
+          return {
+            row: good.row,
+            quantity: good.quantity,
+            parts: curves[index][counts[index]].parts,
+          };
+        }),
+        louis: louis,
+        attempts: attempts,
+      };
+    }
+
+    function findBestAutoSell(goods, slotCount, cityEndpoint) {
+      var quotes = goods.map(function (good) {
+        return citySellQuote(good.row, cityEndpoint);
+      });
+      var quantitySum = 0;
+      goods.forEach(function (good) {
+        quantitySum += good.quantity;
+      });
+      var usable = Math.min(slotCount, quantitySum);
+      if (goods.length > 1 && usable < goods.length) {
+        return null;
+      }
+
+      var maxOrders = goods.map(function (good) {
+        return Math.min(good.quantity, usable);
+      });
+      var curves = goods.map(function (good, index) {
+        return sellCurve(good, quotes[index], maxOrders[index]);
+      });
+      if (goods.length === 1) {
+        var onlyCount = maxOrders[0];
+        return plansFromCounts(goods, curves, [onlyCount], curves[0][onlyCount].louis, 1);
+      }
+
+      var shareCount = countSlotShares(maxOrders, usable);
+      if (!shareCount) {
+        return null;
+      }
+
+      var bestCounts = null;
+      var bestLouis = -1;
+      var attempts = 0;
+      function consider(counts) {
+        attempts++;
+        var louis = allocationLouis(curves, counts);
+        if (louis > bestLouis) {
+          bestLouis = louis;
+          bestCounts = counts.slice();
+        }
+      }
+
+      if (shareCount <= 50000) {
+        var counts = [];
+        (function walk(index, remaining) {
+          if (index === goods.length - 1) {
+            counts[index] = remaining;
+            consider(counts);
+            return;
+          }
+          var minRest = goods.length - index - 1;
+          var highest = Math.min(maxOrders[index], remaining - minRest);
+          for (var orderCount = 1; orderCount <= highest; orderCount++) {
+            counts[index] = orderCount;
+            walk(index + 1, remaining - orderCount);
+          }
+        })(0, usable);
+      } else {
+        var greedyCounts = [];
+        for (var i = 0; i < goods.length; i++) {
+          greedyCounts.push(1);
+        }
+        var assigned = goods.length;
+        consider(greedyCounts);
+        while (assigned < usable) {
+          var pick = -1;
+          var gain = -1;
+          for (var goodIndex = 0; goodIndex < goods.length; goodIndex++) {
+            if (greedyCounts[goodIndex] >= maxOrders[goodIndex]) {
+              continue;
+            }
+            var nextGain =
+              curves[goodIndex][greedyCounts[goodIndex] + 1].louis -
+              curves[goodIndex][greedyCounts[goodIndex]].louis;
+            if (nextGain > gain) {
+              gain = nextGain;
+              pick = goodIndex;
+            }
+          }
+          if (pick < 0) {
+            break;
+          }
+          greedyCounts[pick] += 1;
+          assigned += 1;
+          consider(greedyCounts);
+        }
+        var improved = true;
+        while (improved) {
+          improved = false;
+          for (var from = 0; from < goods.length; from++) {
+            if (greedyCounts[from] <= 1) {
+              continue;
+            }
+            for (var to = 0; to < goods.length; to++) {
+              if (to === from || greedyCounts[to] >= maxOrders[to]) {
+                continue;
+              }
+              greedyCounts[from] -= 1;
+              greedyCounts[to] += 1;
+              var movedLouis = allocationLouis(curves, greedyCounts);
+              if (movedLouis > bestLouis) {
+                consider(greedyCounts);
+                improved = true;
+              } else {
+                greedyCounts[from] += 1;
+                greedyCounts[to] -= 1;
+              }
+            }
+          }
+        }
+      }
+
+      return plansFromCounts(goods, curves, bestCounts, bestLouis, attempts);
+    }
+
+    function describeAutoSellSplit(quantities) {
+      if (!quantities || !quantities.length) {
+        return "no orders";
+      }
+      if (quantities.length === 1) {
+        return "1 order of " + quantities[0];
+      }
+      var head = quantities[0];
+      var last = quantities[quantities.length - 1];
+      var headsMatch = true;
+      for (var i = 0; i < quantities.length - 1; i++) {
+        if (quantities[i] !== head) {
+          headsMatch = false;
+        }
+      }
+      if (headsMatch && last === head) {
+        return quantities.length + " orders of " + head;
+      }
+      if (headsMatch) {
+        var leadCount = quantities.length - 1;
+        var leadLabel = leadCount === 1 ? "1 order" : leadCount + " orders";
+        return leadLabel + " of " + head + " and a last order of " + last;
+      }
+      var rising = true;
+      for (var j = 1; j < quantities.length; j++) {
+        if (quantities[j] < quantities[j - 1]) {
+          rising = false;
+        }
+      }
+      if (rising) {
+        return quantities.length + " orders from " + quantities[0] + " up to " + last;
+      }
+      return quantities.length + " orders";
+    }
+
+    function writeAutoSellSection(sectionKey, records) {
+      if (!records.length) {
+        return $q.when(true);
+      }
+      var writable = getWritableRowsWithCapacityCheck(sectionKey, records);
+      if (!writable.hasCapacity) {
+        return $q.reject("Not enough empty rows.");
+      }
+      return turnSheetFactory.postTSRecords(writable.rows, getPostTypeForSection(sectionKey)).then(function () {
+        setTurnSheetRows(sectionKey, writable.rows);
+      });
+    }
+
+    $scope.calculateAutoTrade = function () {
+      if (!$scope.isTradeReadyForInput()) {
+        return;
+      }
+      clearTradeSyncMessage();
+      refreshTradingCalcStocks();
+      var fromEndpoint = currentTradeEndpoint($scope.selectedTradeFrom);
+      var toEndpoint = currentTradeEndpoint($scope.selectedTradeTo);
+      if (!toEndpoint || toEndpoint.kind !== "city") {
+        window.alert("You must be selling to a trade city.");
+        return;
+      }
+      if (!$scope.autoTradeUseTs17 && !$scope.autoTradeUseTs19) {
+        window.alert("Choose Trade 1 or Trade 2.");
+        return;
+      }
+
+      var selectedRows = [];
+      $scope.getAutoTradeSellRows().forEach(function (row) {
+        var goodsId = toInt(row.goodsId, null);
+        var quantity = Math.max(0, Math.round(toNumber($scope.autoSellQtyByGoodsId[goodsId], 0)));
+        if (quantity > 0) {
+          selectedRows.push({ row: row, quantity: quantity });
+        }
+      });
+      if (!selectedRows.length) {
+        setTradeSyncMessage("Enter a quantity to sell.", "warning");
+        return;
+      }
+      var overLimit = null;
+      selectedRows.forEach(function (chosen) {
+        var available = Math.max(0, toInt(chosen.row.fromStock, 0));
+        if (!overLimit && chosen.quantity > available) {
+          overLimit =
+            tradeEndpointLabel(fromEndpoint) +
+            " has " +
+            available +
+            " " +
+            tradeGoodsName(chosen.row.goodsId) +
+            " available.";
+        }
+      });
+      if (overLimit) {
+        setTradeSyncMessage(overLimit, "warning");
+        return;
+      }
+
+      var slots = [];
+      var skipped = [];
+      if ($scope.autoTradeUseTs17) {
+        var ts17Reason = getTs17BlockReason(fromEndpoint, toEndpoint);
+        if (ts17Reason) {
+          skipped.push(ts17Reason);
+        } else {
+          slots = slots.concat(listEmptyTradeOrderSlots("ts17"));
+        }
+      }
+      if ($scope.autoTradeUseTs19) {
+        if (fromEndpoint.sphere !== toEndpoint.sphere) {
+          skipped.push("TS19 needs both items in the same sphere.");
+        } else {
+          slots = slots.concat(listEmptyTradeOrderSlots("ts19"));
+        }
+      }
+      if (!slots.length) {
+        setTradeSyncMessage(
+          skipped.length ? skipped[0] : "No empty orders in the selected trade sections.",
+          "warning",
+        );
+        return;
+      }
+
+      var best = findBestAutoSell(selectedRows, slots.length, toEndpoint);
+      if (!best) {
+        setTradeSyncMessage(
+          selectedRows.length + " goods need at least " + selectedRows.length + " empty orders.",
+          "warning",
+        );
+        return;
+      }
+
+      var recordsBySection = { ts17: [], ts19: [] };
+      var slotIndex = 0;
+      best.plans.forEach(function (plan) {
+        plan.parts.forEach(function (qty) {
+          var slot = slots[slotIndex];
+          slotIndex += 1;
+          recordsBySection[slot.sectionKey].push({
+            goods: plan.row.goodsId,
+            quantity: qty,
+            fromNo: fromEndpoint.itemNo,
+            toNo: toEndpoint.itemNo,
+            rowMarker: tradeRowMarker,
+          });
+        });
+      });
+
+      var soldParts = best.plans.map(function (plan) {
+        return (
+          plan.quantity +
+          " " +
+          tradeGoodsName(plan.row.goodsId) +
+          " as " +
+          describeAutoSellSplit(plan.parts)
+        );
+      });
+      var soldText = soldParts[0];
+      if (soldParts.length === 2) {
+        soldText = soldParts[0] + " and " + soldParts[1];
+      } else if (soldParts.length > 2) {
+        soldText = soldParts.slice(0, soldParts.length - 1).join(", ") + " and " + soldParts[soldParts.length - 1];
+      }
+      var triedNote =
+        best.plans.length > 1
+          ? " Tried " + best.attempts + " ways to share the empty orders."
+          : "";
+      var skippedNote = skipped.length ? " " + skipped[0] : "";
+
+      writeAutoSellSection("ts17", recordsBySection.ts17)
+        .then(function () {
+          return writeAutoSellSection("ts19", recordsBySection.ts19);
+        })
+        .then(function () {
+          setTradeSyncMessage(
+            "Sold " +
+              soldText +
+              ". Return " +
+              best.louis.toLocaleString("en-GB") +
+              " Louis d'or." +
+              triedNote +
+              skippedNote,
+            skipped.length ? "warning" : "success",
+          );
+          return loadTradeTurnSheetRows();
+        }, function () {
+          setTradeSyncMessage("Failed to write the sell orders.", "danger");
+        });
     };
 
     $scope.calculateTrade = function () {
