@@ -756,9 +756,14 @@
   </div>
 
   <div class="landUnitsTabPane" ng-show="activeTradeTab === 'autoTrading'">
-        <p class="text-muted">Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale.</p>
     <div class="tradeCalculatorHeader">
       <div class="tradePhasePicker">
+        <button
+          type="button"
+          class="screenUsageInfo"
+          title="Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale."
+          aria-label="Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale."
+        >i</button>
         <button
           type="button"
           class="btn btn-sm"
@@ -883,6 +888,7 @@
                 <th>Good</th>
                 <th>Available</th>
                 <th>Qty</th>
+                <th>Existing</th>
                 <th>+Trade1</th>
                 <th>+Trade2</th>
               </tr>
@@ -901,6 +907,7 @@
                     ng-model="autoSellQtyByGoodsId[row.goodsId]"
                   />
                 </td>
+                <td>{{row.toStock}}</td>
                 <td>
                   <button
                     type="button"
@@ -921,7 +928,7 @@
                 </td>
               </tr>
               <tr ng-if="getAutoTradeSellRows().length === 0">
-                <td colspan="6" class="text-muted">No goods available to sell.</td>
+                <td colspan="7" class="text-muted">No goods available to sell.</td>
               </tr>
             </tbody>
           </table>

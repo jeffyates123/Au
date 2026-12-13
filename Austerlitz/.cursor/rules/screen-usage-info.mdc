@@ -1,0 +1,22 @@
+---
+description: Keep how-to text off screens and put it on a small (i) icon
+alwaysApply: true
+---
+
+# Screen usage text
+
+Do not put sentences on a screen that explain how to use it. Empty states, labels, warnings, and data stay on the screen. Usage notes go on a small `(i)` icon.
+
+- Use a round `i` button with class `screenUsageInfo`.
+- Put the usage text in `title` and `aria-label`.
+- Place the icon at the start of that screen’s header, next to the controls it describes.
+- One icon per screen. Keep the text short.
+
+```html
+<button
+  type="button"
+  class="screenUsageInfo"
+  title="Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale."
+  aria-label="Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale."
+>i</button>
+```
