@@ -862,24 +862,25 @@
       {{getTradePositionHint()}}
     </div>
 
+    <p
+      class="text-muted"
+      ng-if="isTradeReadyForInput() && (isCarrierTradeEndpoint('from') || isCarrierTradeEndpoint('to'))"
+    >
+      <span ng-if="isCarrierTradeEndpoint('from')">
+        {{getCarrierTradeMoneyBalance('from').label}} Money on hand:
+        {{getCarrierTradeMoneyBalance('from').money}}
+      </span>
+      <span ng-if="isCarrierTradeEndpoint('from') && isCarrierTradeEndpoint('to')">
+        &nbsp;|&nbsp;
+      </span>
+      <span ng-if="isCarrierTradeEndpoint('to')">
+        {{getCarrierTradeMoneyBalance('to').label}} Money on hand:
+        {{getCarrierTradeMoneyBalance('to').money}}
+      </span>
+    </p>
     <div class="autoTradeSplit" ng-show="isTradeReadyForInput() || autoTradeQueue.length">
       <div class="autoTradeSplitPane" ng-show="isTradeReadyForInput()">
-        <p
-          class="text-muted"
-          ng-if="isCarrierTradeEndpoint('from') || isCarrierTradeEndpoint('to')"
-        >
-          <span ng-if="isCarrierTradeEndpoint('from')">
-            {{getCarrierTradeMoneyBalance('from').label}} Money on hand:
-            {{getCarrierTradeMoneyBalance('from').money}}
-          </span>
-          <span ng-if="isCarrierTradeEndpoint('from') && isCarrierTradeEndpoint('to')">
-            &nbsp;|&nbsp;
-          </span>
-          <span ng-if="isCarrierTradeEndpoint('to')">
-            {{getCarrierTradeMoneyBalance('to').label}} Money on hand:
-            {{getCarrierTradeMoneyBalance('to').money}}
-          </span>
-        </p>
+        <div class="autoTradePaneTitle">&nbsp;</div>
         <div class="landUnitsTableWrap">
           <table class="table landUnitsTable tradeCalculatorTable">
             <thead>
@@ -935,7 +936,7 @@
         </div>
       </div>
       <div class="autoTradeSplitPane">
-        <div class="tradeTurnSheetsPaneTitle">Trades this turn</div>
+        <div class="autoTradePaneTitle">Trades this turn</div>
         <div class="landUnitsTableWrap">
           <table class="table landUnitsTable tradeCalculatorTable">
             <thead>

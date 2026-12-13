@@ -1895,6 +1895,15 @@ textarea {
     min-width: 0;
 }
 
+.autoTradePaneTitle {
+    height: 18px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 18px;
+    color: #333;
+}
+
 .autoTradeQueueActions {
     white-space: nowrap;
 }
