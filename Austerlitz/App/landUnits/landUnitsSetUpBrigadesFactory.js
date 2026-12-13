@@ -785,6 +785,21 @@ austerlitzModule.factory(
           return $scope.getLocationCostBadgeForSetUpRow(setUpRow);
         };
 
+        $scope.getArmyItemBattalionMoneyCost = function (armyItem) {
+          if (!armyItem) return 0;
+          return Math.round(
+            RECRUITS_PER_BATTALION * toFloat(armyItem.cost, 0),
+          );
+        };
+
+        $scope.getArmyItemBattalionEcPtsCost = function (armyItem) {
+          if (!armyItem) return 0;
+          return Math.round(
+            Math.ceil(RECRUITS_PER_BATTALION / RECRUITS_PER_EC_BLOCK) *
+              toFloat(armyItem.ecPtsPer25, 0),
+          );
+        };
+
         $scope.getSetUpBattalionDisplay = function (setUpRow, battField) {
           var armyItem = $scope.getArmyListItemByItemNo(
             setUpRow && setUpRow[battField],

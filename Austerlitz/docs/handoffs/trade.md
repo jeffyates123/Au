@@ -2,7 +2,7 @@
 
 ## Scope
 
-Route `/Section/Trade` opens on the Trading tab. Baggage Trains, Trading Cities, and Transport Goods are the other tabs. Trading writes trade orders. Baggage trains use boarding for capacity. Transport Goods reads and writes TS01.
+Route `/Section/Trade` opens on the Trading tab. Baggage Trains, Merchant Ships, Trading Cities, and Transport Goods are the other tabs. Trading writes trade orders. Baggage trains use boarding for capacity. Transport Goods reads and writes TS01. Merchant Ships is a read-only list of the turn's merchant ships.
 
 ## Main files
 
@@ -31,7 +31,25 @@ Money moved between a sphere warehouse (Europe 1, Caribbean 2, India 3) and a me
 
 Each section has 18 slots. If the new order does not fit in an empty slot, nothing is written. TS17 and TS19 grids are always visible and still show orders 1–6, 7–12, and 13–18 side by side. Each group of columns is Order, Gds, Qty, From, To, Del. A filled order has a small delete control in Del. An empty slot does not. That control clears only that order and saves the section. The goods cell shows the code and name, so a money unload reads `10 (Money)`, and the quantity is shown in full. A money order is refused when the requested quantity is above the running Money on hand for the From item. Other goods are still refused when From does not have the quantity. TS17 stores From and To. TS19 stores Source and Destination. Saved Trades and Saved Transfers are not shown on the Trading tab.
 
-Baggage train and merchant ship rows show both goods slots as `id (name)`, the slot quantities, and money.
+Baggage train and merchant ship rows, on their tabs and in the Trading picker, show both goods slots as `id (name)`, then the quantity. An empty slot, goods id `0`, shows `----`. A goods id with no catalog name stays as the number. Money stays a plain amount.
+
+## Baggage trains
+
+The Baggage Trains tab lists every baggage train on the turn report, ordered by item number. Columns are ItemNo, X, Y, FederationNo, MP, Condition, Goods1, Quantity1, Goods2, Quantity2, Money, Boarded, and Board. NewFederation appears only when at least one train has that value. A train without one shows `----`. Boarded shows the fleet number, or `----` when the train is not boarded. Board opens TS20 boarding. Trade refuses an over-capacity board. See the boarding handoff.
+
+The Trading picker lists baggage trains in the selected sphere with ItemNo, X, Y, both goods slots, and Money. Goods use the same `id (name)` format.
+
+## Merchant ships
+
+The Merchant Ships tab lists every merchant ship on the turn report. Columns match the printed ship line: number, type, X/Y, fleet, MP, condition, age, both goods slots, and money. Fleet `0` is shown as `0`. Condition is shown with a percent sign. Rows are ordered by sphere (Europe, Caribbean, India), then fleet number, then X, then Y, then ship type, then ship number. The tab does not write orders.
+
+The Trading picker adds Fleet and Load. Load is the ship type's catalog load capacity. Condition does not change it. Picker rows are ordered by sphere, then fleet, then X, then Y, then load capacity, then ship number. Goods use the same `id (name)` format.
+
+## Trading cities
+
+The Trading Cities tab has two lists, both ordered by item number. Owned Trade Cities are the cities with a barracks on that coordinate. All Trading Cities lists every city on the turn. Columns on both lists are ItemNo, X, Y, Name, Rate, EctPts, Food, Stone, Wood, Ore, Zinc, Horses, Textiles, Wool, Gold, and Wine. The tab does not write orders.
+
+The Trading picker city list uses those columns plus Owned (`Yes` or `No`).
 
 ## Transport Goods
 
@@ -41,17 +59,9 @@ TS01 stays at the bottom, all 10 orders. A blank order can be filled in and is s
 
 `Empty Initial Holdings to Warehouse` writes one new TS01 order from that location to its sphere warehouse (Europe 1, Caribbean 2, India 3). The quantities are the goods that were there at the start of the turn and have not already been transferred out: money, citizens, economic points, wood, horses, and textiles. Goods transferred in this turn stay. The button does nothing when those starting goods are already gone or TS01 has no empty order.
 
-## Baggage trains
-
-TS20 boarding. Trade refuses an over-capacity board. See the boarding handoff.
-
-## Trading cities
-
-Owned Trade Cities are the cities with a barracks on that coordinate. All Trading Cities lists every city on the turn.
-
 ## Verify
 
-Open Trading and confirm `Pick From`, the switch button, and `Pick To` are shown above the goods table. Confirm the switch button swaps the two picks. Confirm a filled TS17 or TS19 order shows a delete control in the Del column and an empty slot does not. Pick `To` first, pick a sphere/type/row, and confirm the button highlights with its label. Open `Pick From` and confirm sphere is locked to the same sphere and invalid types are disabled. Pick a baggage train and then an unowned city, then repick the train side to warehouse and confirm the city clears. Pick a merchant ship and confirm every coastal trade city in that sphere is listed, owned or not. Confirm goods table appears only when both sides are picked. Confirm a carrier endpoint shows running Money on hand above the table. Try a money order above that amount and confirm it is refused. Confirm `+Trade1` warns and does not write when the items are not on the same coordinate, and `+Trade2` still writes valid routes. Confirm `Clear` resets both picks and quantities. Confirm Saved Trades and Saved Transfers are absent. Confirm TS17 and TS19 grids are always visible and still show empty-state rows. Open Transport Goods and confirm barracks quantities change when a TS01 row is added or cleared, calculated TS01 rows cannot be edited, and Empty Initial Holdings writes one TS01 order to the sphere warehouse.
+Open Baggage Trains and confirm goods read `id (name)`, an empty slot reads `----`, and Board still opens boarding. Open Merchant Ships and confirm every merchant ship is listed with fleet, MP, condition, age, both goods types and quantities, and money, ordered by sphere, fleet, X/Y, then type. Open Trading, pick a merchant ship, and confirm Fleet and Load are shown and the list is ordered by fleet, X/Y, then load. Confirm a baggage train or merchant ship in that picker shows goods as `id (name)`. Open Trading Cities and confirm Owned Trade Cities are the barracks cities and All Trading Cities lists every city with its rate and stocks. Open Trading and confirm `Pick From`, the switch button, and `Pick To` are shown above the goods table. Confirm the switch button swaps the two picks. Confirm a filled TS17 or TS19 order shows a delete control in the Del column and an empty slot does not. Pick `To` first, pick a sphere/type/row, and confirm the button highlights with its label. Open `Pick From` and confirm sphere is locked to the same sphere and invalid types are disabled. Pick a baggage train and then an unowned city, then repick the train side to warehouse and confirm the city clears. Pick a merchant ship and confirm every coastal trade city in that sphere is listed, owned or not. Confirm goods table appears only when both sides are picked. Confirm a carrier endpoint shows running Money on hand above the table. Try a money order above that amount and confirm it is refused. Confirm `+Trade1` warns and does not write when the items are not on the same coordinate, and `+Trade2` still writes valid routes. Confirm `Clear` resets both picks and quantities. Confirm Saved Trades and Saved Transfers are absent. Confirm TS17 and TS19 grids are always visible and still show empty-state rows. Open Transport Goods and confirm barracks quantities change when a TS01 row is added or cleared, calculated TS01 rows cannot be edited, and Empty Initial Holdings writes one TS01 order to the sphere warehouse.
 
 ## Related handoffs
 

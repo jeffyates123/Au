@@ -37,6 +37,11 @@
                            ng-checked="selectedMapOptions.indexOf(mapOption) > -1"
                            ng-click="toggleSelection(mapOption)" /> {{mapOption === 'ProductionSite' ? 'Prod.Site' : mapOption}}
                 </label>
+                <label class="map-overlay-toggle" ng-show="isMovementXMode()">
+                    <input type="checkbox"
+                           ng-checked="selectedMapOptions.indexOf('Trade') > -1"
+                           ng-click="toggleSelection('Trade')" /> Trade
+                </label>
                 <span class="coordinate-details" ng-show="selectedCoordinateDetails">
                     {{selectedCoordinateDetails}}
                 </span>
@@ -90,11 +95,48 @@
 
             <div class="map-orders-row" ng-if="isIntelligenceMode()">
                 <span class="map-orders-label">Intelligence Filters</span>
+                <label class="control-label-sm" style="margin-left:10px;">Country</label>
+                <select
+                    class="map-order-input map-order-input-sm"
+                    ng-model="selectedState"
+                    ng-options="(st.stateName + ' (' + st.state + ')') for st in stateList"
+                    ng-change="handleIntelligenceCountryChange()">
+                </select>
+                <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    ng-click="stepIntelligenceMonth('previous')"
+                    ng-disabled="!canGoToPreviousIntelligenceMonth()"
+                    title="{{getIntelligencePrevNextTooltip('previous')}}">
+                    Previous
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    ng-click="stepIntelligenceMonth('next')"
+                    ng-disabled="!canGoToNextIntelligenceMonth()"
+                    title="{{getIntelligencePrevNextTooltip('next')}}">
+                    Next
+                </button>
+                <span class="map-orders-index" ng-if="intelligenceCompare.selectedTurnId">
+                    {{intelligenceCompare.selectedTurnId}}
+                </span>
+                <span class="text-muted" ng-if="intelligenceCompare.isLoading">Loading intelligence month...</span>
                 <label ng-repeat="filterOption in intelligenceFilterOptions" class="map-overlay-toggle">
                     <input type="checkbox"
                            ng-checked="isIntelligenceFilterEnabled(filterOption.key)"
                            ng-click="toggleIntelligenceFilter(filterOption.key)" /> {{filterOption.label}}
                 </label>
+            </div>
+
+            <div class="map-orders-row" ng-if="isIntelligenceMode() && intelligencePopup.isOpen">
+                <span class="map-orders-label">{{intelligencePopup.title}}</span>
+                <button type="button" class="btn btn-default btn-xs" ng-click="closeIntelligencePopup()">Close</button>
+            </div>
+            <div class="map-orders-row" ng-if="isIntelligenceMode() && intelligencePopup.isOpen">
+                <div>
+                    <div ng-repeat="line in intelligencePopup.lines track by $index">{{line}}</div>
+                </div>
             </div>
 
             <div class="map-orders-row" ng-if="isProductionSiteMode() && currentProductionOrderRow">
@@ -183,7 +225,7 @@
                                         ng-click="coordinateClick(col.x, col.y)"
                                         ng-attr-title="{{getCoordinateHoverTooltip(col) || undefined}}"
                                         ng-class="defineCoordClass(col.terrain, col.state, col.population, col.productionSite, col.owner, col.bonus, col.displayField, col.units, col.x, col.y, col.routeCandidate, col.jumpOffText)"
-                                        ng-style="isIntelligenceMode() ? getIntelligenceCellStyle(col) : {}">
+                                        ng-style="getMapCellStyle(col)">
                                         <div ng-show="col.y>0 && col.x>0">
                                             {{selectedMapOptions.indexOf('State') > -1 ? col.state : ''}}{{selectedMapOptions.indexOf('Population') > -1 ? getMapPopulationText(col) : ''}}{{selectedMapOptions.indexOf('ProductionSite') > -1 ? getMapProductionSiteText(col) : ''}}{{selectedMapOptions.indexOf('Owner') > -1 ? col.owner : ''}}{{selectedMapOptions.indexOf('Terrain') > -1 ? col.terrain : ''}}{{selectedMapOptions.indexOf('Bonus') > -1 ? col.bonus : ''}}
                                         </div>

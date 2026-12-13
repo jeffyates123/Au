@@ -10,6 +10,10 @@ Existing Army headcount and training save TS05 or TS06, then the setup cost pipe
 
 Existing Army sections, top to bottom: Federation Summary (starts collapsed), Commanders (first 10, starts collapsed), Brigades, Spies, Baggage Trains. Baggage trains are report rows on this tab. They are selectable in Movement, and they have no boarding or federation actions here.
 
+Set-Up Brigades troop list shows the cost of building one 800-man battalion for the selected nation. £ Cost is 800 × the army-list money rate. Ecp Cost is 32 × EcPts per 25 men. Both are the 1× rate. Location multipliers still apply only when the transfer rows are written.
+
+Board Brigade shows one Load figure for the whole brigade. It is the sum of each occupied battalion (men × weight per man), divided by 1000 and rounded once. Weights match Federation Summary Load Cap: infantry 200, cavalry 400, artillery (army-list item 40 and above) 600. A missing troop type counts as infantry.
+
 ## Main files
 
 - Host controller/template: `App/landUnitsController.js`, `Templates/landUnitsTemplate.html`
@@ -26,7 +30,7 @@ Existing Army sections, top to bottom: Federation Summary (starts collapsed), Co
 - TS05/TS06: headcount and experience.
 - TS07/TS08: exchange and merge battalions.
 - TS14: federations.
-- TS20: boarding for brigades, commanders, and spies. Spy boarding uses its own modal. On Existing Army and Movement, Board lists every brigade at the selected coordinate so each can be boarded or unloaded on its own. A brigade may board past available fleet capacity; the modal warns and still saves.
+- TS20: boarding for brigades, commanders, and spies. Spy boarding uses its own modal. On Existing Army and Movement, Board lists every brigade at the selected coordinate so each can be boarded or unloaded on its own. Each brigade row shows that brigade's total load capacity. A brigade may board past available fleet capacity; the modal warns and still saves.
 - TS22: renames.
 
 The brigade `...` menu is not the order surface. Only Form Federation in that menu is wired. The other labels alert that they are not implemented. Live actions are the row controls and the battalion lozenge menu.

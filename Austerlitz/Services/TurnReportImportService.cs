@@ -87,7 +87,7 @@ namespace Austerlitz.Services
                         continue;
                     }
 
-                    var gameMatch = Regex.Match(lineToProcess, @"Game:\s*AU-(?<gameNo>\d{3})(?<state>.*)$");
+                    var gameMatch = Regex.Match(lineToProcess, @"Game:\s*AU-\s*(?<gameNo>\d{1,3})\b(?<state>.*)$");
                     if (!gameMatch.Success)
                     {
                         continue;
@@ -99,7 +99,12 @@ namespace Austerlitz.Services
                         continue;
                     }
 
-                    var gameNo = gameMatch.Groups["gameNo"].Value;
+                    var gameNo = TurnReportImportParsingUtils.NormalizeGameNo(gameMatch.Groups["gameNo"].Value);
+                    if (string.IsNullOrWhiteSpace(gameNo))
+                    {
+                        continue;
+                    }
+
                     var stateName = gameMatch.Groups["state"].Value.Trim();
                     string state;
                     if (!TurnReportImportParsingUtils.TryGetStateLetter(stateName, out state))
@@ -209,10 +214,10 @@ namespace Austerlitz.Services
                 if (line.IndexOf("AUSTERLITZ   Game:", StringComparison.Ordinal) != -1)
                 {
                     gameHeaderLineIndex = i;
-                    var gameMatch = Regex.Match(line, @"Game:\s*AU-(?<gameNo>\d{3})(?<state>.*)$");
+                    var gameMatch = Regex.Match(line, @"Game:\s*AU-\s*(?<gameNo>\d{1,3})\b(?<state>.*)$");
                     if (gameMatch.Success)
                     {
-                        result.GameNo = gameMatch.Groups["gameNo"].Value;
+                        result.GameNo = TurnReportImportParsingUtils.NormalizeGameNo(gameMatch.Groups["gameNo"].Value);
                         string stateLetter;
                         if (TurnReportImportParsingUtils.TryGetStateLetter(gameMatch.Groups["state"].Value.Trim(), out stateLetter))
                         {
@@ -305,9 +310,15 @@ namespace Austerlitz.Services
             }
 
             var endIndex = Math.Min(lineList.Count - 1, Math.Max(startIndex + 40, 40));
-            var compactHeaderRegex = string.IsNullOrWhiteSpace(gameNo)
-                ? new Regex(@"\bAU\s*\d{3}\s*(?<state>[A-Z])\b", RegexOptions.IgnoreCase)
-                : new Regex(@"\bAU\s*" + Regex.Escape(gameNo) + @"\s*(?<state>[A-Z])\b", RegexOptions.IgnoreCase);
+            // "004" is also printed as "4", so match the numeric value with optional leading zeros.
+            var gameNumberPattern = @"\d{1,3}";
+            int gameNumber;
+            if (!string.IsNullOrWhiteSpace(gameNo) && int.TryParse(gameNo, out gameNumber))
+            {
+                gameNumberPattern = "0*" + gameNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            var compactHeaderRegex = new Regex(@"\bAU\s*" + gameNumberPattern + @"\s*(?<state>[A-Z])\b", RegexOptions.IgnoreCase);
 
             for (var i = Math.Max(startIndex, 0); i <= endIndex; i++)
             {

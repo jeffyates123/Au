@@ -4,21 +4,136 @@ austerlitzModule.factory('turnMapsSharedFactory', function () {
     return {
         attach: function ($scope) {
             $scope.attachUnitsToMapCoordinates = function () {
-                if (!$scope.mapCoordinates || !$scope.masterData || !$scope.masterData.turnReport || !$scope.masterData.turnReport.movementItemList) {
-                    return;
+                if ($scope.mapCoordinates && $scope.masterData && $scope.masterData.turnReport && $scope.masterData.turnReport.movementItemList) {
+                    angular.forEach($scope.mapCoordinates, function (mapRow) {
+                        angular.forEach(mapRow, function (coordinate) {
+                            coordinate.units = [];
+                        });
+                    });
+
+                    angular.forEach($scope.masterData.turnReport.movementItemList, function (item) {
+                        if ($scope.mapCoordinates[item.y] && $scope.mapCoordinates[item.y][item.x]) {
+                            $scope.mapCoordinates[item.y][item.x].units.push(item.itemNo);
+                        }
+                    });
                 }
 
-                angular.forEach($scope.mapCoordinates, function (mapRow) {
-                    angular.forEach(mapRow, function (coordinate) {
-                        coordinate.units = [];
-                    });
-                });
+                $scope.rebuildTradeMapLookups();
+            };
 
-                angular.forEach($scope.masterData.turnReport.movementItemList, function (item) {
-                    if ($scope.mapCoordinates[item.y] && $scope.mapCoordinates[item.y][item.x]) {
-                        $scope.mapCoordinates[item.y][item.x].units.push(item.itemNo);
+            $scope.rebuildTradeMapLookups = function () {
+                var report = ($scope.masterData && $scope.masterData.turnReport) || {};
+                var cities = {};
+                angular.forEach(report.tradingPortsAndCities || report.TradingPortsAndCities || [], function (city) {
+                    var x = parseInt(city && (city.x != null ? city.x : city.X), 10);
+                    var y = parseInt(city && (city.y != null ? city.y : city.Y), 10);
+                    if (isNaN(x) || isNaN(y)) {
+                        return;
                     }
+                    var rate = parseInt(city.rate != null ? city.rate : city.Rate, 10);
+                    cities[x + ',' + y] = {
+                        rate: isNaN(rate) ? 0 : rate,
+                        name: ((city.name != null ? city.name : city.Name) || '').toString().trim()
+                    };
                 });
+                $scope.tradeCityByCoordinate = cities;
+
+                var carriers = {};
+                angular.forEach(report.movementItemList || [], function (item) {
+                    var typeName = $scope.resolveItemTypeName(item);
+                    if (typeName !== 'BaggageTrain' && typeName !== 'MerchantShip') {
+                        return;
+                    }
+                    var x = parseInt(item && item.x, 10);
+                    var y = parseInt(item && item.y, 10);
+                    if (isNaN(x) || isNaN(y)) {
+                        return;
+                    }
+                    carriers[x + ',' + y] = true;
+                });
+                $scope.tradeCarrierByCoordinate = carriers;
+            };
+
+            $scope.getTradeCityAt = function (x, y) {
+                return ($scope.tradeCityByCoordinate || {})[parseInt(x, 10) + ',' + parseInt(y, 10)] || null;
+            };
+
+            $scope.coordinateHasTradeCarrier = function (x, y) {
+                return !!($scope.tradeCarrierByCoordinate || {})[parseInt(x, 10) + ',' + parseInt(y, 10)];
+            };
+
+            $scope.getTradeStateLabel = function (stateCode) {
+                var code = (stateCode || '').toString().trim().toUpperCase();
+                if (!code) {
+                    return 'unknown';
+                }
+                var matchName = '';
+                angular.forEach($scope.stateList || [], function (state) {
+                    if (matchName) {
+                        return;
+                    }
+                    var rowCode = (state && (state.state || state.State) ? (state.state || state.State) : '')
+                        .toString()
+                        .trim()
+                        .toUpperCase();
+                    if (rowCode !== code) {
+                        return;
+                    }
+                    matchName = (state.stateName || state.StateName || '').toString().trim();
+                });
+                return matchName ? matchName + ' (' + code + ')' : code;
+            };
+
+            $scope.getTradeCityHoverText = function (coord) {
+                if (!$scope.isTradeOverlayEnabled || !$scope.isTradeOverlayEnabled() || !coord) {
+                    return '';
+                }
+                var city = $scope.getTradeCityAt(coord.x, coord.y);
+                if (!city) {
+                    return '';
+                }
+                return 'Trade rate ' + city.rate + ', State: ' + $scope.getTradeStateLabel(coord.state);
+            };
+
+            $scope.getTradeCityBorder = function (rate) {
+                if (rate === 6) {
+                    return { width: 4, color: '#1b7a32' };
+                }
+                if (rate === 2) {
+                    return { width: 4, color: '#7ec8e3' };
+                }
+                if (rate >= 3 && rate <= 5) {
+                    return { width: 2, color: '#5c6b73' };
+                }
+                return null;
+            };
+
+            $scope.getMapCellStyle = function (col) {
+                if ($scope.isIntelligenceMode && $scope.isIntelligenceMode() && $scope.getIntelligenceCellStyle) {
+                    return $scope.getIntelligenceCellStyle(col);
+                }
+                if (!$scope.isTradeOverlayEnabled || !$scope.isTradeOverlayEnabled() || !col || col.x <= 0 || col.y <= 0) {
+                    return {};
+                }
+
+                var shadows = [];
+                var city = $scope.getTradeCityAt(col.x, col.y);
+                var cityBorder = city ? $scope.getTradeCityBorder(city.rate) : null;
+                var hasCarrier = $scope.coordinateHasTradeCarrier(col.x, col.y);
+                if (cityBorder) {
+                    var cityWidth = cityBorder.width;
+                    if (hasCarrier) {
+                        cityWidth = cityWidth + 2;
+                    }
+                    shadows.push('inset 0 0 0 ' + cityWidth + 'px ' + cityBorder.color);
+                }
+                if (hasCarrier) {
+                    shadows.unshift('inset 0 0 0 2px #000');
+                }
+                if (!shadows.length) {
+                    return {};
+                }
+                return { 'box-shadow': shadows.join(', ') };
             };
 
             $scope.getJumpOffPointText = function (coord) {
@@ -271,7 +386,9 @@ austerlitzModule.factory('turnMapsSharedFactory', function () {
                     baseClass = (baseClass ? baseClass + ' ' : '') + 'prodSite_BuiltThisTurn';
                 }
 
-                if ($scope.selectedDisplayOption.name !== 'Intelligence'
+                var tradeOverlay = $scope.isTradeOverlayEnabled && $scope.isTradeOverlayEnabled();
+                if (!tradeOverlay
+                    && $scope.selectedDisplayOption.name !== 'Intelligence'
                     && $scope.selectedDisplayOption.name !== 'Inc. Pop. Density'
                     && x > 0 && y > 0
                     && units && units.length > 0) {

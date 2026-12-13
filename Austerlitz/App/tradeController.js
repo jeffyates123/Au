@@ -16,6 +16,7 @@ austerlitzModule.controller(
   ) {
     var validTradeTabs = {
       baggageTrains: true,
+      merchantShips: true,
       tradingCities: true,
       trading: true,
       transportGoods: true,
@@ -180,6 +181,80 @@ austerlitzModule.controller(
 
     function getSphereForCoordinates(x, y) {
       return boardingSharedFactory.getSphereFromCoordinates(x, y);
+    }
+
+    function compareMerchantShipRows(left, right) {
+      var sphereRank = { Europe: 0, Caribbean: 1, India: 2 };
+      var leftSphere = sphereRank[left && left.sphere];
+      var rightSphere = sphereRank[right && right.sphere];
+      if (leftSphere == null) {
+        leftSphere = 3;
+      }
+      if (rightSphere == null) {
+        rightSphere = 3;
+      }
+      if (leftSphere !== rightSphere) {
+        return leftSphere - rightSphere;
+      }
+
+      var fleet = toInt(left && left.fleetNo, 0) - toInt(right && right.fleetNo, 0);
+      if (fleet !== 0) {
+        return fleet;
+      }
+
+      var x = toInt(left && left.x, 9999) - toInt(right && right.x, 9999);
+      if (x !== 0) {
+        return x;
+      }
+
+      var y = toInt(left && left.y, 9999) - toInt(right && right.y, 9999);
+      if (y !== 0) {
+        return y;
+      }
+
+      var type = toInt(left && left.type, 0) - toInt(right && right.type, 0);
+      if (type !== 0) {
+        return type;
+      }
+
+      return toInt(left && left.itemNo, 0) - toInt(right && right.itemNo, 0);
+    }
+
+    function compareMerchantShipPickerRows(left, right) {
+      var sphereRank = { Europe: 0, Caribbean: 1, India: 2 };
+      var leftSphere = sphereRank[left && left.sphere];
+      var rightSphere = sphereRank[right && right.sphere];
+      if (leftSphere == null) {
+        leftSphere = 3;
+      }
+      if (rightSphere == null) {
+        rightSphere = 3;
+      }
+      if (leftSphere !== rightSphere) {
+        return leftSphere - rightSphere;
+      }
+
+      var fleet = toInt(left && left.fleetNo, 0) - toInt(right && right.fleetNo, 0);
+      if (fleet !== 0) {
+        return fleet;
+      }
+
+      var x = toInt(left && left.x, 9999) - toInt(right && right.x, 9999);
+      if (x !== 0) {
+        return x;
+      }
+
+      var y = toInt(left && left.y, 9999) - toInt(right && right.y, 9999);
+      if (y !== 0) {
+        return y;
+      }
+
+      var load = toInt(left && left.loadCapacity, 0) - toInt(right && right.loadCapacity, 0);
+      if (load !== 0) {
+        return load;
+      }
+
+      return toInt(left && left.itemNo, 0) - toInt(right && right.itemNo, 0);
     }
 
     function getSphereForCity(city) {
@@ -553,6 +628,9 @@ austerlitzModule.controller(
       var rows = sourceRows.filter(function (row) {
         return rowMatchesSelectedSphere(kind, row, sphere);
       });
+      if (kind === "merchant") {
+        rows.sort(compareMerchantShipPickerRows);
+      }
       var fromEndpoint = currentTradeEndpoint(counterSelection);
       if (!fromEndpoint) {
         return rows.map(function (row) {
@@ -2082,31 +2160,46 @@ austerlitzModule.controller(
       refreshTradingCalcStocks();
     };
 
+    function merchantShipCatalogLoad(ship) {
+      var catalog =
+        ($scope.masterData &&
+          ($scope.masterData.rulesCatalog || $scope.masterData.RulesCatalog)) ||
+        {};
+      var lookup = boardingSharedFactory.buildShipCapacityLookupByType({
+        ships: catalog.ships || catalog.Ships || [],
+      });
+      return boardingSharedFactory.getCatalogShipLoadCapacity(ship, lookup);
+    }
+
     $scope.refreshMerchantShipRows = function () {
       var merchantShips = getMerchantShipReportRows();
       $scope.playerMerchantShipRows = (merchantShips || [])
         .map(function (ship) {
           var itemNo = toInt(ship && (ship.itemNo != null ? ship.itemNo : ship.ItemNo), null);
+          var type = toInt(ship && (ship.type != null ? ship.type : ship.Type), null);
           return {
             id: itemNo,
             itemNo: itemNo,
             x: toInt(ship && (ship.x != null ? ship.x : ship.X), null),
             y: toInt(ship && (ship.y != null ? ship.y : ship.Y), null),
+            fleetNo: toInt(ship && (ship.fleetNo != null ? ship.fleetNo : ship.FleetNo), 0),
+            mp: toInt(ship && (ship.mp != null ? ship.mp : ship.MP), 0),
+            condition: toInt(ship && (ship.condition != null ? ship.condition : ship.Condition), 0),
+            age: toInt(ship && (ship.age != null ? ship.age : ship.Age), 0),
             goods1: toInt(ship && (ship.goods1 != null ? ship.goods1 : ship.Goods1), null),
             quantity1: toInt(ship && (ship.quantity1 != null ? ship.quantity1 : ship.Quantity1), 0),
             goods2: toInt(ship && (ship.goods2 != null ? ship.goods2 : ship.Goods2), null),
             quantity2: toInt(ship && (ship.quantity2 != null ? ship.quantity2 : ship.Quantity2), 0),
             money: toInt(ship && (ship.money != null ? ship.money : ship.Money), 0),
-            type: toInt(ship && (ship.type != null ? ship.type : ship.Type), null),
+            type: type,
+            loadCapacity: merchantShipCatalogLoad({ type: type }),
             sphere: getSphereForCoordinates(
               ship && (ship.x != null ? ship.x : ship.X),
               ship && (ship.y != null ? ship.y : ship.Y),
             ),
           };
         })
-        .sort(function (left, right) {
-          return toInt(left && left.itemNo, 0) - toInt(right && right.itemNo, 0);
-        });
+        .sort(compareMerchantShipRows);
       refreshVisibleTradePickerRows();
       refreshTradingSelectionLists();
       refreshTradingCalcStocks();
@@ -2114,7 +2207,7 @@ austerlitzModule.controller(
 
     $scope.formatTradeGoodsWithName = function (goodsId) {
       var id = toInt(goodsId, null);
-      if (id == null) {
+      if (id == null || id === 0) {
         return "----";
       }
       var label = toText(tradeGoodsLabelById[id], "");

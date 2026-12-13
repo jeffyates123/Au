@@ -21,6 +21,8 @@ Route `/Section/Naval` has Set-Up Navy and Existing Navy tabs. It handles ship b
 
 Playable fleet numbers for TS14 assignment and Movement are 11–30. Zero clears a fleet. TS09 repair accepts a fleet number from 11 to 59 and repairs every damaged ship in that fleet. Existing Navy is also used by Turn Maps Movement, so preserve its standalone and modal modes.
 
+Warship and merchant rows show Load Cap for that ship. The value is the ship type's catalog load capacity, the same figure summed into Fleet Summary Loading Cap. It is shown on the Navy page and in the Movement navy picker.
+
 ## Verify
 
 Create or replay a ship build/repair, check its TS01 companion rows, reload Existing Navy, and open the Movement picker if the directive changed.

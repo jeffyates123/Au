@@ -277,6 +277,9 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                 var hasSpyReport = hasSpyPresence;
                 var hasArmyOrNavy = armyPositions.length > 0 || navyPositions.length > 0;
                 var hasEpidemic = epidemicPositions.length > 0;
+                var compareChangeInfo = $scope.getIntelligenceCompareChangeInfo
+                    ? $scope.getIntelligenceCompareChangeInfo(coord)
+                    : { hasChanges: false, changedFields: [] };
 
                 var enabledSpyReport = $scope.isIntelligenceFilterEnabled('spyReports') && hasSpyReport;
                 var enabledStateChange = $scope.isIntelligenceFilterEnabled('changeOfState') && hasStateChange;
@@ -284,6 +287,7 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                 var enabledPopulation = $scope.isIntelligenceFilterEnabled('productionPopulation') && isOutOfRange;
                 var enabledProductionSiteChange = $scope.isIntelligenceFilterEnabled('productionSiteChanges') && hasProductionSiteChange;
                 var enabledEpidemics = $scope.isIntelligenceFilterEnabled('epidemics') && hasEpidemic;
+                var enabledMonthCompareChange = !!(compareChangeInfo && compareChangeInfo.hasChanges);
 
                 var matchedEnabledOptionCount = 0;
                 if (enabledSpyReport) matchedEnabledOptionCount++;
@@ -292,6 +296,7 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                 if (enabledPopulation) matchedEnabledOptionCount++;
                 if (enabledProductionSiteChange) matchedEnabledOptionCount++;
                 if (enabledEpidemics) matchedEnabledOptionCount++;
+                if (enabledMonthCompareChange) matchedEnabledOptionCount++;
 
                 var borderRings = [];
                 if (enabledSpyReport) borderRings.push({ color: '#000000', baseWidth: 2 });
@@ -299,6 +304,7 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                 if (enabledPopulation) borderRings.push({ color: '#555555', baseWidth: 3 });
                 if (enabledProductionSiteChange) borderRings.push({ color: '#008000', baseWidth: 2 });
                 if (enabledEpidemics) borderRings.push({ color: '#8B008B', baseWidth: 2 });
+                if (enabledMonthCompareChange) borderRings.push({ color: '#00A3FF', baseWidth: 2 });
 
                 return {
                     intelligenceStatus: intelligenceStatus,
@@ -321,6 +327,8 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                     enabledPopulation: enabledPopulation,
                     enabledProductionSiteChange: enabledProductionSiteChange,
                     enabledEpidemics: enabledEpidemics,
+                    compareChangeInfo: compareChangeInfo,
+                    enabledMonthCompareChange: enabledMonthCompareChange,
                     matchedEnabledOptionCount: matchedEnabledOptionCount,
                     additionalThicknessPx: matchedEnabledOptionCount > 1 ? (matchedEnabledOptionCount - 1) * 2 : 0,
                     borderRings: borderRings
@@ -541,6 +549,10 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                     var epidemicState = (epidemicPosition && epidemicPosition.state != null ? epidemicPosition.state : '').toString().trim().toUpperCase();
                     tooltipParts.push("Epidemic reported" + (epidemicState ? ", State: " + epidemicState : ''));
                 });
+
+                if (criteria.enabledMonthCompareChange && criteria.compareChangeInfo && criteria.compareChangeInfo.changedFields && criteria.compareChangeInfo.changedFields.length) {
+                    tooltipParts.push("Changed vs previous month: " + criteria.compareChangeInfo.changedFields.join(', '));
+                }
 
                 return tooltipParts.join(' | ');
             };

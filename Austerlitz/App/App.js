@@ -7,7 +7,7 @@
         })
         .when('/TurnMaps', {
             controller: 'turnMapsController',
-            templateUrl: '/Templates/turnMapsTemplate.html'
+            templateUrl: '/Templates/turnMapsTemplate.html?v=20261212i'
         })
         .when('/UserSettings', {
             controller: 'userSettingsController',
@@ -23,7 +23,7 @@
         })
         .when('/Military/Brigades', {
             controller: 'landUnitsController',
-            templateUrl: '/Templates/landUnitsTemplate.html?v=20261206a'
+            templateUrl: '/Templates/landUnitsTemplate.html?v=20261212a'
         })
         .when('/Military/MathBattles', {
             controller: 'mathBattlesController',
@@ -43,7 +43,7 @@
         })
         .when('/Section/Trade', {
             controller: 'tradeController',
-            templateUrl: '/Templates/tradeTemplate.html?v=20261209b'
+            templateUrl: '/Templates/tradeTemplate.html?v=20261212h'
         })
         .when('/Section/Economy', {
             controller: 'economyController',

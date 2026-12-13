@@ -22,6 +22,14 @@
         <button
           type="button"
           class="landUnitsTabButton"
+          ng-class="{ active: activeTradeTab === 'merchantShips' }"
+          ng-click="selectTradeTab('merchantShips')"
+        >
+          Merchant Ships
+        </button>
+        <button
+          type="button"
+          class="landUnitsTabButton"
           ng-class="{ active: activeTradeTab === 'tradingCities' }"
           ng-click="selectTradeTab('tradingCities')"
         >
@@ -77,9 +85,9 @@
             </td>
             <td>{{trade.mp}}</td>
             <td>{{trade.condition}}</td>
-            <td>{{trade.goods1}}</td>
+            <td>{{formatTradeGoodsWithName(trade.goods1)}}</td>
             <td>{{trade.quantity1}}</td>
-            <td>{{trade.goods2}}</td>
+            <td>{{formatTradeGoodsWithName(trade.goods2)}}</td>
             <td>{{trade.quantity2}}</td>
             <td>{{trade.money}}</td>
             <td>{{formatTradeBoarded(trade)}}</td>
@@ -97,6 +105,50 @@
           <tr ng-if="!tradeRows || tradeRows.length === 0">
             <td ng-attr-colspan="{{hasNewFederationColumn ? 14 : 13}}" class="text-muted">
               No baggage trains found for this turn.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="landUnitsTabPane" ng-show="activeTradeTab === 'merchantShips'">
+    <div class="landUnitsTableWrap" ng-show="!isLoading">
+      <table class="table landUnitsTable landUnitsTradeTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Type</th>
+            <th class="landUnitsPositionCol">X/Y</th>
+            <th>Fleet</th>
+            <th>MP</th>
+            <th>Cond</th>
+            <th>Age</th>
+            <th>Goods 1</th>
+            <th>Qty 1</th>
+            <th>Goods 2</th>
+            <th>Qty 2</th>
+            <th>Money</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="ship in playerMerchantShipRows track by ship.id">
+            <td>{{ship.itemNo}}</td>
+            <td>{{ship.type}}</td>
+            <td class="landUnitsPositionCol">{{ship.x}}/{{ship.y}}</td>
+            <td>{{ship.fleetNo}}</td>
+            <td>{{ship.mp}}</td>
+            <td>{{ship.condition}}%</td>
+            <td>{{ship.age}}</td>
+            <td>{{formatTradeGoodsWithName(ship.goods1)}}</td>
+            <td>{{ship.quantity1}}</td>
+            <td>{{formatTradeGoodsWithName(ship.goods2)}}</td>
+            <td>{{ship.quantity2}}</td>
+            <td>{{ship.money}}</td>
+          </tr>
+          <tr ng-if="!playerMerchantShipRows || playerMerchantShipRows.length === 0">
+            <td colspan="12" class="text-muted">
+              No merchant ships found for this turn.
             </td>
           </tr>
         </tbody>
@@ -906,8 +958,10 @@
           <thead>
             <tr>
               <th>ItemNo</th>
+              <th>Fleet</th>
               <th class="landUnitsPositionCol">X</th>
               <th class="landUnitsPositionCol">Y</th>
+              <th>Load</th>
               <th>Goods 1</th>
               <th>Quantity 1</th>
               <th>Goods 2</th>
@@ -922,8 +976,10 @@
               ng-class="{ active: isTradeEndpointSelected('merchant', ship.itemNo) }"
             >
               <td>{{ship.itemNo}}</td>
+              <td>{{ship.fleetNo}}</td>
               <td class="landUnitsPositionCol">{{ship.x}}</td>
               <td class="landUnitsPositionCol">{{ship.y}}</td>
+              <td>{{ship.loadCapacity}}</td>
               <td>{{formatTradeGoodsWithName(ship.goods1)}}</td>
               <td>{{ship.quantity1}}</td>
               <td>{{formatTradeGoodsWithName(ship.goods2)}}</td>
@@ -931,7 +987,7 @@
               <td>{{ship.money}}</td>
             </tr>
             <tr ng-if="getVisibleTradeMerchantShipRows().length === 0">
-              <td colspan="8" class="text-muted">
+              <td colspan="10" class="text-muted">
                 No merchant ships found for this pick.
               </td>
             </tr>

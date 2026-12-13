@@ -14,6 +14,7 @@
         caribbean: { startingWarehouse: 0, spent: 0, runningTotal: 0 },
         india: { startingWarehouse: 0, spent: 0, runningTotal: 0 }
     };
+    $scope.topBarEuropeanWarehouseEntries = [];
     $scope.topBarSlotCounts = {
         ts01: { used: 0, max: 10, remaining: 10 },
         ts09: { used: 0, max: 6, remaining: 6 },
@@ -129,6 +130,68 @@
         $scope.topBarEconomyBySphere = values || getEmptyTopBarEconomyBySphere();
     }
 
+    function getWarehouseRowByItemNo(turnReport, itemNo) {
+        var report = turnReport || {};
+        var warehouses = report.warehouses || report.Warehouses || [];
+        for (var i = 0; i < warehouses.length; i++) {
+            var row = warehouses[i] || {};
+            var rowItemNo = toInt(row.itemNo != null ? row.itemNo : row.ItemNo, 0);
+            if (rowItemNo === itemNo) {
+                return row;
+            }
+        }
+        return {};
+    }
+
+    function getWarehouseFieldValue(row, camelName, pascalName) {
+        if (!row) return 0;
+        if (row[camelName] !== undefined && row[camelName] !== null) {
+            return toInt(row[camelName], 0);
+        }
+        return toInt(row[pascalName], 0);
+    }
+
+    function buildEuropeanWarehouseEntries(currentTurnReport, previousTurnReport, summary) {
+        var currentRow = getWarehouseRowByItemNo(currentTurnReport, 1);
+        var previousRow = getWarehouseRowByItemNo(previousTurnReport, 1);
+        var runningBySphere = getRunningTotalsBySphere(summary);
+        var startingBySphere = getStartingWarehousesBySphere(currentTurnReport);
+        var fields = [
+            { label: 'LD', camel: 'money', pascal: 'Money' },
+            { label: 'Citz', camel: 'citizens', pascal: 'Citizens' },
+            { label: 'EcPts', camel: 'ecPts', pascal: 'EcPts' },
+            { label: 'Food', camel: 'food', pascal: 'Food' },
+            { label: 'Stone', camel: 'stone', pascal: 'Stone' },
+            { label: 'Wood', camel: 'wood', pascal: 'Wood' },
+            { label: 'Ore', camel: 'ore', pascal: 'Ore' },
+            { label: 'Zinc', camel: 'zinc', pascal: 'Zinc' },
+            { label: 'Horses', camel: 'horses', pascal: 'Horses' },
+            { label: 'Textiles', camel: 'textiles', pascal: 'Textiles' },
+            { label: 'Wool', camel: 'wool', pascal: 'Wool' },
+            { label: 'Gold', camel: 'gold', pascal: 'Gold' },
+            { label: 'Wine', camel: 'wine', pascal: 'Wine' }
+        ];
+
+        return fields.map(function (field) {
+            var currentValue = getWarehouseFieldValue(currentRow, field.camel, field.pascal);
+            var startingValue = getWarehouseFieldValue(previousRow, field.camel, field.pascal);
+            if (field.label === 'LD') {
+                // LD in banner should reflect current available funds, not warehouse stock.
+                currentValue = toInt(runningBySphere.europe, 0);
+                startingValue = toInt(startingBySphere.europe, 0);
+            }
+            return {
+                label: field.label,
+                current: currentValue,
+                starting: startingValue
+            };
+        });
+    }
+
+    function setTopBarEuropeanWarehouseEntries(entries) {
+        $scope.topBarEuropeanWarehouseEntries = entries || [];
+    }
+
     function isPopulatedTsValue(value) {
         return !(value === null || value === undefined || value === '');
     }
@@ -235,6 +298,11 @@
         return 'europe';
     };
 
+    $scope.getTopBarWarehouseEntryTooltip = function (entry) {
+        if (!entry) return '';
+        return 'Starting value: ' + toInt(entry.starting, 0).toLocaleString();
+    };
+
     $scope.getTurnErrorCount = function () {
         var turnReport = $scope.masterData ? $scope.masterData.turnReport : null;
         if (!turnReport) {
@@ -251,24 +319,33 @@
             setTopBarBuildFundsDisplay({ europe: 0, caribbean: 0, india: 0 });
             setTopBarEconomyDisplay(getEmptyTopBarEconomyBySphere());
             setTopBarSlotCounts(buildTopBarSlotCounts({}));
+            setTopBarEuropeanWarehouseEntries([]);
             return;
         }
+
+        var previousTurnId = turnHistoryFactory.getPreviousTurnId
+            ? turnHistoryFactory.getPreviousTurnId(($scope.masterData && $scope.masterData.turnsList) || [], turnId)
+            : null;
 
         $q.all([
             turnReportFactory.getTREconomyComputedSummary(turnId),
             turnReportFactory.getTRFullTurnDetails(turnId),
-            turnSheetFactory.getTSFullTurnDetails(turnId)
+            turnSheetFactory.getTSFullTurnDetails(turnId),
+            previousTurnId ? turnReportFactory.getTRFullTurnDetails(previousTurnId) : $q.when(null)
         ]).then(function (results) {
             var summary = results && results[0] ? results[0] : null;
             var turnReport = results && results[1] ? results[1] : null;
             var turnSheet = results && results[2] ? results[2] : {};
+            var previousTurnReport = results && results[3] ? results[3] : null;
             setTopBarBuildFundsDisplay(getRunningTotalsBySphere(summary));
             setTopBarEconomyDisplay(buildTopBarEconomyBySphere(summary, turnReport));
             setTopBarSlotCounts(buildTopBarSlotCounts(turnSheet));
+            setTopBarEuropeanWarehouseEntries(buildEuropeanWarehouseEntries(turnReport, previousTurnReport, summary));
         }, function () {
             setTopBarBuildFundsDisplay({ europe: 0, caribbean: 0, india: 0 });
             setTopBarEconomyDisplay(getEmptyTopBarEconomyBySphere());
             setTopBarSlotCounts(buildTopBarSlotCounts({}));
+            setTopBarEuropeanWarehouseEntries([]);
         });
     };
 

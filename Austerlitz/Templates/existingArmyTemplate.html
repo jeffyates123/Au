@@ -1204,17 +1204,19 @@
         <table class="table table-condensed landUnitsTable landUnitsBoardingBrigadeTable">
           <colgroup>
             <col style="width:6%" />
-            <col style="width:14%" />
-            <col style="width:9%" /><col style="width:9%" /><col style="width:9%" /><col style="width:9%" />
-            <col style="width:9%" /><col style="width:9%" /><col style="width:9%" />
+            <col style="width:12%" />
+            <col style="width:8%" /><col style="width:8%" /><col style="width:8%" /><col style="width:8%" />
+            <col style="width:8%" /><col style="width:8%" /><col style="width:8%" />
             <col style="width:8%" />
-            <col style="width:9%" />
+            <col style="width:8%" />
+            <col style="width:10%" />
           </colgroup>
           <thead>
             <tr>
               <th>ID</th>
               <th class="landUnitsBoardingNameCol">Name</th>
               <th ng-repeat="index in [1,2,3,4,5,6,7]">Batt {{index}}</th>
+              <th title="Total load capacity of this brigade">Load</th>
               <th>Boarded</th>
               <th></th>
             </tr>
@@ -1227,7 +1229,10 @@
             >
               <td>{{candidate.id}}</td>
               <td class="landUnitsBoardingNameCol">{{candidate.name}}</td>
-              <td ng-repeat="battalion in candidate.battalions track by battalion.slot">{{getBattalionLozengeDisplay(battalion)}}</td>
+              <td ng-repeat="battalion in candidate.battalions track by battalion.slot">
+                {{getBattalionLozengeDisplay(battalion)}}
+              </td>
+              <td title="Total load capacity of this brigade">{{getBrigadeLoadCapacity(candidate)}}</td>
               <td>{{candidate.boardingFleetNo || '-'}}</td>
               <td>
                 <button

@@ -35,6 +35,8 @@ austerlitzModule.factory(
         return boardingSharedFactory.toLoadCapacityUnits(totalWeight);
       }
 
+      $scope.getBrigadeLoadCapacity = getBrigadeLoadingCapacity;
+
       $scope.getBattalionSummaryType = function (battalion) {
         if (!battalion || !battalion.type) {
           return "";

@@ -350,8 +350,8 @@ namespace Austerlitz.Controllers
                 return false;
             }
 
-            var gameRegex = new Regex(@"Game:\s*AU-(?<gameNo>\d{3})(?<stateName>.*)$", RegexOptions.IgnoreCase);
-            var compactRegex = new Regex(@"\bAU\s*(?<gameNo>\d{3})\s*(?<state>[A-Z])\b", RegexOptions.IgnoreCase);
+            var gameRegex = new Regex(@"Game:\s*AU-\s*(?<gameNo>\d{1,3})\b(?<stateName>.*)$", RegexOptions.IgnoreCase);
+            var compactRegex = new Regex(@"\bAU\s*(?<gameNo>\d{1,3})\s*(?<state>[A-Z])\b", RegexOptions.IgnoreCase);
             var monthRegex = new Regex(@"Month:\s*(?<month>[A-Za-z]{3,})\s+(?<year>\d{4})", RegexOptions.IgnoreCase);
             var accountRegex = new Regex(@"ACCOUNT:\s*(?<account>\d+)", RegexOptions.IgnoreCase);
             var playerRegex = new Regex(@"^\s*(?:Mr|Mrs|Miss|Ms|Dr)\.?\s+(?<name>.+?)\.?\s*$", RegexOptions.IgnoreCase);
@@ -372,7 +372,7 @@ namespace Austerlitz.Controllers
                     var gameMatch = gameRegex.Match(line);
                     if (gameMatch.Success)
                     {
-                        gameNo = gameMatch.Groups["gameNo"].Value;
+                        gameNo = TurnReportImportParsingUtils.NormalizeGameNo(gameMatch.Groups["gameNo"].Value);
                         string mappedState;
                         if (TurnReportImportParsingUtils.TryGetStateLetter(gameMatch.Groups["stateName"].Value.Trim(), out mappedState))
                         {
@@ -388,7 +388,7 @@ namespace Austerlitz.Controllers
                     {
                         if (string.IsNullOrWhiteSpace(gameNo))
                         {
-                            gameNo = compactMatch.Groups["gameNo"].Value;
+                            gameNo = TurnReportImportParsingUtils.NormalizeGameNo(compactMatch.Groups["gameNo"].Value);
                         }
                         state = compactMatch.Groups["state"].Value.ToUpperInvariant();
                     }

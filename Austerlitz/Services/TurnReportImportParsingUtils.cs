@@ -148,5 +148,22 @@ namespace Austerlitz.Services
                     return false;
             }
         }
+
+        // Reports print the game number in a three-character field, so game 4 is "AU-  4" and "AU 4 S".
+        public static string NormalizeGameNo(string rawGameNo)
+        {
+            int value;
+            if (!int.TryParse((rawGameNo ?? string.Empty).Trim(), out value))
+            {
+                return null;
+            }
+
+            if (value < 0 || value > 999)
+            {
+                return null;
+            }
+
+            return value.ToString("000");
+        }
     }
 }

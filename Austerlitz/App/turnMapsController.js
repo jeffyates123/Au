@@ -82,6 +82,25 @@ austerlitzModule.controller('turnMapsController', function (
     $scope.spyLookupRequestId = 0;
     $scope.unitLookupRequestId = 0;
     $scope.previousMapCoordinatesByKey = {};
+    $scope.baseMapCoordinates = [];
+    $scope.baseTurnReport = null;
+    $scope.intelligenceSelectedCoordinate = null;
+    $scope.intelligencePopup = {
+        isOpen: false,
+        title: '',
+        lines: []
+    };
+    $scope.intelligencePreviousSpyReportByKey = {};
+    $scope.intelligenceCompare = {
+        selectedCountry: '',
+        availableTurnsForCountry: [],
+        selectedTurnIndex: -1,
+        selectedTurnId: '',
+        previousTurnId: '',
+        hasPrevious: false,
+        hasNext: false,
+        isLoading: false
+    };
     $scope.movementXModalMode = true;
     $scope.movementXPickerPositionFilter = null;
     $scope.movementXPickerSphereFilter = null;
@@ -90,6 +109,162 @@ austerlitzModule.controller('turnMapsController', function (
     $scope.movementXSelectedType = null;
     $scope.movementXPickerView = 'army';
     $scope.movementXPickerIsShipyard = false;
+
+    function toText(value) {
+        return value == null ? '' : value.toString().trim();
+    }
+
+    function toUpper(value) {
+        return toText(value).toUpperCase();
+    }
+
+    function setIntelligenceNavigationState() {
+        var compare = $scope.intelligenceCompare || {};
+        var turns = compare.availableTurnsForCountry || [];
+        var index = parseInt(compare.selectedTurnIndex, 10);
+        if (isNaN(index)) index = -1;
+
+        compare.hasPrevious = index > 0;
+        compare.hasNext = index >= 0 && index < turns.length - 1;
+        compare.selectedTurnId =
+            index >= 0 && turns[index] ? turns[index].turnId : '';
+        compare.previousTurnId =
+            index > 0 && turns[index - 1] ? turns[index - 1].turnId : '';
+    }
+
+    function getTurnIdWithCountry(turnId, stateCode) {
+        var normalizedTurnId = toText(turnId);
+        var normalizedStateCode = toUpper(stateCode);
+        if (!normalizedTurnId || normalizedTurnId.length < 4 || !normalizedStateCode) {
+            return normalizedTurnId;
+        }
+        return (
+            normalizedTurnId.substring(0, 3) +
+            normalizedStateCode +
+            normalizedTurnId.substring(4)
+        );
+    }
+
+    function buildTurnsForCountry(stateCode) {
+        var parsedTurns = [];
+        var turnsList = ($scope.masterData && $scope.masterData.turnsList) || [];
+        var state = toUpper(stateCode);
+        var gameNo = '';
+        var currentParsed = turnHistoryFactory.parseTurnSummary
+            ? turnHistoryFactory.parseTurnSummary({
+                turnId: $scope.masterData && $scope.masterData.turnId
+            })
+            : null;
+        if (currentParsed) gameNo = toText(currentParsed.gameNo);
+
+        angular.forEach(turnsList, function (turnRow) {
+            var parsed = turnHistoryFactory.parseTurnSummary
+                ? turnHistoryFactory.parseTurnSummary(turnRow)
+                : null;
+            if (!parsed) return;
+            if (state && toUpper(parsed.state) !== state) return;
+            if (gameNo && toText(parsed.gameNo) !== gameNo) return;
+            parsedTurns.push(parsed);
+        });
+
+        parsedTurns.sort(function (a, b) {
+            if (a.turnSortKey !== b.turnSortKey) {
+                return a.turnSortKey - b.turnSortKey;
+            }
+            if (a.turnId < b.turnId) return -1;
+            if (a.turnId > b.turnId) return 1;
+            return 0;
+        });
+
+        return parsedTurns;
+    }
+
+    function findInitialCompareTurnIndex(turnsForCountry, stateCode) {
+        var turns = turnsForCountry || [];
+        if (!turns.length) return -1;
+
+        var candidateTurnId = getTurnIdWithCountry(
+            $scope.masterData && $scope.masterData.turnId,
+            stateCode,
+        );
+        var candidateUpper = toUpper(candidateTurnId);
+        for (var i = 0; i < turns.length; i++) {
+            if (toUpper(turns[i].turnId) === candidateUpper) return i;
+        }
+
+        return turns.length - 1;
+    }
+
+    $scope.isIntelligenceCompareActive = function () {
+        return !!(
+            $scope.isIntelligenceMode &&
+            $scope.isIntelligenceMode() &&
+            $scope.intelligenceCompare &&
+            $scope.intelligenceCompare.selectedTurnId
+        );
+    };
+
+    $scope.canGoToPreviousIntelligenceMonth = function () {
+        return !!($scope.intelligenceCompare && $scope.intelligenceCompare.hasPrevious);
+    };
+
+    $scope.canGoToNextIntelligenceMonth = function () {
+        return !!($scope.intelligenceCompare && $scope.intelligenceCompare.hasNext);
+    };
+
+    $scope.getIntelligencePrevNextTooltip = function (direction) {
+        if (direction === 'previous' && !$scope.canGoToPreviousIntelligenceMonth()) {
+            return 'No previous month available';
+        }
+        if (direction === 'next' && !$scope.canGoToNextIntelligenceMonth()) {
+            return 'No next month available';
+        }
+        return '';
+    };
+
+    $scope.refreshIntelligenceCompareState = function () {
+        var selectedCountry = toUpper(
+            $scope.getStateCodeFromSelection
+                ? $scope.getStateCodeFromSelection($scope.selectedState)
+                : $scope.intelligenceCompare.selectedCountry,
+        );
+        if (!selectedCountry) {
+            selectedCountry = toUpper(
+                $scope.masterData && $scope.masterData.selectedState,
+            );
+        }
+
+        $scope.intelligenceCompare.selectedCountry = selectedCountry;
+        $scope.intelligenceCompare.availableTurnsForCountry =
+            buildTurnsForCountry(selectedCountry);
+        $scope.intelligenceCompare.selectedTurnIndex = findInitialCompareTurnIndex(
+            $scope.intelligenceCompare.availableTurnsForCountry,
+            selectedCountry,
+        );
+        setIntelligenceNavigationState();
+    };
+
+    $scope.stepIntelligenceMonth = function (direction) {
+        if (!$scope.isIntelligenceCompareActive()) return;
+        var step = direction === 'next' ? 1 : -1;
+        var nextIndex = $scope.intelligenceCompare.selectedTurnIndex + step;
+        if (nextIndex < 0) return;
+        if (
+            nextIndex >=
+            ($scope.intelligenceCompare.availableTurnsForCountry || []).length
+        )
+            return;
+        $scope.intelligenceCompare.selectedTurnIndex = nextIndex;
+        setIntelligenceNavigationState();
+        $scope.refreshIntelligenceModeData();
+    };
+
+    $scope.handleIntelligenceCountryChange = function () {
+        $scope.refreshIntelligenceCompareState();
+        if ($scope.isIntelligenceMode && $scope.isIntelligenceMode()) {
+            $scope.refreshIntelligenceModeData();
+        }
+    };
 
     $scope.getViewportWidth = function () {
         if ($window && $window.innerWidth) {
@@ -704,6 +879,211 @@ austerlitzModule.controller('turnMapsController', function (
         });
     };
 
+    function buildSpyReportLookupForReport(turnReport) {
+        var reportLookup = {};
+        var report = turnReport || {};
+        var spies = report.spies || report.Spies || [];
+        angular.forEach(spies, function (spy) {
+            var x = $scope.toMapCoordinateInt(spy && (spy.x != null ? spy.x : spy.X));
+            var y = $scope.toMapCoordinateInt(spy && (spy.y != null ? spy.y : spy.Y));
+            var key = $scope.toMapCoordinateKey(x, y);
+            if (!key) return;
+            var reportText = toText(spy && (spy.report != null ? spy.report : spy.Report));
+            if (!reportText) return;
+            reportLookup[key] = reportText;
+        });
+        return reportLookup;
+    }
+
+    function buildPopupChangeLine(label, currentValue, previousValue) {
+        var currentText = toText(currentValue);
+        var previousText = toText(previousValue);
+        if (!currentText) currentText = '-';
+        if (!previousText) previousText = '-';
+        if (currentText === previousText) {
+            return label + ': ' + currentText;
+        }
+        return label + ': ' + currentText + ' (Was: ' + previousText + ')';
+    }
+
+    function resolveCoordinateFromLookup(lookup, x, y) {
+        var key = $scope.toMapCoordinateKey(x, y);
+        if (!key || !lookup) return null;
+        return lookup[key] || null;
+    }
+
+    $scope.getIntelligenceCompareChangeInfo = function (coord) {
+        if (!coord || !$scope.isIntelligenceCompareActive()) {
+            return { hasChanges: false, changedFields: [] };
+        }
+
+        var key = $scope.toMapCoordinateKey(coord.x, coord.y);
+        if (!key) return { hasChanges: false, changedFields: [] };
+
+        var previousCoord =
+            ($scope.previousMapCoordinatesByKey || {})[key] || null;
+        if (!previousCoord) {
+            return { hasChanges: false, changedFields: [] };
+        }
+
+        var changedFields = [];
+        if (toText(coord.state) !== toText(previousCoord.state)) {
+            changedFields.push('State');
+        }
+        if (toText(coord.owner) !== toText(previousCoord.owner)) {
+            changedFields.push('Owner');
+        }
+        if (toText(coord.productionSite) !== toText(previousCoord.productionSite)) {
+            changedFields.push('Production Site');
+        }
+        if (toText(coord.population) !== toText(previousCoord.population)) {
+            changedFields.push('Population');
+        }
+
+        var currentSpy = toText(($scope.spyCoordinateReportByKey || {})[key]);
+        var previousSpy = toText(($scope.intelligencePreviousSpyReportByKey || {})[key]);
+        if (currentSpy !== previousSpy) {
+            changedFields.push('Spy Report');
+        }
+
+        return {
+            hasChanges: changedFields.length > 0,
+            changedFields: changedFields,
+        };
+    };
+
+    $scope.openIntelligencePopupAtCoordinate = function (coord) {
+        if (!coord || !$scope.intelligenceCompare || !$scope.intelligenceCompare.selectedTurnId) {
+            return;
+        }
+
+        var x = $scope.toMapCoordinateInt(coord.x);
+        var y = $scope.toMapCoordinateInt(coord.y);
+        var key = $scope.toMapCoordinateKey(x, y);
+        if (!key) return;
+
+        var selectedReportLookup = $scope.buildCoordinateLookup($scope.mapCoordinates || []);
+        var previousReportLookup = $scope.previousMapCoordinatesByKey || {};
+        var selectedCoord = resolveCoordinateFromLookup(selectedReportLookup, x, y) || coord;
+        var previousCoord = resolveCoordinateFromLookup(previousReportLookup, x, y);
+        var selectedSpyLookup = buildSpyReportLookupForReport(
+            $scope.masterData && $scope.masterData.turnReport,
+        );
+        var previousSpyLookup = buildSpyReportLookupForReport(
+            $scope.intelligenceCompare.previousTurnReport,
+        );
+
+        var popupLines = [];
+        popupLines.push(
+            buildPopupChangeLine(
+                'State/Owner',
+                toText(selectedCoord && selectedCoord.state) + '/' + toText(selectedCoord && selectedCoord.owner),
+                previousCoord
+                    ? toText(previousCoord.state) + '/' + toText(previousCoord.owner)
+                    : '',
+            ),
+        );
+        popupLines.push(
+            buildPopupChangeLine(
+                'Production Site',
+                selectedCoord && selectedCoord.productionSite,
+                previousCoord && previousCoord.productionSite,
+            ),
+        );
+        popupLines.push(
+            buildPopupChangeLine(
+                'Population',
+                selectedCoord && selectedCoord.population,
+                previousCoord && previousCoord.population,
+            ),
+        );
+        popupLines.push(
+            buildPopupChangeLine(
+                'Spy Report',
+                selectedSpyLookup[key],
+                previousSpyLookup[key],
+            ),
+        );
+
+        $scope.intelligenceSelectedCoordinate = {
+            x: x,
+            y: y,
+            key: key,
+        };
+        $scope.intelligencePopup = {
+            isOpen: true,
+            title:
+                'Intelligence (' +
+                $scope.intelligenceCompare.selectedTurnId +
+                ') - ' +
+                x +
+                '/' +
+                y,
+            lines: popupLines,
+        };
+    };
+
+    $scope.closeIntelligencePopup = function () {
+        $scope.intelligencePopup = {
+            isOpen: false,
+            title: '',
+            lines: [],
+        };
+        $scope.intelligenceSelectedCoordinate = null;
+    };
+
+    $scope.refreshIntelligenceModeData = function () {
+        if (!($scope.isIntelligenceMode && $scope.isIntelligenceMode())) return;
+        if (!$scope.intelligenceCompare || !$scope.intelligenceCompare.selectedTurnId) return;
+
+        $scope.intelligenceCompare.isLoading = true;
+        var selectedTurnId = $scope.intelligenceCompare.selectedTurnId;
+        var previousTurnId = $scope.intelligenceCompare.previousTurnId;
+
+        var selectedMapPromise = turnReportFactory.getMapCoordinates(selectedTurnId);
+        var selectedReportPromise = turnReportFactory.getTRFullTurnDetails(selectedTurnId);
+        var previousMapPromise = previousTurnId
+            ? turnReportFactory.getMapCoordinates(previousTurnId)
+            : $q.when([]);
+        var previousReportPromise = previousTurnId
+            ? turnReportFactory.getTRFullTurnDetails(previousTurnId)
+            : $q.when({});
+
+        $q.all([
+            selectedMapPromise,
+            selectedReportPromise,
+            previousMapPromise,
+            previousReportPromise,
+        ]).then(
+            function (results) {
+                var selectedMap = results[0] || [];
+                var selectedReport = results[1] || {};
+                var previousMap = results[2] || [];
+                var previousReport = results[3] || {};
+
+                $scope.mapCoordinates = selectedMap;
+                $scope.masterData.turnReport = selectedReport;
+                $scope.intelligenceCompare.previousTurnReport = previousReport;
+                $scope.previousMapCoordinatesByKey =
+                    $scope.buildCoordinateLookup(previousMap);
+                $scope.intelligencePreviousSpyReportByKey =
+                    buildSpyReportLookupForReport(previousReport);
+                $scope.rebuildArmyCoordinateLookup();
+                $scope.rebuildEpidemicCoordinateLookup();
+                $scope.rebuildSpyCoordinateReportLookup();
+                $scope.attachUnitsToMapCoordinates();
+                $scope.markJumpOffPoints();
+                $scope.refreshMovementGridTypeValues();
+            },
+            function () {
+                $scope.previousMapCoordinatesByKey = {};
+                $scope.intelligencePreviousSpyReportByKey = {};
+            },
+        ).finally(function () {
+            $scope.intelligenceCompare.isLoading = false;
+        });
+    };
+
     $scope.$watch('selectedMapChoice', function () {
         var mapId = ($scope.selectedMapChoice && $scope.selectedMapChoice.mapId ? $scope.selectedMapChoice.mapId : '').toString().toUpperCase();
         if (mapId === 'C') {
@@ -718,10 +1098,44 @@ austerlitzModule.controller('turnMapsController', function (
         $scope.focusCurrentOrder();
     }, true);
 
+    $scope.$watch(
+        function () {
+            return $scope.selectedDisplayOption && $scope.selectedDisplayOption.name;
+        },
+        function (modeName, previousModeName) {
+            if (modeName === previousModeName) return;
+
+            if (modeName === 'Intelligence') {
+                $scope.refreshIntelligenceCompareState();
+                $scope.refreshIntelligenceModeData();
+                return;
+            }
+
+            if (previousModeName === 'Intelligence') {
+                if ($scope.baseMapCoordinates && $scope.baseMapCoordinates.length) {
+                    $scope.mapCoordinates = angular.copy($scope.baseMapCoordinates);
+                }
+                if ($scope.baseTurnReport) {
+                    $scope.masterData.turnReport = angular.copy($scope.baseTurnReport);
+                }
+                $scope.closeIntelligencePopup();
+                $scope.intelligencePreviousSpyReportByKey = {};
+                $scope.loadPreviousMapCoordinates();
+                $scope.rebuildArmyCoordinateLookup();
+                $scope.rebuildEpidemicCoordinateLookup();
+                $scope.rebuildSpyCoordinateReportLookup();
+                $scope.attachUnitsToMapCoordinates();
+                $scope.markJumpOffPoints();
+                $scope.refreshMovementGridTypeValues();
+            }
+        },
+    );
+
     $scope.$watch('masterData.turnsList', function () {
         $scope.loadPreviousMapCoordinates();
         $scope.rebuildSpyCoordinateReportLookup();
         $scope.rebuildArmyCoordinateLookup();
+        $scope.refreshIntelligenceCompareState();
     }, true);
 
     $scope.$watch('masterData.turnReport.movementItemList', function () {
@@ -776,6 +1190,17 @@ austerlitzModule.controller('turnMapsController', function (
         $scope.syncPopulationDensityOrderIndexToRow(row);
     });
 
+    $scope.$watch(
+        function () {
+            return $scope.getStateCodeFromSelection
+                ? $scope.getStateCodeFromSelection($scope.selectedState)
+                : '';
+        },
+        function () {
+            $scope.refreshIntelligenceCompareState();
+        },
+    );
+
     $scope.$on('userSettings:wideScreenChanged', function (event, payload) {
         if (payload && payload.isEnabled !== undefined) {
             $scope.masterData.wideScreenEnabled = payload.isEnabled === true;
@@ -802,6 +1227,7 @@ austerlitzModule.controller('turnMapsController', function (
 
     turnReportFactory.getMapCoordinates($scope.masterData.turnId).then(function (mapCoordinates) {
         $scope.mapCoordinates = mapCoordinates;
+        $scope.baseMapCoordinates = angular.copy(mapCoordinates || []);
         $scope.markJumpOffPoints();
         $scope.attachUnitsToMapCoordinates();
         $scope.refreshMovementGridTypeValues();
@@ -810,6 +1236,7 @@ austerlitzModule.controller('turnMapsController', function (
 
     turnReportFactory.getTRFullTurnDetails($scope.masterData.turnId).then(function (turnReport) {
         $scope.masterData.turnReport = turnReport;
+        $scope.baseTurnReport = angular.copy(turnReport || {});
         $scope.spyTurnReportCacheByTurnId[$scope.masterData.turnId] = turnReport;
         $scope.rebuildArmyCoordinateLookup();
         $scope.rebuildEpidemicCoordinateLookup();
@@ -876,6 +1303,7 @@ austerlitzModule.controller('turnMapsController', function (
         }
 
         $scope.selectedState = selectedState || $scope.stateList[3];
+        $scope.refreshIntelligenceCompareState();
         $scope.applyMapChoiceForSelectedState();
         if (typeof $scope.recalculateTransferGoodsForSetUpBrigades === 'function') {
             $scope.recalculateTransferGoodsForSetUpBrigades();

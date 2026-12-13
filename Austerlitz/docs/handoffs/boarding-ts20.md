@@ -20,7 +20,7 @@ Brigade boarding on Existing Army and Movement may exceed a fleet's available ca
 
 An individual ship row shows that ship's name and movement points. A fleet row does not list warship names. It shows the fleet number, position, and the slowest ship's movement points.
 
-On Existing Army and Movement, Board for a brigade lists every brigade at that coordinate. Select one and board it on a fleet; the modal stays open. A brigade boarded this turn can be unboarded from its row. A brigade already loaded in the report uses Unload and the existing unload-direction modal. Commanders stay single-unit.
+On Existing Army and Movement, Board for a brigade lists every brigade at that coordinate. Each row shows that brigade's total load capacity. Select one and board it on a fleet; the modal stays open. A brigade boarded this turn can be unboarded from its row. A brigade already loaded in the report uses Unload and the existing unload-direction modal. Commanders stay single-unit.
 
 ## Verify
 

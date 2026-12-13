@@ -177,6 +177,8 @@
             <th>MP</th>
             <th>EF</th>
             <th>HC</th>
+            <th title="Louis d'or to build 800 men at 1×">£ Cost</th>
+            <th title="Economic points to build 800 men at 1×">Ecp Cost</th>
             <th>Formation</th>
             <th>Troop Spec</th>
           </tr>
@@ -196,6 +198,8 @@
             <td>{{armyItem.mp}}</td>
             <td>{{armyItem.ef}}</td>
             <td>{{armyItem.hc}}</td>
+            <td>{{getArmyItemBattalionMoneyCost(armyItem) | number:0}}</td>
+            <td>{{getArmyItemBattalionEcPtsCost(armyItem) | number:0}}</td>
             <td>{{armyItem.formation}}</td>
             <td>{{armyItem.troopSpecification || armyItem.TroopSpecification || ''}}</td>
           </tr>

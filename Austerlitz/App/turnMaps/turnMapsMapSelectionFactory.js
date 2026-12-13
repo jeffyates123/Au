@@ -48,13 +48,33 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
         return turnMapsConfigFactory.isMode($scope.selectedDisplayOption, 'Movement');
     };
 
+    $scope.isTradeOverlayEnabled = function () {
+        return $scope.isMovementXMode()
+            && $scope.selectedMapOptions
+            && $scope.selectedMapOptions.indexOf('Trade') > -1;
+    };
+
     $scope.toggleSelection = function toggleSelection(mapOption) {
         var idx = $scope.selectedMapOptions.indexOf(mapOption);
+        if (mapOption === 'Trade') {
+            if (idx > -1) {
+                $scope.selectedMapOptions.splice(idx, 1);
+            } else {
+                $scope.selectedMapOptions = ['Trade'];
+            }
+            return;
+        }
+
         if (idx > -1) {
             $scope.selectedMapOptions.splice(idx, 1);
-        } else {
-            $scope.selectedMapOptions.push(mapOption);
+            return;
         }
+
+        var tradeIdx = $scope.selectedMapOptions.indexOf('Trade');
+        if (tradeIdx > -1) {
+            $scope.selectedMapOptions.splice(tradeIdx, 1);
+        }
+        $scope.selectedMapOptions.push(mapOption);
     };
 
     $scope.getStateCodeFromSelection = function (selectedState) {
@@ -64,9 +84,13 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
             .toUpperCase();
     };
 
+    var europeWestDefaultY = null;
+
     $scope.getPreferredMapIdForStateCode = function (stateCode) {
         var normalizedStateCode = (stateCode || '').toString().trim().toUpperCase();
-        var eastStateCodes = { S: true, P: true, A: true, W: true, R: true, T: true };
+        if (normalizedStateCode === 'S') return 'EM';
+
+        var eastStateCodes = { P: true, A: true, W: true, R: true, T: true };
 
         return eastStateCodes[normalizedStateCode] ? 'EE' : 'EW';
     };
@@ -82,8 +106,23 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
     };
 
     $scope.applyMapChoiceForSelectedState = function () {
-        var preferredMapId = $scope.getPreferredMapIdForStateCode($scope.getStateCodeFromSelection($scope.selectedState));
+        var stateCode = $scope.getStateCodeFromSelection($scope.selectedState);
+        var preferredMapId = $scope.getPreferredMapIdForStateCode(stateCode);
         var preferredMapChoice = $scope.findMapChoiceById(preferredMapId);
+        var europeWest = $scope.findMapChoiceById('EW');
+
+        if (europeWest) {
+            if (!europeWestDefaultY) {
+                europeWestDefaultY = { minY: europeWest.minY, maxY: europeWest.maxY };
+            }
+
+            europeWest.minY = europeWestDefaultY.minY;
+            europeWest.maxY = europeWestDefaultY.maxY;
+            if (stateCode === 'G') {
+                europeWest.minY = 1;
+                europeWest.maxY = 40;
+            }
+        }
 
         if (preferredMapChoice) {
             $scope.selectedMapChoice = preferredMapChoice;
@@ -168,6 +207,9 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
         $scope.selectedCoordinateDetails = '(X:' + x + ',Y: ' + y + ') ' + coord.state + coord.population + coord.productionSite + ' - ' + coord.owner + coord.terrain + coord.bonus;
 
         if ($scope.isIntelligenceMode()) {
+            if (typeof $scope.openIntelligencePopupAtCoordinate === 'function') {
+                $scope.openIntelligencePopupAtCoordinate(coord);
+            }
             return;
         }
 

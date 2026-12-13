@@ -19,7 +19,11 @@ austerlitzModule.factory('turnMapsSpyLookupFactory', function ($q, turnReportFac
     };
 
     $scope.getPreviousTurnId = function () {
-        var currentTurnId = ($scope.masterData && $scope.masterData.turnId ? $scope.masterData.turnId : '').toString().trim();
+        var currentTurnId = (
+            $scope.intelligenceCompare && $scope.intelligenceCompare.selectedTurnId
+                ? $scope.intelligenceCompare.selectedTurnId
+                : ($scope.masterData && $scope.masterData.turnId ? $scope.masterData.turnId : '')
+        ).toString().trim();
         if (!currentTurnId) {
             return null;
         }
@@ -49,6 +53,9 @@ austerlitzModule.factory('turnMapsSpyLookupFactory', function ($q, turnReportFac
     };
 
     $scope.getComparisonStateCode = function () {
+        if ($scope.intelligenceCompare && $scope.intelligenceCompare.selectedCountry) {
+            return ($scope.intelligenceCompare.selectedCountry || '').toString().trim().toUpperCase();
+        }
         var fromSelection = $scope.getStateCodeFromSelection ? $scope.getStateCodeFromSelection($scope.selectedState) : '';
         if (fromSelection) return fromSelection;
 
@@ -250,6 +257,13 @@ austerlitzModule.factory('turnMapsSpyLookupFactory', function ($q, turnReportFac
     };
 
     $scope.getAllStateTurnIdsForCurrentTurn = function () {
+        if ($scope.isIntelligenceCompareActive && $scope.isIntelligenceCompareActive()) {
+            var selectedTurnId = ($scope.intelligenceCompare && $scope.intelligenceCompare.selectedTurnId
+                ? $scope.intelligenceCompare.selectedTurnId
+                : '').toString().trim();
+            return selectedTurnId ? [selectedTurnId] : [];
+        }
+
         var currentTurnId = ($scope.masterData && $scope.masterData.turnId ? $scope.masterData.turnId : '').toString().trim();
         if (!currentTurnId) return [];
 
@@ -488,6 +502,12 @@ austerlitzModule.factory('turnMapsSpyLookupFactory', function ($q, turnReportFac
             if (intelligenceText) return intelligenceText;
             if (jumpOffText) return jumpOffText;
             return '';
+        }
+
+        if ($scope.isTradeOverlayEnabled && $scope.isTradeOverlayEnabled() && $scope.getTradeCityHoverText) {
+            var tradeText = ($scope.getTradeCityHoverText(coord) || '').toString().trim();
+            if (tradeText && jumpOffText) return tradeText + ' | ' + jumpOffText;
+            if (tradeText) return tradeText;
         }
 
         if ($scope.isPopulationDensityMode && $scope.isPopulationDensityMode() && $scope.getPopulationDensityProductionSiteTooltip) {
