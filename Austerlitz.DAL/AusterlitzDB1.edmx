@@ -151,7 +151,7 @@ warning 6002: The table/view 'Austerlitz.dbo.REF_Terrain_Factor' does not have a
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="ItemNo" Type="int" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
           <Property Name="Y" Type="int" Nullable="false" />
@@ -171,7 +171,7 @@ warning 6002: The table/view 'Austerlitz.dbo.REF_Terrain_Factor' does not have a
             <PropertyRef Name="TurnId" />
           </Key>
           <Property Name="ItemNo" Type="int" Nullable="false" />
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="Type" Type="varchar" MaxLength="3" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
           <Property Name="Y" Type="int" Nullable="false" />
@@ -189,7 +189,7 @@ warning 6002: The table/view 'Austerlitz.dbo.REF_Terrain_Factor' does not have a
             <PropertyRef Name="TurnId" />
           </Key>
           <Property Name="ItemNo" Type="int" Nullable="false" />
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="Name" Type="varchar" MaxLength="16" Nullable="false" />
           <Property Name="X_OrState" Type="varchar" MaxLength="3" Nullable="false" />
           <Property Name="Y_OrFleet" Type="varchar" MaxLength="3" Nullable="false" />
@@ -224,7 +224,7 @@ warning 6002: The table/view 'Austerlitz.dbo.REF_Terrain_Factor' does not have a
             <PropertyRef Name="TurnId" />
           </Key>
           <Property Name="ItemNo" Type="int" Nullable="false" />
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="Rank" Type="varchar" MaxLength="15" Nullable="false" />
           <Property Name="Name" Type="varchar" MaxLength="30" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
@@ -298,7 +298,7 @@ warning 6002: The table/view 'Austerlitz.dbo.REF_Terrain_Factor' does not have a
             <PropertyRef Name="X" />
             <PropertyRef Name="Y" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
           <Property Name="Y" Type="int" Nullable="false" />
           <Property Name="State" Type="varchar" MaxLength="1" Nullable="false" />
@@ -316,7 +316,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleBrigades' does not hav
             <PropertyRef Name="Name" />
             <PropertyRef Name="MathBattleBrigadeId" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="MathBattleNo" Type="int" Nullable="false" />
           <Property Name="State" Type="varchar" MaxLength="1" Nullable="false" />
           <Property Name="Phase" Type="varchar" MaxLength="4" Nullable="false" />
@@ -398,7 +398,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="LR2StateBLosses" />
             <PropertyRef Name="IsEstimated" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="MathBattleNo" Type="int" Nullable="false" />
           <Property Name="StateA" Type="varchar" MaxLength="1" Nullable="false" />
           <Property Name="StateB" Type="varchar" MaxLength="1" Nullable="false" />
@@ -450,7 +450,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="MathBattleNo" />
             <PropertyRef Name="Name" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="MathBattleNo" Type="int" Nullable="false" />
           <Property Name="StateA" Type="varchar" MaxLength="1" Nullable="false" />
           <Property Name="StateB" Type="varchar" MaxLength="1" Nullable="false" />
@@ -501,7 +501,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="ItemNo" Type="int" Nullable="false" />
           <Property Name="Type" Type="int" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
@@ -522,7 +522,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="ItemNo" Type="int" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
           <Property Name="Y" Type="int" Nullable="false" />
@@ -536,7 +536,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="SourceState" />
             <PropertyRef Name="State" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="SourceState" Type="varchar" MaxLength="1" Nullable="false" />
           <Property Name="State" Type="varchar" MaxLength="1" Nullable="false" />
           <Property Name="Relationship" Type="int" Nullable="false" />
@@ -546,7 +546,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="ItemNo" Type="int" Nullable="false" />
           <Property Name="X" Type="int" Nullable="false" />
           <Property Name="Y" Type="int" Nullable="false" />
@@ -568,7 +568,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
           <Key>
             <PropertyRef Name="TurnId" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="ProdSites" Type="money" />
           <Property Name="Commanders" Type="money" />
           <Property Name="Brigades" Type="money" />
@@ -592,7 +592,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
           </Key>
           <Property Name="ItemNo" Type="int" Nullable="false" />
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="WarehouseName" Type="varchar" MaxLength="30" Nullable="false" />
           <Property Name="Inhabitants" Type="int" Nullable="false" />
           <Property Name="Foreign" Type="int" Nullable="false" />
@@ -615,7 +615,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="ItemNo" Type="int" Nullable="false" />
           <Property Name="Type" Type="int" Nullable="false" />
           <Property Name="Name" Type="varchar" MaxLength="16" Nullable="false" />
@@ -634,7 +634,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
           <Key>
             <PropertyRef Name="TurnId" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="State" Type="varchar" MaxLength="1" />
           <Property Name="GameNo" Type="nchar" MaxLength="10" />
           <Property Name="Month" Type="varchar" MaxLength="3" />
@@ -651,7 +651,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="From" Type="int" />
           <Property Name="To" Type="int" />
@@ -668,7 +668,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="ItemNo" Type="int" />
           <Property Name="BrigadeNo" Type="int" />
@@ -678,7 +678,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="Depot" Type="int" />
           <Property Name="Batt1" Type="int" />
@@ -695,7 +695,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="BrigadeNo" Type="int" />
           <Property Name="BattType" Type="int" />
@@ -705,7 +705,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="BrigadeOrFederation" Type="int" />
           <Property Name="IncreaseAmount" Type="int" />
@@ -715,7 +715,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="BrigadeOrFederation" Type="int" />
         </EntityType>
@@ -724,7 +724,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="BrigadeA" Type="int" />
           <Property Name="BattA" Type="int" />
@@ -736,7 +736,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="BridageA" Type="int" />
           <Property Name="BattA" Type="int" />
@@ -748,7 +748,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="ItemNo" Type="int" />
         </EntityType>
@@ -757,7 +757,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="Shipyard" Type="int" />
           <Property Name="ShipType" Type="int" />
@@ -768,7 +768,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="Barracks" Type="int" />
         </EntityType>
@@ -777,7 +777,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="X" Type="int" />
           <Property Name="Y" Type="int" />
@@ -787,7 +787,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="ProdSiteType" Type="int" />
           <Property Name="X" Type="int" />
@@ -798,7 +798,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="ItemNo" Type="int" />
           <Property Name="Federation_Fleet" Type="int" />
@@ -808,7 +808,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="FleetNo" Type="int" />
         </EntityType>
@@ -817,7 +817,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="FleetNo" Type="int" />
           <Property Name="StateA_Or_Fleet0" Type="varchar" MaxLength="2" />
@@ -831,7 +831,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="Goods" Type="int" />
           <Property Name="Quantity" Type="int" />
@@ -844,7 +844,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="ItemNo" Type="int" />
           <Property Name="Direction1" Type="int" />
@@ -859,7 +859,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="Goods" Type="int" />
           <Property Name="Quantity" Type="int" />
@@ -872,7 +872,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="Command" Type="nvarchar" MaxLength="1" />
           <Property Name="ItemNo" Type="int" />
@@ -884,7 +884,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="State" Type="varchar" MaxLength="1" />
           <Property Name="ShipNumber" Type="int" />
@@ -896,7 +896,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="ItemNo" Type="int" />
           <Property Name="Name" Type="varchar" MaxLength="30" />
@@ -906,7 +906,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="varchar" MaxLength="13" Nullable="false" />
+          <Property Name="TurnId" Type="varchar" MaxLength="20" Nullable="false" />
           <Property Name="OrderNo" Type="int" Nullable="false" />
           <Property Name="State" Type="varchar" MaxLength="1" />
           <Property Name="Relationship" Type="int" />
@@ -1172,7 +1172,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
           <Property Name="FederationNo" Type="Int32" Nullable="false" />
           <Property Name="MP" Type="Int32" Nullable="false" />
@@ -1192,7 +1192,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="ItemNo" />
           </Key>
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Type" Type="String" MaxLength="3" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Money" Type="Int32" Nullable="false" />
           <Property Name="Citizens" Type="Int32" Nullable="false" />
@@ -1210,7 +1210,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="ItemNo" />
           </Key>
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Name" Type="String" MaxLength="16" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="MP" Type="Int32" Nullable="false" />
           <Property Name="Federation" Type="Int32" Nullable="false" />
@@ -1245,7 +1245,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="ItemNo" />
           </Key>
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Rank" Type="String" MaxLength="15" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Name" Type="String" MaxLength="30" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Boarded" Type="Int32" />
@@ -1261,7 +1261,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
           <Property Name="Type" Type="Int32" Nullable="false" />
           <Property Name="FleetNo" Type="Int32" Nullable="false" />
@@ -1282,7 +1282,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
           <Property Name="X" Type="Int32" Nullable="false" />
           <Property Name="Y" Type="Int32" Nullable="false" />
@@ -1296,7 +1296,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="State" />
             <PropertyRef Name="SourceState" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="State" Type="String" MaxLength="1" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Relationship" Type="Int32" Nullable="false" />
           <Property Name="SourceState" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />
@@ -1307,7 +1307,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="ItemNo" />
           </Key>
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="WarehouseName" Type="String" MaxLength="30" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="Inhabitants" Type="Int32" Nullable="false" />
           <Property Name="Foreign" Type="Int32" Nullable="false" />
@@ -1330,7 +1330,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
           <Property Name="Type" Type="Int32" Nullable="false" />
           <Property Name="FleetNo" Type="Int32" Nullable="false" />
@@ -1349,7 +1349,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
           <Key>
             <PropertyRef Name="TurnId" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="State" Type="String" MaxLength="1" FixedLength="false" Unicode="false" />
           <Property Name="GameNo" Type="String" MaxLength="10" FixedLength="true" Unicode="true" />
           <Property Name="Month" Type="String" MaxLength="3" FixedLength="false" Unicode="false" />
@@ -1366,7 +1366,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="From" Type="Int32" DefaultValue="0" />
           <Property Name="To" Type="Int32" DefaultValue="0" />
@@ -1383,7 +1383,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" />
           <Property Name="BrigadeNo" Type="Int32" />
@@ -1393,7 +1393,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="Depot" Type="Int32" />
           <Property Name="Batt1" Type="Int32" />
@@ -1410,7 +1410,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="BrigadeNo" Type="Int32" />
           <Property Name="BattType" Type="Int32" />
@@ -1420,7 +1420,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="BrigadeOrFederation" Type="Int32" />
           <Property Name="IncreaseAmount" Type="Int32" />
@@ -1430,7 +1430,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="BrigadeOrFederation" Type="Int32" />
         </EntityType>
@@ -1439,7 +1439,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="BrigadeA" Type="Int32" />
           <Property Name="BattA" Type="Int32" />
@@ -1451,7 +1451,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="BridageA" Type="Int32" />
           <Property Name="BattA" Type="Int32" />
@@ -1463,7 +1463,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" />
         </EntityType>
@@ -1472,7 +1472,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="Shipyard" Type="Int32" />
           <Property Name="ShipType" Type="Int32" />
@@ -1483,7 +1483,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="Barracks" Type="Int32" />
         </EntityType>
@@ -1492,7 +1492,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="X" Type="Int32" />
           <Property Name="Y" Type="Int32" />
@@ -1502,7 +1502,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="ProdSiteType" Type="Int32" />
           <Property Name="X" Type="Int32" />
@@ -1513,7 +1513,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" />
           <Property Name="Federation_Fleet" Type="Int32" />
@@ -1523,7 +1523,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="FleetNo" Type="Int32" />
         </EntityType>
@@ -1532,7 +1532,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="FleetNo" Type="Int32" />
           <Property Name="StateA_Or_Fleet0" Type="String" MaxLength="2" FixedLength="false" Unicode="false" />
@@ -1546,7 +1546,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="Goods" Type="Int32" />
           <Property Name="Quantity" Type="Int32" />
@@ -1559,7 +1559,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" />
           <Property Name="Direction1" Type="Int32" />
@@ -1574,7 +1574,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="Goods" Type="Int32" />
           <Property Name="Quantity" Type="Int32" />
@@ -1587,7 +1587,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="Command" Type="String" MaxLength="1" FixedLength="false" Unicode="true" />
           <Property Name="ItemNo" Type="Int32" />
@@ -1599,7 +1599,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="State" Type="String" MaxLength="1" FixedLength="false" Unicode="false" />
           <Property Name="ShipNumber" Type="Int32" />
@@ -1611,7 +1611,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="ItemNo" Type="Int32" />
           <Property Name="Name" Type="String" MaxLength="30" FixedLength="false" Unicode="false" />
@@ -1621,7 +1621,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="OrderNo" />
           </Key>
-          <Property Name="TurnId" Type="String" MaxLength="13" FixedLength="false" Unicode="false" Nullable="false" />
+          <Property Name="TurnId" Type="String" MaxLength="20" FixedLength="false" Unicode="false" Nullable="false" />
           <Property Name="OrderNo" Type="Int32" Nullable="false" />
           <Property Name="State" Type="String" MaxLength="1" FixedLength="false" Unicode="false" />
           <Property Name="Relationship" Type="Int32" />
@@ -1686,7 +1686,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="X" />
             <PropertyRef Name="Y" />
           </Key>
-          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="13" FixedLength="false" Unicode="false" />
+          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="X" Type="Int32" Nullable="false" />
           <Property Name="Y" Type="Int32" Nullable="false" />
           <Property Name="State" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />
@@ -1709,7 +1709,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="TurnId" />
             <PropertyRef Name="ItemNo" />
           </Key>
-          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="13" FixedLength="false" Unicode="false" />
+          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="ItemNo" Type="Int32" Nullable="false" />
           <Property Name="Rate" Type="Int32" Nullable="false" />
           <Property Name="EctPts" Type="Int32" Nullable="false" />
@@ -1790,7 +1790,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="MathBattleNo" />
             <PropertyRef Name="Name" />
           </Key>
-          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="13" FixedLength="false" Unicode="false" />
+          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="MathBattleNo" Type="Int32" Nullable="false" />
           <Property Name="StateA" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />
           <Property Name="StateB" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />
@@ -1840,7 +1840,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
           <Key>
             <PropertyRef Name="TurnId" />
           </Key>
-          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="13" FixedLength="false" Unicode="false" />
+          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="ProdSites" Type="Decimal" Precision="19" Scale="4" />
           <Property Name="Commanders" Type="Decimal" Precision="19" Scale="4" />
           <Property Name="Brigades" Type="Decimal" Precision="19" Scale="4" />
@@ -1866,7 +1866,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="Name" />
             <PropertyRef Name="MathBattleBrigadeId" />
           </Key>
-          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="13" FixedLength="false" Unicode="false" />
+          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="MathBattleNo" Type="Int32" Nullable="false" />
           <Property Name="State" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />
           <Property Name="Phase" Type="String" Nullable="false" MaxLength="4" FixedLength="false" Unicode="false" />
@@ -1946,7 +1946,7 @@ warning 6002: The table/view 'Austerlitz.dbo.TR_MathBattleResultActual' does not
             <PropertyRef Name="LR2StateBLosses" />
             <PropertyRef Name="IsEstimated" />
           </Key>
-          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="13" FixedLength="false" Unicode="false" />
+          <Property Name="TurnId" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="false" />
           <Property Name="MathBattleNo" Type="Int32" Nullable="false" />
           <Property Name="StateA" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />
           <Property Name="StateB" Type="String" Nullable="false" MaxLength="1" FixedLength="false" Unicode="false" />

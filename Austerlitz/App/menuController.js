@@ -669,9 +669,15 @@
             return;
         }
 
-        turnSheetFactory.saveTurnsheetSpreadsheet(turnId).then(function () {
-            alert('Turnsheet spreadsheet saved successfully.');
+        $scope.saveTurnsheetSaving = true;
+        turnSheetFactory.saveTurnsheetSpreadsheet(turnId).then(function (result) {
+            $scope.saveTurnsheetSaving = false;
+            var savepointId = result && (result.savepointId || result.SavepointId);
+            var fileName = result && (result.fileName || result.FileName);
+            $scope.$broadcast('turnSavepointCreated');
+            alert(savepointId ? ('Saved ' + (fileName || savepointId) + '.') : 'Turnsheet spreadsheet saved successfully.');
         }, function (error) {
+            $scope.saveTurnsheetSaving = false;
             var detail = (error && error.data) ? error.data : '';
             alert('Spreadsheet save failed.' + (detail ? ' ' + detail : ''));
         });

@@ -63,6 +63,7 @@
     <Compile Include="TurnSheetManager.Reads.Sections00to11.cs" />
     <Compile Include="TurnSheetManager.Reads.Sections12to23.cs" />
     <Compile Include="TurnSheetManager.Writes.cs" />
+    <Compile Include="TurnSavepointService.cs" />
     <Compile Include="Utils.cs" />
   </ItemGroup>
   <ItemGroup>

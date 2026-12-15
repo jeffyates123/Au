@@ -59,7 +59,73 @@ window.sendTurnsheetImportFile = function (file) {
 austerlitzModule.controller("homeController", function ($scope, $route, turnDataLoaderService, turnSheetFactory, masterData, ts01TransferGoodsUtilsFactory) {
     $scope.fileLoading = false;
     $scope.turnsheetImportLoading = false;
+    $scope.savepointRollbackLoading = false;
+    $scope.savepoints = [];
+    $scope.selectedSavepointId = null;
+    $scope.savepointLoadError = '';
     $scope.masterData = masterData;
+
+    function selectedTurnId() {
+        var turnId = $scope.masterData ? $scope.masterData.turnId : null;
+        if (!turnId || turnId === 'Unknown') {
+            return null;
+        }
+        return turnId;
+    }
+
+    function applySavepoints(items) {
+        $scope.savepoints = (items || []).map(function (item) {
+            return {
+                savepointId: item && (item.savepointId || item.SavepointId),
+                number: item && (item.number !== undefined ? item.number : item.Number)
+            };
+        }).filter(function (item) {
+            return !!item.savepointId;
+        });
+        var stillThere = false;
+        for (var i = 0; i < $scope.savepoints.length; i++) {
+            if ($scope.savepoints[i].savepointId === $scope.selectedSavepointId) {
+                stillThere = true;
+                break;
+            }
+        }
+        if (!stillThere) {
+            $scope.selectedSavepointId = $scope.savepoints.length ? $scope.savepoints[0].savepointId : null;
+        }
+    }
+
+    function refreshSavepoints() {
+        var turnId = selectedTurnId();
+        if (!turnId) {
+            applySavepoints([]);
+            $scope.savepointLoadError = '';
+            return;
+        }
+
+        turnSheetFactory.getTurnSavepoints(turnId).then(function (result) {
+            if (selectedTurnId() !== turnId) {
+                return;
+            }
+            applySavepoints(result && result.savepoints ? result.savepoints : []);
+            $scope.savepointLoadError = '';
+        }, function () {
+            if (selectedTurnId() !== turnId) {
+                return;
+            }
+            applySavepoints([]);
+            $scope.savepointLoadError = 'Savepoints could not be loaded.';
+        });
+    }
+
+    $scope.$watch(function () {
+        return $scope.masterData ? $scope.masterData.turnId : null;
+    }, function () {
+        refreshSavepoints();
+    });
+
+    $scope.$on('turnSavepointCreated', function () {
+        refreshSavepoints();
+    });
 
     function hasFailedSection(failedSections, sectionCode) {
         var code = ((sectionCode || '') + '').trim().toUpperCase();
@@ -83,8 +149,8 @@ austerlitzModule.controller("homeController", function ($scope, $route, turnData
             return;
         }
 
-        var turnId = $scope.masterData ? $scope.masterData.turnId : null;
-        if (!turnId || turnId === 'Unknown') {
+        var turnId = selectedTurnId();
+        if (!turnId) {
             alert('Select a valid turn before importing a turnsheet spreadsheet.');
             return;
         }
@@ -116,6 +182,35 @@ austerlitzModule.controller("homeController", function ($scope, $route, turnData
             var detail = (error && error.data) ? error.data : '';
             $scope.turnsheetImportLoading = false;
             alert('Turnsheet import failed.' + (detail ? ' ' + detail : ''));
+        });
+    };
+
+    $scope.rollbackToSavepoint = function () {
+        var turnId = selectedTurnId();
+        var savepointId = $scope.selectedSavepointId;
+        if (!turnId || !savepointId) {
+            alert('Select a turn and a savepoint.');
+            return;
+        }
+
+        if (!window.confirm('Replace the loaded turn ' + turnId + ' with ' + savepointId + '?')) {
+            return;
+        }
+
+        $scope.savepointRollbackLoading = true;
+        turnSheetFactory.restoreTurnSavepoint(turnId, savepointId).then(function (result) {
+            ts01TransferGoodsUtilsFactory.clearManagedOrderNosForTurn(turnId);
+            turnDataLoaderService.loadTurn($scope.masterData, turnId).finally(function () {
+                $scope.savepointRollbackLoading = false;
+                if ($route && $route.reload) {
+                    $route.reload();
+                }
+                alert(result && result.message ? result.message : ('Restored ' + savepointId + '.'));
+            });
+        }, function (error) {
+            var detail = (error && error.data) ? error.data : '';
+            $scope.savepointRollbackLoading = false;
+            alert('Rollback failed.' + (detail ? ' ' + detail : ''));
         });
     };
 });

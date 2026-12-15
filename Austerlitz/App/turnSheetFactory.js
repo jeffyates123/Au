@@ -11,6 +11,20 @@ austerlitzModule.factory('turnSheetFactory', function ($http, $q) {
             }).success(deferred.resolve).error(deferred.reject);
             return deferred.promise;
         },
+        getTurnSavepoints: function (turnId) {
+            var deferred = $q.defer();
+            $http.get('/Api/TurnSheetApi/GetTurnSavepoints?turnId=' + encodeURIComponent(turnId || ''))
+                .success(deferred.resolve)
+                .error(deferred.reject);
+            return deferred.promise;
+        },
+        restoreTurnSavepoint: function (turnId, savepointId) {
+            var deferred = $q.defer();
+            $http.post('/Api/TurnSheetApi/PostRestoreTurnSavepoint?turnId=' + encodeURIComponent(turnId || '') + '&savepointId=' + encodeURIComponent(savepointId || ''), null)
+                .success(deferred.resolve)
+                .error(deferred.reject);
+            return deferred.promise;
+        },
         saveTurnsheetSpreadsheet: function (turnId) {
             var deferred = $q.defer();
             $http.post('/Api/TurnSheetApi/PostSaveTurnsheetSpreadsheet?turnId=' + encodeURIComponent(turnId || ''), null)

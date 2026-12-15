@@ -29,7 +29,8 @@ namespace Austerlitz.Domain
             using (var dataContext = new AusterlitzDbContext())
             {
                 var listRepository = new GenericRepository<TS_00TurnDetails>(dataContext);
-                var tsItems = listRepository.Get().Where(x => x != null && !string.IsNullOrWhiteSpace(x.TurnId));
+                var tsItems = listRepository.Get()
+                    .Where(x => x != null && !string.IsNullOrWhiteSpace(x.TurnId) && !TurnSavepointService.IsSavepoint(x.TurnId));
 
                 var orderedItems = tsItems
                     .OrderByDescending(GetGameSortKey)

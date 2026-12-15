@@ -451,5 +451,25 @@ namespace Austerlitz.Services
 
             return targetPath;
         }
+
+        public void DeleteTurnsheetFile(string turnId)
+        {
+            if (string.IsNullOrWhiteSpace(turnId) || turnId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                return;
+            }
+
+            var turnsDirectory = HostingEnvironment.MapPath("~/Turns");
+            if (string.IsNullOrWhiteSpace(turnsDirectory))
+            {
+                return;
+            }
+
+            var targetPath = Path.Combine(turnsDirectory, turnId + ".xlsx");
+            if (File.Exists(targetPath))
+            {
+                File.Delete(targetPath);
+            }
+        }
     }
 }

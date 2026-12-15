@@ -17,7 +17,7 @@ Some feature actions automatically create TS01 Transfer Goods rows to represent 
 
 Managed rows track ownership/order numbers in localStorage so updates replace the correct companion cost row. A feature may edit only its own managed rows; it must not clear or overwrite user rows or rows owned by another feature.
 
-Clear turn orders delete `managedTs01Rows` entries for that turn. Spreadsheet import clears that memory only when TS01 import succeeds (TS01 is not in `failedSections`). The next setup pass must rediscover its rows from the turnsheet, not from order numbers that belonged to a replaced sheet.
+Clear turn orders delete `managedTs01Rows` entries for that turn. Spreadsheet import clears that memory only when TS01 import succeeds (TS01 is not in `failedSections`). Restoring a savepoint clears it as well. The next setup pass must rediscover its rows from the turnsheet, not from order numbers that belonged to a replaced sheet.
 
 Army headcount and training do not write TS01 themselves. The setup cost pipeline is the only writer for sections 3, 4, 5, and 6.
 

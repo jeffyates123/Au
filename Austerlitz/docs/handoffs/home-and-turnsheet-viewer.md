@@ -15,7 +15,9 @@
 
 ## Rules
 
-Home requires a valid selected turn before spreadsheet actions. The viewer is a diagnostic/read-only view of TS01–TS23; its row-removal behavior must remain aligned with the owning section's API semantics.
+Home requires a valid selected turn before Import Turnsheet Spreadsheet or Rollback. A file named `{turnId}_{n}.xlsx`, and Rollback, restore that savepoint onto the selected turn. Any other spreadsheet replaces TS01–TS23 only. Save to Spreadsheet is the sidebar action. See [Turnsheet Excel](03-turnsheet-excel.md).
+
+The viewer is a diagnostic/read-only view of TS01–TS23; its row-removal behavior must remain aligned with the owning section's API semantics.
 
 The sidebar `Home` link (`/`) is not an AngularJS template route. Do not use it as an implementation entry point; use `/home`.
 

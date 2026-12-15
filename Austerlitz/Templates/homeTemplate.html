@@ -6,10 +6,34 @@
             <span ng-class="fileLoading ? 'glyphicon glyphicon-remove':'glyphicon glyphicon-ok'">
         </div>
         <div>
-            <h3>Import Turnsheet Spreadsheet</h3>
-            <p>Uploads an edited turnsheet template for the selected turn (TS01-TS23). Existing orders are replaced before import.</p>
+            <h3>
+                <button
+                    type="button"
+                    class="screenUsageInfo"
+                    title="A file named like 136HDec1808_2 restores that savepoint onto the selected turn. Any other spreadsheet replaces TS01-TS23 only. Rollback restores a savepoint of this turn."
+                    aria-label="A file named like 136HDec1808_2 restores that savepoint onto the selected turn. Any other spreadsheet replaces TS01-TS23 only. Rollback restores a savepoint of this turn."
+                >i</button>
+                Import Turnsheet Spreadsheet
+            </h3>
             <input type="file" id="turnsheetImportFileInput" accept=".xlsx" onchange="sendTurnsheetImportFile(this.files[0]);" />
             <span ng-class="turnsheetImportLoading ? 'glyphicon glyphicon-remove':'glyphicon glyphicon-ok'"></span>
+        </div>
+        <div>
+            <h3>Rollback</h3>
+            <span ng-show="!savepoints.length && !savepointLoadError">No savepoint</span>
+            <select
+                ng-show="savepoints.length"
+                ng-model="selectedSavepointId"
+                ng-disabled="savepointRollbackLoading"
+                ng-options="item.savepointId as item.savepointId for item in savepoints"
+            ></select>
+            <button
+                type="button"
+                class="btn btn-default btn-xs"
+                ng-click="rollbackToSavepoint()"
+                ng-disabled="!selectedSavepointId || savepointRollbackLoading"
+            >Rollback</button>
+            <span ng-show="savepointLoadError">{{savepointLoadError}}</span>
         </div>
         <div >
             <div><label>Turn Sheet Loaded?</label><span ng-class="masterData.turnSheet ? 'glyphicon glyphicon-ok':'glyphicon glyphicon-remove'"></span></div>

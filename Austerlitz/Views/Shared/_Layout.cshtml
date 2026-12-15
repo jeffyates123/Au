@@ -34,7 +34,7 @@
 
     <script src="~/App/App.js?v=20261213m"></script>
     <script src="~/App/rulesCatalogFactory.js"></script>
-    <script src="~/App/turnSheetFactory.js?v=20261206d"></script>
+    <script src="~/App/turnSheetFactory.js?v=20261213a"></script>
     <script src="~/App/turnReportFactory.js"></script>
     <script src="~/App/turnDataLoaderService.js"></script>
     <script src="~/App/turnSheetValueRulesFactory.js"></script>
@@ -50,8 +50,8 @@
     <script src="~/App/stateColorFactory.js"></script>
     <script src="~/App/bgModalController.js"></script>
 
-    <script src="~/App/menuController.js?v=20261209d"></script>
-    <script src="~/App/homeController.js"></script>
+    <script src="~/App/menuController.js?v=20261213a"></script>
+    <script src="~/App/homeController.js?v=20261213a"></script>
     <script src="~/App/landUnits/landUnitsStateFactory.js?v=20261206a"></script>
     <script src="~/App/landUnits/landUnitsModelFactory.js"></script>
     <script src="~/App/landUnits/landUnitsLocationCostFactory.js"></script>
@@ -233,7 +233,7 @@
                     <span class="appSidebarBadge" ng-show="getTurnErrorCount() > 0">{{getTurnErrorCount()}}</span>
                 </a>
                 <button type="button" class="btn btn-default btn-xs appSidebarSave appSidebarTurnsheetAction" ng-click="clearTurnOrders($event)">Clear Turn Orders</button>
-                <button type="button" class="btn btn-default btn-xs appSidebarSave appSidebarTurnsheetAction" ng-click="saveTurnsheetSpreadsheet($event)">Save to Spreadsheet</button>
+                <button type="button" class="btn btn-default btn-xs appSidebarSave appSidebarTurnsheetAction" ng-click="saveTurnsheetSpreadsheet($event)" ng-disabled="saveTurnsheetSaving">Save to Spreadsheet</button>
             </nav>
         </aside>
 

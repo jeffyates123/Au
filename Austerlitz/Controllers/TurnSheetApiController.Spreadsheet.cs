@@ -72,6 +72,7 @@ namespace Austerlitz.Controllers
                 await Request.Content.ReadAsMultipartAsync(provider);
 
                 Stream workbookStream = null;
+                string uploadedFileName = null;
                 foreach (var part in provider.Contents)
                 {
                     var disposition = part.Headers.ContentDisposition;
@@ -80,6 +81,7 @@ namespace Austerlitz.Controllers
                         continue;
                     }
 
+                    uploadedFileName = disposition.FileName;
                     var bytes = await part.ReadAsByteArrayAsync();
                     workbookStream = new MemoryStream(bytes);
                     break;
@@ -88,6 +90,28 @@ namespace Austerlitz.Controllers
                 if (workbookStream == null)
                 {
                     return BadRequest("No spreadsheet file found in upload.");
+                }
+
+                string savepointId;
+                if (Austerlitz.Domain.TurnSavepointService.TrySavepointIdFromFileName(uploadedFileName, out savepointId))
+                {
+                    workbookStream.Dispose();
+                    try
+                    {
+                        var restoredId = new Austerlitz.Domain.TurnSavepointService().Restore(turnId, savepointId);
+                        return Ok(new
+                        {
+                            turnId = turnId,
+                            restoredSavepoint = restoredId,
+                            succeededSections = new string[0],
+                            failedSections = new object[0],
+                            message = "Restored savepoint " + restoredId + "."
+                        });
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        return Content(HttpStatusCode.BadRequest, ex.Message);
+                    }
                 }
 
                 var turnSheetManager = new Austerlitz.Domain.TurnSheetManager();
@@ -172,10 +196,12 @@ namespace Austerlitz.Controllers
                 return Ok(false);
             }
 
+            string savepointId = null;
             try
             {
                 var turnSheetManager = new Austerlitz.Domain.TurnSheetManager();
                 var turnsheetExcelService = new Austerlitz.Services.TurnsheetExcelService();
+                var savepoints = new Austerlitz.Domain.TurnSavepointService();
                 TS_00TurnDetails turnDetails;
                 using (var dataContext = new AusterlitzDbContext())
                 {
@@ -184,7 +210,8 @@ namespace Austerlitz.Controllers
                     dataContext.SaveChanges();
                 }
 
-                turnsheetExcelService.SaveTurnsheet(turnId, new[]
+                savepointId = savepoints.Create(turnId);
+                turnsheetExcelService.SaveTurnsheet(savepointId, new[]
                 {
                     new Austerlitz.Services.TurnsheetExcelService.SectionRows("TS_01", turnSheetManager.GetTSTransferGoods(turnId)),
                     new Austerlitz.Services.TurnsheetExcelService.SectionRows("TS_02", turnSheetManager.GetTSDemolishItems(turnId)),
@@ -211,11 +238,101 @@ namespace Austerlitz.Controllers
                     new Austerlitz.Services.TurnsheetExcelService.SectionRows("TS_23", turnSheetManager.GetTSChangeStateRelationships(turnId))
                 }, turnDetails);
 
-                return Ok(true);
+                return Ok(new
+                {
+                    savepointId = savepointId,
+                    fileName = savepointId + ".xlsx"
+                });
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
-                return Content(System.Net.HttpStatusCode.InternalServerError, BuildExceptionDetail(ex));
+                var cleanupNote = DeleteSavepointAfterFailedSave(savepointId);
+                if (ex is InvalidOperationException)
+                {
+                    return Content(HttpStatusCode.BadRequest, ex.Message + cleanupNote);
+                }
+
+                return Content(HttpStatusCode.InternalServerError, BuildExceptionDetail(ex) + cleanupNote);
+            }
+        }
+
+        private static string DeleteSavepointAfterFailedSave(string savepointId)
+        {
+            if (string.IsNullOrWhiteSpace(savepointId))
+            {
+                return string.Empty;
+            }
+
+            var note = string.Empty;
+            try
+            {
+                new TurnsheetExcelService().DeleteTurnsheetFile(savepointId);
+            }
+            catch (Exception cleanupEx)
+            {
+                note += Environment.NewLine + "Spreadsheet " + savepointId + ".xlsx was left in place. " + cleanupEx.Message;
+            }
+
+            try
+            {
+                new Austerlitz.Domain.TurnSavepointService().DeleteSavepoint(savepointId);
+            }
+            catch (Exception cleanupEx)
+            {
+                note += Environment.NewLine + "Savepoint " + savepointId + " was left in place. " + cleanupEx.Message;
+            }
+
+            return note;
+        }
+
+        [HttpGet]
+        public IHttpActionResult GetTurnSavepoints(string turnId)
+        {
+            if (string.IsNullOrWhiteSpace(turnId))
+            {
+                return Content(HttpStatusCode.BadRequest, "TurnId is required.");
+            }
+
+            try
+            {
+                var savepoints = new Austerlitz.Domain.TurnSavepointService().List(turnId);
+                return Ok(new { turnId = turnId, savepoints = savepoints });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Content(HttpStatusCode.BadRequest, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return Content(HttpStatusCode.InternalServerError, BuildExceptionDetail(ex));
+            }
+        }
+
+        [HttpPost]
+        public IHttpActionResult PostRestoreTurnSavepoint(string turnId, string savepointId)
+        {
+            if (string.IsNullOrWhiteSpace(turnId) || string.IsNullOrWhiteSpace(savepointId))
+            {
+                return Content(HttpStatusCode.BadRequest, "TurnId and savepointId are required.");
+            }
+
+            try
+            {
+                var restoredId = new Austerlitz.Domain.TurnSavepointService().Restore(turnId, savepointId);
+                return Ok(new
+                {
+                    turnId = turnId,
+                    restoredSavepoint = restoredId,
+                    message = "Restored savepoint " + restoredId + "."
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Content(HttpStatusCode.BadRequest, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return Content(HttpStatusCode.InternalServerError, BuildExceptionDetail(ex));
             }
         }
 
