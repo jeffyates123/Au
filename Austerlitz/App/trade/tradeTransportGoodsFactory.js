@@ -391,6 +391,9 @@ austerlitzModule.factory(
             return left.itemNo - right.itemNo;
           });
           $scope.transportBarracksRows = views;
+          if ($scope.refreshTradingFromBarracksHoldings) {
+            $scope.refreshTradingFromBarracksHoldings();
+          }
         }
 
         function applyRows(rows) {

@@ -1322,6 +1322,48 @@
         </table>
       </div>
 
+      <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="tradePickerModal.selectedKind === 'barracks'">
+        <span class="landUnitsSectionTitle">Barracks</span>
+        <span class="landUnitsSectionMeta">{{getVisibleTradeBarracksRows().length}}</span>
+      </div>
+      <div class="landUnitsTableWrap" ng-show="tradePickerModal.selectedKind === 'barracks' && !isLoading">
+        <table class="table landUnitsTable landUnitsTradingCitiesTable tradeOwnedCitiesPickerTable tradePickerCarrierTable">
+          <thead>
+            <tr>
+              <th>ItemNo</th>
+              <th class="landUnitsPositionCol">X</th>
+              <th class="landUnitsPositionCol">Y</th>
+              <th>Mny</th>
+              <th>EcPt</th>
+              <th>Wood</th>
+              <th>Hors</th>
+              <th>Text</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              ng-repeat="barracks in getVisibleTradeBarracksRows() track by barracks.itemNo"
+              ng-click="pickTradeEndpointFromModal('barracks', barracks)"
+              ng-class="{ active: isTradeEndpointSelected('barracks', barracks.itemNo) }"
+            >
+              <td>{{barracks.itemNo}}</td>
+              <td class="landUnitsPositionCol">{{barracks.x}}</td>
+              <td class="landUnitsPositionCol">{{barracks.y}}</td>
+              <td>{{barracks.money}}</td>
+              <td>{{barracks.ectPts}}</td>
+              <td>{{barracks.wood}}</td>
+              <td>{{barracks.horses}}</td>
+              <td>{{barracks.textiles}}</td>
+            </tr>
+            <tr ng-if="getVisibleTradeBarracksRows().length === 0">
+              <td colspan="8" class="text-muted">
+                No barracks found for this pick.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="landUnitsSectionHeader tradeCitiesSectionHeader tradeCitiesSectionHeaderSecondary" ng-show="tradePickerModal.selectedKind === 'train'">
         <span class="landUnitsSectionTitle">Baggage Trains</span>
         <span class="landUnitsSectionMeta">{{getVisibleTradeBaggageTrainRows().length}}</span>

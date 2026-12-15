@@ -358,6 +358,61 @@ austerlitzModule.controller(
       return match;
     }
 
+    function getTradeBarracksByItemNo(itemNo) {
+      var match = null;
+      ($scope.tradeBarracksRows || []).forEach(function (barracks) {
+        if (match) {
+          return;
+        }
+        if (toInt(barracks && barracks.itemNo, null) === toInt(itemNo, null)) {
+          match = barracks;
+        }
+      });
+      return match;
+    }
+
+    function readBarracksField(row, names) {
+      var i;
+      for (i = 0; i < names.length; i++) {
+        if (row && row[names[i]] != null && row[names[i]] !== "") {
+          return row[names[i]];
+        }
+      }
+      return null;
+    }
+
+    function refreshTradeBarracksRows() {
+      var turnReport = ($scope.masterData && $scope.masterData.turnReport) || {};
+      var barracks = turnReport.barracks || turnReport.Barracks || [];
+      $scope.tradeBarracksRows = (barracks || [])
+        .map(function (row) {
+          var itemNo = toInt(readBarracksField(row, ["itemNo", "ItemNo"]), null);
+          if (itemNo == null || itemNo <= 0) {
+            return null;
+          }
+          var x = toInt(readBarracksField(row, ["x", "X"]), null);
+          var y = toInt(readBarracksField(row, ["y", "Y"]), null);
+          return {
+            itemNo: itemNo,
+            x: x,
+            y: y,
+            type: toText(readBarracksField(row, ["type", "Type"]), ""),
+            sphere: getSphereForCoordinates(x, y),
+            money: toInt(readBarracksField(row, ["money", "Money"]), 0),
+            ectPts: toInt(readBarracksField(row, ["ecPts", "EcPts"]), 0),
+            wood: toInt(readBarracksField(row, ["wood", "Wood"]), 0),
+            horses: toInt(readBarracksField(row, ["horses", "Horses"]), 0),
+            textiles: toInt(readBarracksField(row, ["text", "Text", "textiles", "Textiles"]), 0),
+          };
+        })
+        .filter(function (row) {
+          return !!row;
+        })
+        .sort(function (left, right) {
+          return left.itemNo - right.itemNo;
+        });
+    }
+
     function refreshTradingSelectionLists() {
       syncTradeSelection();
     }
@@ -463,6 +518,9 @@ austerlitzModule.controller(
       if (kind === "merchant") {
         return getMerchantShipByItemNo(itemNo);
       }
+      if (kind === "barracks") {
+        return getTradeBarracksByItemNo(itemNo);
+      }
       if (kind === "city") {
         var match = null;
         ($scope.tradeCityRows || []).forEach(function (city) {
@@ -491,6 +549,9 @@ austerlitzModule.controller(
       }
       if (getMerchantShipByItemNo(parsed)) {
         return "merchant";
+      }
+      if (getTradeBarracksByItemNo(parsed)) {
+        return "barracks";
       }
       return null;
     }
@@ -571,6 +632,17 @@ austerlitzModule.controller(
         (fromKind === "train" && toKind === "warehouse") ||
         (fromKind === "warehouse" && toKind === "train")
       ) {
+        if (fromKind === "warehouse") {
+          return carrierInOwnedBarracks(toEndpoint, fromEndpoint.sphere);
+        }
+        return true;
+      }
+      if (
+        (fromKind === "train" && toKind === "barracks") ||
+        (fromKind === "barracks" && toKind === "train") ||
+        (fromKind === "merchant" && toKind === "barracks") ||
+        (fromKind === "barracks" && toKind === "merchant")
+      ) {
         return true;
       }
       if (
@@ -610,12 +682,15 @@ austerlitzModule.controller(
         (fromKind === "warehouse" && toKind === "merchant") ||
         (fromKind === "merchant" && toKind === "warehouse")
       ) {
+        if (fromKind === "warehouse") {
+          return carrierInOwnedBarracks(toEndpoint, fromEndpoint.sphere);
+        }
         return true;
       }
       return false;
     }
 
-    function visibleTradeRows(kind, sphere, counterSelection) {
+    function visibleTradeRows(kind, sphere, counterSelection, side) {
       if (!sphere) {
         return [];
       }
@@ -626,15 +701,17 @@ austerlitzModule.controller(
             ? $scope.playerBaggageTrainRows || []
             : kind === "merchant"
               ? $scope.playerMerchantShipRows || []
-              : $scope.tradeCityRows || [];
+              : kind === "barracks"
+                ? $scope.tradeBarracksRows || []
+                : $scope.tradeCityRows || [];
       var rows = sourceRows.filter(function (row) {
         return rowMatchesSelectedSphere(kind, row, sphere);
       });
       if (kind === "merchant") {
         rows.sort(compareMerchantShipPickerRows);
       }
-      var fromEndpoint = currentTradeEndpoint(counterSelection);
-      if (!fromEndpoint) {
+      var counterEndpoint = currentTradeEndpoint(counterSelection);
+      if (!counterEndpoint) {
         return rows.map(function (row) {
           return withTs17Cargo(kind, row);
         });
@@ -642,7 +719,9 @@ austerlitzModule.controller(
       return rows
         .filter(function (row) {
           var candidate = rowToTradeEndpoint(kind, row);
-          return isTradeCandidate(fromEndpoint, candidate);
+          var fromEndpoint = side === "from" ? candidate : counterEndpoint;
+          var toEndpoint = side === "to" ? candidate : counterEndpoint;
+          return isTradeCandidate(fromEndpoint, toEndpoint);
         })
         .map(function (row) {
           return withTs17Cargo(kind, row);
@@ -661,6 +740,9 @@ austerlitzModule.controller(
       }
       if (endpoint.kind === "merchant") {
         return "Merchant ship " + endpoint.itemNo;
+      }
+      if (endpoint.kind === "barracks") {
+        return "Barracks " + endpoint.itemNo;
       }
       return "Trade city " + endpoint.itemNo + (endpoint.name ? " " + endpoint.name : "");
     }
@@ -761,9 +843,71 @@ austerlitzModule.controller(
       return slots;
     }
 
+    function ts01Rows() {
+      var sheet = ($scope.masterData && $scope.masterData.turnSheet) || {};
+      return sheet.tsTransferGoods || sheet.TSTransferGoods || $scope.transportGoodsRows || [];
+    }
+
+    function readTs01Field(row, names) {
+      if (!row) {
+        return 0;
+      }
+      var i;
+      for (i = 0; i < names.length; i++) {
+        if (row[names[i]] != null && row[names[i]] !== "") {
+          return Math.max(0, toInt(row[names[i]], 0));
+        }
+      }
+      return 0;
+    }
+
+    function ts01QtyForGoods(row, goodsId) {
+      var key = tradeGoodsKeyById[goodsId];
+      if (key === "money") {
+        return readTs01Field(row, ["louisdore", "Louisdore"]);
+      }
+      if (key === "ectPts") {
+        return readTs01Field(row, ["ecPts", "EcPts"]);
+      }
+      if (key === "wood") {
+        return readTs01Field(row, ["wood", "Wood"]);
+      }
+      if (key === "horses") {
+        return readTs01Field(row, ["horses", "Horses"]);
+      }
+      if (key === "textiles") {
+        return readTs01Field(row, ["textiles", "Textiles"]);
+      }
+      return 0;
+    }
+
+    function barracksHeldQty(endpoint, goodsId) {
+      var key = tradeGoodsKeyById[goodsId];
+      var qty = Math.max(0, toInt(key ? endpoint.source[key] : 0, 0));
+      var itemNo = toInt(endpoint.itemNo, null);
+      ts01Rows().forEach(function (row) {
+        var moved = ts01QtyForGoods(row, goodsId);
+        if (moved <= 0 || itemNo == null) {
+          return;
+        }
+        var fromNo = toInt(row.from != null ? row.from : row.From, null);
+        var toNo = toInt(row.to != null ? row.to : row.To, null);
+        if (fromNo === itemNo) {
+          qty = Math.max(0, qty - moved);
+        }
+        if (toNo === itemNo) {
+          qty += moved;
+        }
+      });
+      return qty;
+    }
+
     function readReportGoodsQty(endpoint, goodsId) {
       if (!endpoint || !endpoint.source) {
         return 0;
+      }
+      if (endpoint.kind === "barracks") {
+        return barracksHeldQty(endpoint, goodsId);
       }
       if (toInt(goodsId, null) === moneyGoodsId) {
         return Math.max(0, toInt(endpoint.source.money, 0));
@@ -975,22 +1119,56 @@ austerlitzModule.controller(
       return false;
     }
 
-    function isInBarracks(endpoint) {
-      if (!endpoint || endpoint.x == null || endpoint.y == null) {
+    function carrierInOwnedBarracks(carrier, sphere) {
+      if (!carrier || carrier.x == null || carrier.y == null) {
         return false;
       }
-      return !!buildBarracksCoordinateLookup()[endpoint.x + "," + endpoint.y];
+      var match = null;
+      ($scope.tradeBarracksRows || []).some(function (barracks) {
+        if (
+          toInt(barracks.x, null) === carrier.x &&
+          toInt(barracks.y, null) === carrier.y
+        ) {
+          match = barracks;
+          return true;
+        }
+        return false;
+      });
+      if (!match) {
+        return false;
+      }
+      var barracksSphere = match.sphere || getSphereForCoordinates(match.x, match.y);
+      return !sphere || barracksSphere === sphere;
     }
 
-    function warehouseMerchantTrade(fromEndpoint, toEndpoint) {
-      if (!fromEndpoint || !toEndpoint) {
+    function warehouseLoadIntoCarrier(fromEndpoint, toEndpoint) {
+      if (!fromEndpoint || !toEndpoint || fromEndpoint.kind !== "warehouse") {
         return null;
       }
-      if (fromEndpoint.kind === "warehouse" && toEndpoint.kind === "merchant") {
-        return { warehouse: fromEndpoint, ship: toEndpoint };
+      if (toEndpoint.kind !== "merchant" && toEndpoint.kind !== "train") {
+        return null;
       }
-      if (toEndpoint.kind === "warehouse" && fromEndpoint.kind === "merchant") {
-        return { warehouse: toEndpoint, ship: fromEndpoint };
+      return { warehouse: fromEndpoint, carrier: toEndpoint };
+    }
+
+    function warehouseLoadBlockReason(fromEndpoint, toEndpoint) {
+      var load = warehouseLoadIntoCarrier(fromEndpoint, toEndpoint);
+      if (!load) {
+        return null;
+      }
+      if (load.warehouse.sphere !== load.carrier.sphere) {
+        return (
+          tradeEndpointLabel(load.warehouse) +
+          " and " +
+          tradeEndpointLabel(load.carrier) +
+          " are in different spheres."
+        );
+      }
+      if (!carrierInOwnedBarracks(load.carrier, load.warehouse.sphere)) {
+        return (
+          tradeEndpointLabel(load.carrier) +
+          " must be in a barracks you own in the same sphere."
+        );
       }
       return null;
     }
@@ -1002,15 +1180,9 @@ austerlitzModule.controller(
       if (isWarehouseOwnedCityTrade(fromEndpoint, toEndpoint)) {
         return null;
       }
-      var warehouseShip = warehouseMerchantTrade(fromEndpoint, toEndpoint);
-      if (warehouseShip) {
-        if (warehouseShip.warehouse.sphere !== warehouseShip.ship.sphere) {
-          return "TS17 needs the warehouse and merchant ship in the same sphere.";
-        }
-        if (!isInBarracks(warehouseShip.ship)) {
-          return "TS17 needs " + tradeEndpointLabel(warehouseShip.ship) + " in a barracks.";
-        }
-        return null;
+      var warehouseLoadReason = warehouseLoadBlockReason(fromEndpoint, toEndpoint);
+      if (warehouseLoadIntoCarrier(fromEndpoint, toEndpoint)) {
+        return warehouseLoadReason;
       }
       if (
         fromEndpoint.x == null ||
@@ -1038,6 +1210,10 @@ austerlitzModule.controller(
     function getTransferBlockReason(sectionKey, fromEndpoint, toEndpoint, goodsId, quantity, repeatCount) {
       var repeats = Math.max(1, toInt(repeatCount, 1));
       var requiredQty = quantity * repeats;
+      var warehouseLoadReason = warehouseLoadBlockReason(fromEndpoint, toEndpoint);
+      if (warehouseLoadReason) {
+        return warehouseLoadReason;
+      }
       if (sectionKey === "ts17") {
         var positionReason = getTs17BlockReason(fromEndpoint, toEndpoint);
         if (positionReason) {
@@ -1477,6 +1653,7 @@ austerlitzModule.controller(
     $scope.playerBaggageTrainRows = [];
     $scope.playerMerchantShipRows = [];
     $scope.tradeCityRows = [];
+    $scope.tradeBarracksRows = [];
     $scope.ownedTradeCityRows = [];
     $scope.visibleTradeCityRows = [];
     $scope.sphereWarehouseRows = [];
@@ -1491,6 +1668,7 @@ austerlitzModule.controller(
     $scope.tradePickerKindChoices = [
       { key: "city", label: "Trade City" },
       { key: "warehouse", label: "Warehouse" },
+      { key: "barracks", label: "Barracks" },
       { key: "train", label: "Baggage Train" },
       { key: "merchant", label: "Merchant Ship" },
     ];
@@ -1505,6 +1683,7 @@ austerlitzModule.controller(
     };
     $scope.visibleTradePickerCityRows = [];
     $scope.visibleTradePickerWarehouseRows = [];
+    $scope.visibleTradePickerBarracksRows = [];
     $scope.visibleTradePickerTrainRows = [];
     $scope.visibleTradePickerMerchantRows = [];
     $scope.tradingCalcRows = tradingGoodsConfig.map(createTradingCalcRow);
@@ -1520,6 +1699,11 @@ austerlitzModule.controller(
 
     tradeBoardingFactory.attach($scope, turnSheetFactory);
     tradeTransportGoodsFactory.attach($scope);
+
+    $scope.refreshTradingFromBarracksHoldings = function () {
+      refreshVisibleTradePickerRows();
+      refreshTradingCalcStocks();
+    };
 
     $scope.selectTradeTab = function (tabKey) {
       var nextTab =
@@ -1607,6 +1791,14 @@ austerlitzModule.controller(
       ) {
         return true;
       }
+      if (
+        (firstKind === "barracks" && secondKind === "train") ||
+        (firstKind === "train" && secondKind === "barracks") ||
+        (firstKind === "barracks" && secondKind === "merchant") ||
+        (firstKind === "merchant" && secondKind === "barracks")
+      ) {
+        return true;
+      }
       return false;
     }
 
@@ -1614,13 +1806,14 @@ austerlitzModule.controller(
       if (!isPickerSide(side) || !kind || !sphere) {
         return [];
       }
-      return visibleTradeRows(kind, sphere, getCounterSelectionForSide(side));
+      return visibleTradeRows(kind, sphere, getCounterSelectionForSide(side), side);
     }
 
     function refreshVisibleTradePickerRows() {
       var modal = $scope.tradePickerModal || {};
       $scope.visibleTradePickerCityRows = getAvailablePickerRows(modal.side, "city", modal.selectedSphere);
       $scope.visibleTradePickerWarehouseRows = getAvailablePickerRows(modal.side, "warehouse", modal.selectedSphere);
+      $scope.visibleTradePickerBarracksRows = getAvailablePickerRows(modal.side, "barracks", modal.selectedSphere);
       $scope.visibleTradePickerTrainRows = getAvailablePickerRows(modal.side, "train", modal.selectedSphere);
       $scope.visibleTradePickerMerchantRows = getAvailablePickerRows(modal.side, "merchant", modal.selectedSphere);
     }
@@ -1797,6 +1990,10 @@ austerlitzModule.controller(
       if (!fromEndpoint || !toEndpoint) {
         return "";
       }
+      var loadReason = warehouseLoadBlockReason(fromEndpoint, toEndpoint);
+      if (loadReason) {
+        return loadReason;
+      }
       var reason = getTs17BlockReason(fromEndpoint, toEndpoint);
       if (!reason) {
         return "TS17 and TS19 can both take this transfer.";
@@ -1885,6 +2082,10 @@ austerlitzModule.controller(
       return $scope.visibleTradePickerWarehouseRows;
     };
 
+    $scope.getVisibleTradeBarracksRows = function () {
+      return $scope.visibleTradePickerBarracksRows;
+    };
+
     $scope.getVisibleTradeBaggageTrainRows = function () {
       return $scope.visibleTradePickerTrainRows;
     };
@@ -1915,6 +2116,11 @@ austerlitzModule.controller(
       var fromSelection = $scope.selectedTradeFrom;
       $scope.selectedTradeFrom = $scope.selectedTradeTo;
       $scope.selectedTradeTo = fromSelection;
+      var swappedFrom = currentTradeEndpoint($scope.selectedTradeFrom);
+      var swappedTo = currentTradeEndpoint($scope.selectedTradeTo);
+      if (swappedFrom && swappedTo && !isTradeCandidate(swappedFrom, swappedTo)) {
+        $scope.selectedTradeTo = null;
+      }
       clearTradeSyncMessage();
       $scope.clearTradingCalculatedValues();
       refreshTradingCalcStocks();
@@ -3072,6 +3278,7 @@ austerlitzModule.controller(
       $scope.ownedTradeCityRows = mappedRows.filter(function (city) {
         return !!barracksLookup[city.x + "," + city.y];
       });
+      refreshTradeBarracksRows();
       refreshSphereWarehouseRows();
       refreshVisibleTradePickerRows();
       syncTradeSelection();
@@ -3148,6 +3355,7 @@ austerlitzModule.controller(
         $scope.playerBaggageTrainRows = [];
         $scope.playerMerchantShipRows = [];
         $scope.tradeCityRows = [];
+        $scope.tradeBarracksRows = [];
         $scope.ownedTradeCityRows = [];
         $scope.visibleTradeCityRows = [];
         $scope.sphereWarehouseRows = [];
@@ -3188,6 +3396,7 @@ austerlitzModule.controller(
           $scope.playerBaggageTrainRows = [];
           $scope.playerMerchantShipRows = [];
           $scope.tradeCityRows = [];
+          $scope.tradeBarracksRows = [];
           $scope.ownedTradeCityRows = [];
           $scope.visibleTradeCityRows = [];
           $scope.sphereWarehouseRows = [];
