@@ -11,14 +11,14 @@ austerlitzModule.factory('ts01TransferGoodsUtilsFactory', function () {
         var py = parseInt(y, 10);
         if (isNaN(px) || isNaN(py)) return null;
         if (px <= 80 && py <= 65) return 'Europe';
-        if (px <= 40 && py <= 99) return 'Carribbean';
+        if (px <= 40 && py <= 99) return 'Caribbean';
         if (px <= 90 && py <= 99) return 'India';
         return null;
     }
 
     function getWarehouseNoFromSphere(sphere) {
         if (sphere === 'Europe') return 1;
-        if (sphere === 'Carribbean') return 2;
+        if (sphere === 'Caribbean' || sphere === 'Carribbean') return 2;
         if (sphere === 'India') return 3;
         return null;
     }

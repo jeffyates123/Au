@@ -761,8 +761,8 @@
         <button
           type="button"
           class="screenUsageInfo"
-          title="Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale."
-          aria-label="Enter a Qty, then +Trade1 or +Trade2 adds that sale to the list. Calculate Trade plans every listed sale."
+          title="Enter a Qty. Orders blank uses every empty order; a number uses that many for the line. +Trade1 or +Trade2 adds the sale. Calculate Trade plans the list."
+          aria-label="Enter a Qty. Orders blank uses every empty order; a number uses that many for the line. +Trade1 or +Trade2 adds the sale. Calculate Trade plans the list."
         >i</button>
         <button
           type="button"
@@ -889,6 +889,7 @@
                 <th>Good</th>
                 <th>Available</th>
                 <th>Qty</th>
+                <th>Orders</th>
                 <th>Existing</th>
                 <th>+Trade1</th>
                 <th>+Trade2</th>
@@ -906,6 +907,14 @@
                     ng-attr-max="{{getAutoTradeRemaining(row)}}"
                     class="form-control input-sm tradeCalcInput"
                     ng-model="autoSellQtyByGoodsId[row.goodsId]"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    min="1"
+                    class="form-control input-sm tradeCalcInput autoTradeOrdersInput"
+                    ng-model="autoSellOrdersByGoodsId[row.goodsId]"
                   />
                 </td>
                 <td>{{row.toStock}}</td>
@@ -929,7 +938,7 @@
                 </td>
               </tr>
               <tr ng-if="getAutoTradeSellRows().length === 0">
-                <td colspan="7" class="text-muted">No goods available to sell.</td>
+                <td colspan="8" class="text-muted">No goods available to sell.</td>
               </tr>
             </tbody>
           </table>
@@ -943,6 +952,7 @@
               <tr>
                 <th>Good</th>
                 <th>Amount</th>
+                <th>Orders</th>
                 <th>From</th>
                 <th>To</th>
                 <th>Trade</th>
@@ -954,6 +964,7 @@
               <tr ng-repeat="item in autoTradeQueue track by $index">
                 <td>{{item.goodsLabel}}</td>
                 <td>{{item.quantity}}</td>
+                <td>{{item.orderCount > 0 ? item.orderCount : 'all'}}</td>
                 <td>{{item.fromLabel}}</td>
                 <td>{{item.toLabel}}</td>
                 <td>{{autoTradeSectionLabel(item.sectionKey)}}</td>
@@ -976,7 +987,7 @@
                 <td>{{getAutoTradeQueueLouis(item)}}</td>
               </tr>
               <tr ng-if="!autoTradeQueue.length">
-                <td colspan="7" class="text-muted">No trades added yet.</td>
+                <td colspan="8" class="text-muted">No trades added yet.</td>
               </tr>
             </tbody>
           </table>

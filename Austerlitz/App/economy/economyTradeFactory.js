@@ -19,11 +19,20 @@ austerlitzModule.factory(
       }
     });
 
+    function orderNoOf(row) {
+      return toInt(row && (row.orderNo != null ? row.orderNo : row.OrderNo), 0);
+    }
+
     function getTradeRows(context) {
       var turnSheet = context.turnSheet || {};
+      function ordered(rows) {
+        return (rows || []).slice().sort(function (left, right) {
+          return orderNoOf(left) - orderNoOf(right);
+        });
+      }
       var ts17Rows = turnSheet.tsTradeAndLoading1 || turnSheet.TSTradeAndLoading1 || [];
       var ts19Rows = turnSheet.tsTradeAndLoading2 || turnSheet.TSTradeAndLoading2 || [];
-      return (ts17Rows || []).concat(ts19Rows || []);
+      return ordered(ts17Rows).concat(ordered(ts19Rows));
     }
 
     function getTradingCityLookup(context) {
@@ -193,17 +202,13 @@ austerlitzModule.factory(
             cityItemNo: cityItemNo,
             goodsId: goodsId,
             directBuyQty: 0,
-            sellQty: 0,
-            sellN: 0,
+            sellQuantities: [],
           };
         }
 
         // Direction rule: TO trade city = sell, FROM trade city = buy.
         if (toIsTradeCity) {
-          grouped[key].sellN += 1;
-          if (!grouped[key].sellQty) {
-            grouped[key].sellQty = qty;
-          }
+          grouped[key].sellQuantities.push(qty);
         } else {
           grouped[key].directBuyQty += qty;
         }
@@ -235,19 +240,29 @@ austerlitzModule.factory(
 
         var goodsFactor = Math.max(0, toInt(tradeGoodsFactorByKey[cityKey], 0));
         var cityStock = Math.max(0, getCityTradeStock(city, cityKey));
-        var priced = tradePriceFactory.calculate({
+        var pricedBuys = tradePriceFactory.calculate({
           goodsFactor: goodsFactor,
           stock: cityStock,
           directBuyQty: item.directBuyQty,
-          qty: item.sellQty,
-          n: item.sellN,
+          qty: 0,
+          n: 0,
           rate: cityRate,
         });
+        totalDirectBuying += pricedBuys.totalDirect;
 
-        if (priced.qtyS > 0 || priced.directBuyQty > 0) {
-          totalDirectSelling += priced.totalSell;
-          totalDirectBuying += priced.totalDirect;
-        }
+        var stockAfterBuys = Math.max(0, cityStock - item.directBuyQty);
+        (item.sellQuantities || []).forEach(function (sellQty) {
+          var pricedSell = tradePriceFactory.calculate({
+            goodsFactor: goodsFactor,
+            stock: stockAfterBuys,
+            directBuyQty: 0,
+            qty: sellQty,
+            n: 1,
+            rate: cityRate,
+          });
+          totalDirectSelling += pricedSell.totalSell;
+          stockAfterBuys += sellQty;
+        });
       });
 
       return {
