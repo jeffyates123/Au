@@ -16,6 +16,7 @@ austerlitzModule.controller(
     economyResourceFactory,
     economySphereFactory,
     economyProductionFactory,
+    economyChainPlannerFactory,
     economyTradeFactory,
     ts01OverflowWarningsFactory,
   ) {
@@ -25,8 +26,6 @@ austerlitzModule.controller(
     var economyComputedVersion = economyConfigFactory.economyComputedVersion;
     var resourceKeys = economyConfigFactory.resourceKeys;
     var productionResourceColumnsByRowKey = economyConfigFactory.productionResourceColumnsByRowKey;
-    var populationCitizensByDensity = economyConfigFactory.populationCitizensByDensity;
-
     var toInt = economyParseUtilsFactory.toInt;
     var toFloat = economyParseUtilsFactory.toFloat;
     var toText = economyParseUtilsFactory.toText;
@@ -522,6 +521,19 @@ austerlitzModule.controller(
       );
     }
 
+    function getSelectedMonthCode() {
+      var monthYear = toText(
+        ($scope.masterData && $scope.masterData.selectedMonthYear) || (masterData && masterData.selectedMonthYear),
+        "",
+      );
+      if (monthYear.length >= 3) {
+        return monthYear.substr(0, 3).toUpperCase();
+      }
+      var turnId = toText($scope.masterData && $scope.masterData.turnId, "");
+      var monthMatch = turnId.match(/[A-Za-z]{3}\d{4}$/);
+      return monthMatch ? monthMatch[0].substr(0, 3).toUpperCase() : "";
+    }
+
     function createProductionModelInput(tabKey, buildRows) {
       var turnReport = ($scope.masterData && $scope.masterData.turnReport) || {};
       return {
@@ -532,6 +544,7 @@ austerlitzModule.controller(
         selectedState: normalizeStateCode($scope.masterData && $scope.masterData.selectedState),
         sphereByTab: sphereByTab,
         warehouse: normalizeWarehouseForDisplay(getWarehouseRowForSphere(tabKey), tabKey),
+        monthCode: getSelectedMonthCode(),
       };
     }
 
@@ -920,56 +933,12 @@ austerlitzModule.controller(
       return 0;
     }
 
-    function getCitizensForCoordinate(coord) {
-      var density = toInt(coord && (coord.population != null ? coord.population : coord.Population), 0);
-      if (density > 0 && populationCitizensByDensity[density]) {
-        return populationCitizensByDensity[density];
-      }
-
-      // If no population density is shown on the coordinate, use fallback values.
-      var terrain = toText(coord && (coord.terrain != null ? coord.terrain : coord.Terrain), "").toUpperCase();
-      return terrain === "D" ? 250 : 500;
-    }
-
     function estimateTaxesForSphere(tabKey) {
-      if (tabKey !== "europe") {
-        return 0;
+      var warehouse = normalizeWarehouseForDisplay(getWarehouseRowForSphere(tabKey), tabKey);
+      if (tabKey === "europe") {
+        return warehouse.inhabitants * getSelectedStateTaxRate() + warehouse.foreign * 4;
       }
-
-      var homeState = normalizeStateCode($scope.masterData && $scope.masterData.selectedState);
-      if (!homeState) {
-        return 0;
-      }
-      var homeTaxRate = getSelectedStateTaxRate();
-      var foreignTaxRate = 4;
-      var bounds = sphereByTab.europe;
-      var mapRows = ($scope.masterData && $scope.masterData.turnReport && $scope.masterData.turnReport.mapCoordinates) ||
-        ($scope.masterData && $scope.masterData.turnReport && $scope.masterData.turnReport.MapCoordinates) || [];
-      var taxes = 0;
-
-      (mapRows || []).forEach(function (mapRow) {
-        (mapRow || []).forEach(function (coord) {
-          if (!coord) {
-            return;
-          }
-          var x = toInt(coord.x != null ? coord.x : coord.X, 0);
-          var y = toInt(coord.y != null ? coord.y : coord.Y, 0);
-          if (!inBounds(x, y, bounds)) {
-            return;
-          }
-
-          var controllerState = normalizeStateCode(coord.state != null ? coord.state : coord.State);
-          if (controllerState !== homeState) {
-            return;
-          }
-
-          var homeOwner = normalizeStateCode(coord.owner != null ? coord.owner : coord.Owner);
-          var taxRate = homeOwner === homeState ? homeTaxRate : foreignTaxRate;
-          taxes += getCitizensForCoordinate(coord) * taxRate;
-        });
-      });
-
-      return taxes;
+      return warehouse.inhabitants * 3;
     }
 
     function sumProductionMaintenanceLd(rows) {
@@ -1392,6 +1361,47 @@ austerlitzModule.controller(
       };
     }
 
+    function applyChainPlannerRecc(tabKey, productionRows, productionRowsByTab) {
+      var turnReport = ($scope.masterData && $scope.masterData.turnReport) || {};
+      var economySummary = turnReport.economySummary || turnReport.EconomySummary || {};
+      var warehouse = normalizeWarehouseForDisplay(getWarehouseRowForSphere(tabKey), tabKey);
+      var totalWineStock = 0;
+      var totalVineyards = 0;
+      Object.keys(sphereByTab).forEach(function (sphereKey) {
+        var sphereWarehouse = normalizeWarehouseForDisplay(getWarehouseRowForSphere(sphereKey), sphereKey);
+        totalWineStock += toInt(sphereWarehouse.wine, 0);
+        var sphereRows = (productionRowsByTab && productionRowsByTab[sphereKey]) || [];
+        sphereRows.forEach(function (row) {
+          if (row && row.key === "vineyards") {
+            totalVineyards += toInt(row.workCount, 0);
+          }
+        });
+      });
+      var recc = economyChainPlannerFactory.planChain({
+        tabKey: tabKey,
+        monthCode: getSelectedMonthCode(),
+        warehouse: warehouse,
+        productionRows: productionRows,
+        mapRows: turnReport.mapCoordinates || turnReport.MapCoordinates || [],
+        selectedState: normalizeStateCode($scope.masterData && $scope.masterData.selectedState),
+        bounds: sphereByTab[tabKey],
+        soldiers: economyChainPlannerFactory.countSoldiersForTab(
+          getTurnReportBrigades(),
+          tabKey,
+          sphereByTab[tabKey],
+        ),
+        marines: toInt(
+          economySummary.navyMaintenanceMarines != null
+            ? economySummary.navyMaintenanceMarines
+            : economySummary.NavyMaintenanceMarines,
+          0,
+        ),
+        totalWineStock: totalWineStock,
+        totalVineyards: totalVineyards,
+      });
+      economyChainPlannerFactory.applyReccToRows(productionRows, recc);
+    }
+
     function refreshEconomyViewForTab(tabKey) {
       refreshEconomyOverflowWarnings();
       var warehouseRaw = getWarehouseRowForSphere(tabKey);
@@ -1404,6 +1414,7 @@ austerlitzModule.controller(
           india: economyProductionFactory.buildProductionModel(createProductionModelInput("india", buildRows)),
         };
         $scope.economyProductionRows = productionRowsByTab[tabKey] || [];
+        applyChainPlannerRecc(tabKey, $scope.economyProductionRows, productionRowsByTab);
         $scope.economyProductionSummaryRows = buildProductionSummaryRows(tabKey, $scope.economyProductionRows);
         // Finance pane should always reflect the same live production rows shown on screen.
         // Persisted summaries are still saved for history/export, but not used as display source.
@@ -1440,16 +1451,25 @@ austerlitzModule.controller(
       });
     }
 
+    function hasLoadedTurnReport() {
+      var turnReport = ($scope.masterData && $scope.masterData.turnReport) || null;
+      if (!turnReport) {
+        return false;
+      }
+      var warehouses = turnReport.warehouses || turnReport.Warehouses || [];
+      var mapRows = turnReport.mapCoordinates || turnReport.MapCoordinates || [];
+      return warehouses.length > 0 && mapRows.length > 0;
+    }
+
     function loadTurnDataIfNeeded() {
-      var hasTurnReport = !!($scope.masterData && $scope.masterData.turnReport);
       var turnId = $scope.masterData && $scope.masterData.turnId;
       if (!turnId || turnId === "Unknown") {
         return $q.when();
       }
 
       var promises = [];
-      promises.push(hasTurnReport ? $q.when($scope.masterData.turnReport) : turnDataLoaderService.loadTR($scope.masterData, turnId));
-      // Always refresh TS so TS_13 build rows are replayed fresh when entering Economy.
+      // Reload TR as well as TS. The menu can clear turnReport while Economy is opening.
+      promises.push(turnDataLoaderService.loadTR($scope.masterData, turnId));
       promises.push(turnDataLoaderService.loadTS($scope.masterData, turnId));
       return $q.all(promises);
     }
@@ -1524,6 +1544,13 @@ austerlitzModule.controller(
     $scope.economyArmyListState = "";
     $scope.economyInterSphereTransfers = {};
     $scope.economyTs01OverflowWarnings = [];
+
+    $scope.$watch(hasLoadedTurnReport, function (isLoaded, wasLoaded) {
+      if (!isLoaded || isLoaded === wasLoaded || $scope.isEconomyLoading) {
+        return;
+      }
+      refreshEconomyViewForTab($scope.activeEconomyTab || "europe");
+    });
 
     $scope.selectEconomyTab = function (tabKey) {
       var nextTab = economyTabs[tabKey] ? tabKey : "europe";
@@ -1622,12 +1649,55 @@ austerlitzModule.controller(
 
     $scope.getVisibleProductionRows = function () {
       var rows = $scope.economyProductionRows || [];
-      if ($scope.economyViewMode !== "production") {
-        return rows;
-      }
+      var tabKey = $scope.activeEconomyTab;
       return rows.filter(function (row) {
-        return row && row.key !== "barracks";
+        if (!row) {
+          return false;
+        }
+        if ($scope.economyViewMode === "production" && row.key === "barracks") {
+          return false;
+        }
+        if (!row.spheres || !row.spheres.length) {
+          return true;
+        }
+        if (row.spheres.indexOf(tabKey) >= 0) {
+          return true;
+        }
+        return toInt(row.workCount, 0) > 0 || toInt(row.buildCount, 0) > 0;
       });
+    };
+
+    $scope.getBuildMaintainTotals = function () {
+      var totals = {
+        buildCount: 0,
+        workCount: 0,
+        maintenanceLd: 0,
+        maintenanceWorkers: 0,
+        buildCitizens: 0,
+        buildLd: 0,
+        reccCount: 0,
+        reccMaxCount: 0,
+      };
+      ($scope.getVisibleProductionRows() || []).forEach(function (row) {
+        totals.buildCount += toInt(row.buildCount, 0);
+        totals.reccCount += toInt(row.reccCount, 0);
+        totals.reccMaxCount += toInt(row.reccMaxCount, 0);
+        totals.workCount += toInt(row.workCount, 0);
+        totals.maintenanceLd += toInt(row.maintenanceLd, 0);
+        totals.maintenanceWorkers += toInt(row.maintenanceWorkers, 0);
+        totals.buildCitizens += toInt(row.buildCitizens, 0);
+        totals.buildLd += toInt(row.buildLd, 0);
+      });
+      return totals;
+    };
+
+    $scope.formatRecc = function (row) {
+      var recc = toInt(row && row.reccCount, 0);
+      var reccMax = toInt(row && row.reccMaxCount, 0);
+      if (reccMax > recc) {
+        return $scope.formatNumber(recc) + " (" + $scope.formatNumber(reccMax) + ")";
+      }
+      return $scope.formatNumber(recc);
     };
 
     $scope.isProductionResourceApplicable = function (row, resourceKey) {

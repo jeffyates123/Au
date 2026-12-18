@@ -47,7 +47,7 @@
         })
         .when('/Section/Economy', {
             controller: 'economyController',
-            templateUrl: '/Templates/economyTemplate.html'
+            templateUrl: '/Templates/economyTemplate.html?v=20261218f'
         })
         .when('/Section/Intelligence', {
             controller: 'intelligencePageController',

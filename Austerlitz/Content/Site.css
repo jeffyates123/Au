@@ -1331,6 +1331,11 @@ textarea {
     font-weight: bold;
 }
 
+.economyPage .landUnitsTitle .screenUsageInfo {
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
 .landUnitsSubtitle {
     display: flex;
     align-items: center;
@@ -3583,6 +3588,11 @@ textarea {
     background: #fff2c8;
 }
 
+.economyProductionTable > tbody > tr > td.economyHighlightRow {
+    font-weight: bold;
+}
+
+.economyProductionTable > tbody > tr.economyTotalLineRow > td,
 .economyFinanceTable > tbody > tr.economyTotalLineRow > td {
     border-top: 2px solid #666;
     border-bottom: 2px solid #666;

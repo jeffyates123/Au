@@ -22,6 +22,8 @@ austerlitzModule.factory(
         productionType: config.productionType || null,
         prime: config.prime,
         fortressCost: config.fortressCost || null,
+        spheres: config.spheres || null,
+        maintenanceCitizensPerSite: config.maintenanceCitizensPerSite || 0,
         buildCount: 0,
         workCount: 0,
         maintenanceLd: 0,

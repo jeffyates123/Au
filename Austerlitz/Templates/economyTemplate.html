@@ -1,7 +1,15 @@
 <div class="landUnitsPage economyPage" ng-init="initEconomy()">
   <div class="landUnitsHeader">
     <div>
-      <h2 class="landUnitsTitle">Economy</h2>
+      <h2 class="landUnitsTitle">
+        <button
+          type="button"
+          class="screenUsageInfo"
+          title="Recc is extra sites for a year of food and the factory chain. The number in brackets is the same chain at maximum factory and mill output."
+          aria-label="Recc is extra sites for a year of food and the factory chain. The number in brackets is the same chain at maximum factory and mill output."
+        >i</button>
+        Economy
+      </h2>
       <div class="landUnitsTabs">
         <button
           type="button"
@@ -118,6 +126,7 @@
               <tr>
                 <th>Production Site</th>
                 <th ng-show="economyViewMode === 'buildMaintain'">Build</th>
+                <th ng-show="economyViewMode === 'buildMaintain'">Recc</th>
                 <th ng-show="economyViewMode === 'buildMaintain'">Work</th>
                 <th ng-show="economyViewMode === 'buildMaintain'">Maint LD</th>
                 <th ng-show="economyViewMode === 'buildMaintain'">Maint Citz</th>
@@ -143,6 +152,10 @@
               <tr ng-repeat="row in getVisibleProductionRows() track by row.key">
                 <td>{{row.label}}</td>
                 <td ng-show="economyViewMode === 'buildMaintain'">{{formatNumber(row.buildCount)}}</td>
+                <td
+                  ng-show="economyViewMode === 'buildMaintain'"
+                  ng-class="{ economyHighlightRow: row.reccCount > 0 || row.reccMaxCount > row.reccCount }"
+                >{{formatRecc(row)}}</td>
                 <td ng-show="economyViewMode === 'buildMaintain'">{{formatNumber(row.workCount)}}</td>
                 <td ng-show="economyViewMode === 'buildMaintain'">{{formatNumber(row.maintenanceLd)}}</td>
                 <td ng-show="economyViewMode === 'buildMaintain'">{{formatNumber(row.maintenanceWorkers)}}</td>
@@ -162,6 +175,16 @@
                 <td ng-show="economyViewMode === 'production'" ng-class="getProductionResourceCellClass(row, 'wool')">{{getProductionResourceDisplayValue(row, 'wool')}}</td>
                 <td ng-show="economyViewMode === 'production'" ng-class="getProductionResourceCellClass(row, 'gold')">{{getProductionResourceDisplayValue(row, 'gold')}}</td>
                 <td ng-show="economyViewMode === 'production'" ng-class="getProductionResourceCellClass(row, 'wine')">{{getProductionResourceDisplayValue(row, 'wine')}}</td>
+              </tr>
+              <tr class="economyTotalLineRow" ng-show="economyViewMode === 'buildMaintain'">
+                <td>Total</td>
+                <td>{{formatNumber(getBuildMaintainTotals().buildCount)}}</td>
+                <td>{{formatRecc(getBuildMaintainTotals())}}</td>
+                <td>{{formatNumber(getBuildMaintainTotals().workCount)}}</td>
+                <td>{{formatNumber(getBuildMaintainTotals().maintenanceLd)}}</td>
+                <td>{{formatNumber(getBuildMaintainTotals().maintenanceWorkers)}}</td>
+                <td>{{formatNumber(getBuildMaintainTotals().buildCitizens)}}</td>
+                <td>{{formatNumber(getBuildMaintainTotals().buildLd)}}</td>
               </tr>
               <tr
                 ng-repeat="summaryRow in economyProductionSummaryRows track by summaryRow.key"
