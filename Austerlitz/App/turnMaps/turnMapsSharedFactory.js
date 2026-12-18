@@ -280,20 +280,16 @@ austerlitzModule.factory('turnMapsSharedFactory', function () {
             };
 
             $scope.getCoordinateByXY = function (x, y) {
-                var breakLoop = false;
-                var rtnCoordinate = null;
+                if (!$scope.mapCoordinates) return null;
 
-                angular.forEach($scope.mapCoordinates, function (mapcol) {
-                    if (breakLoop == false) {
-                        angular.forEach(mapcol, function (coordinate) {
-                            if (coordinate.x == x && coordinate.y == y) {
-                                rtnCoordinate = coordinate;
-                                breakLoop = true;
-                            }
-                        });
-                    }
-                });
-                return rtnCoordinate;
+                var xi = parseInt(x, 10);
+                var yi = parseInt(y, 10);
+                if (isNaN(xi) || isNaN(yi)) return null;
+
+                var mapRow = $scope.mapCoordinates[yi];
+                if (!mapRow) return null;
+
+                return mapRow[xi] || null;
             };
 
             $scope.getCoordinatesInADirection = function (requiredDirection, requiredDistance, beginCoordinate, item, className) {
