@@ -4,7 +4,7 @@
 
 Route `/TurnMaps` renders regional maps and overlays for Terrain, State, Production Site, Inc. Pop. Density, Intelligence, and Movement. The Mode menu defaults to Movement. Movement edits TS18 orders.
 
-The TS18 strip is shown in Terrain, State, and Movement, and hidden in Production Site, Inc. Pop. Density, and Intelligence. The Army/Navy picker opens only in Movement mode. Changing Mode closes it. Intelligence replaces the order strip with filter checkboxes and does not open the picker or edit TS18. Filter highlighting is in [Intelligence map](../../intelligence-map-handoff.md).
+The TS18 strip is shown in Terrain, State, and Movement, and hidden in Production Site, Inc. Pop. Density, and Intelligence. The Army/Navy picker opens only in Movement mode. Changing Mode closes it. Intelligence replaces the order strip with filter checkboxes and does not open the picker or edit TS18. Filter highlighting is in [Intelligence map](../../intelligence-map-handoff.md). The Movement pane and overlay keep the usage note on the header `(i)` icon.
 
 ## Main files
 
@@ -20,9 +20,10 @@ Movement Show adds a Trade tick box beside State, Population, Prod.Site, Owner, 
 
 Movement embeds reusable Existing Army and Existing Navy views:
 
-- Overlay host: `existingArmyHostModal` (narrow / non-panel)
-- Right pane host: `turnMapsMovementXPane` (wide screen)
+- Overlay host: `existingArmyHostModal` (narrow / non-panel). It is inset from the viewport and does not add a page scrollbar.
+- Right pane host: `turnMapsMovementXPane` (wide screen). Army and navy tables fit the pane width.
 - Both pass `modal-mode` and `movement-selection`
+- Navy `Move Fleet` / `Reset Fleet` stays in the Flt column and does not cover MP.
 
 Selection, filtering, disabled-row highlighting, shipyard Army/Navy toggle, and provisional-selection rules are documented in [Movement](../../movement-x-handoff.md).
 

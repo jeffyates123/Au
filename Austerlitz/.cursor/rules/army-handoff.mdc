@@ -6,6 +6,8 @@ alwaysApply: false
 
 # Army and Intelligence
 
-Before changing Army or Intelligence behavior, read `docs/handoffs/army.md`.
+Before changing Army behavior, or the Army Intelligence tab, read `docs/handoffs/army.md`.
+
+Before changing `/Section/Intelligence`, read `docs/handoffs/intelligence.md`.
 
 Read `docs/handoffs/boarding-ts20.md` for TS20 or boarding changes, `docs/handoffs/managed-ts01-transfers.md` for setup costs, and `docs/handoffs/federation-assignment-replay.md` for TS14 replay. Preserve Existing Army's standalone and Movement modes.

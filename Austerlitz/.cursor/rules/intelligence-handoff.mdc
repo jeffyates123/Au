@@ -1,0 +1,11 @@
+---
+description: Intelligence screen handoff guidance
+globs: "{App/intelligencePageController.js,App/intelligenceTaxRevenueController.js,App/intelligenceSpyReportsController.js,App/intelligenceProductionNeedsController.js,App/intelligence/intelligenceProductionNeedsFactory.js,Templates/intelligenceTemplate.html,Services/TurnReportImportService.StateRelationships.cs}"
+alwaysApply: false
+---
+
+# Intelligence
+
+Before changing `/Section/Intelligence`, read `docs/handoffs/intelligence.md`.
+
+Tax Revenue, Spy Reports, and Production Needs belong to that route. Army spy boarding stays in `docs/handoffs/army.md`. Turn Maps Intelligence mode stays in `intelligence-map-handoff.md`.

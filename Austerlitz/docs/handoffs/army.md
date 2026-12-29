@@ -2,7 +2,7 @@
 
 ## Scope
 
-Route `/Military/Brigades` has Set-Up Brigades, Existing Army, and Intelligence tabs. It combines report data with editable brigade, federation, training, and boarding orders.
+Route `/Military/Brigades` has Set-Up Brigades, Existing Army, and Intelligence tabs. The Army Intelligence tab is the spy list and TS20 boarding. Tax Revenue, Spy Reports, and Production Needs live on `/Section/Intelligence`. Army combines report data with editable brigade, federation, training, and boarding orders.
 
 Set-Up Brigades lists each TS01 row caused by an army order (section 3 set up, 4 additional battalions, 5 headcount, 6 training). One saved row per transfer. It does not sum those rows by barracks, and it does not list trade, economy, or navy TS01 rows. Opening the tab reloads the army orders and rewrites those cost rows, so a saved headcount order shows its transfer there.
 
@@ -29,7 +29,7 @@ Board Brigade shows one Load figure for the whole brigade. It is the sum of each
 - TS04: add battalions to an existing brigade (Existing Army).
 - TS05/TS06: headcount and experience.
 - TS07/TS08: exchange and merge battalions.
-- TS14: federations.
+- TS14: federations. Form Federation keeps the 0 and 61–90 note on the modal `(i)` icon.
 - TS20: boarding for brigades, commanders, and spies. Spy boarding uses its own modal. On Existing Army and Movement, Board lists every brigade at the selected coordinate so each can be boarded or unloaded on its own. Each brigade row shows that brigade's total load capacity. A brigade may board past available fleet capacity; the modal warns and still saves.
 - TS22: renames.
 

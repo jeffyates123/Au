@@ -2,13 +2,13 @@
 
 ## Scope
 
-Route `/Section/Economy` shows warehouse, production-site, and build/maintain information for Europe, Caribbean, and India. Sphere tabs have Build & Maintain and Production modes. Tax Revenue is the first tab on `/Section/Intelligence`.
+Route `/Section/Economy` shows warehouse, production-site, and build/maintain information for Europe, Caribbean, and India. Sphere tabs have Build & Maintain and Production modes. Tax Revenue is a tab on `/Section/Intelligence`.
 
 ## Main files
 
 - Controller/template: `App/economyController.js`, `Templates/economyTemplate.html`
-- Tax Revenue tab: `App/intelligencePageController.js`, `Templates/intelligenceTemplate.html`, `App/intelligenceTaxRevenueController.js` (nested controller on the Intelligence Tax Revenue pane)
-- Focused client modules: `App/economy/economyConfigFactory.js`, `economyParseUtilsFactory.js`, `economyResourceFactory.js`, `economySphereFactory.js`, `economyProductionFactory.js`, `economyTradeFactory.js`
+- Tax Revenue tab: see [Intelligence](intelligence.md)
+- Focused client modules: `App/economy/economyConfigFactory.js`, `economyParseUtilsFactory.js`, `economyResourceFactory.js`, `economySphereFactory.js`, `economyProductionFactory.js`, `economyChainPlannerFactory.js`, `economyTradeFactory.js`
 - Report API: `Controllers/TurnReportApiController.EconomySummary.cs`
 - Import parser: `Services/TurnReportImportService.Economy.cs`
 - Data model: `Austerlitz.DAL/TR_Economy*.cs`

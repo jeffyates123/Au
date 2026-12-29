@@ -120,7 +120,7 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 - `App/turnMaps/turnMapsMovementItemFactory.js`
 - `App/turnMaps/turnMapsConfigFactory.js` — wide-screen min width
 - `App/turnAssignmentResolverFactory.js` — effective federation/fleet for movement
-- `Content/Site.css` — `.existingArmyHostModal`, movement-selection row colors, pane min-width
+- `Content/Site.css` — `.existingArmyHostModal`, movement-selection row colors, navy Flt/MP column widths
 
 ### Standalone Army host (not map)
 
@@ -148,7 +148,8 @@ This is separate from Army > Existing Army, which always renders inline (no moda
 
 - Full Existing Army/Navy layouts, filtered by map coordinate or sphere.
 - Army: row click → item; `Move Fed` → fed TS18 `itemNo`.
-- Navy: row click → item; `Move Fleet` → fleet TS18 `itemNo`.
+- Navy: row click → item; `Move Fleet` → fleet TS18 `itemNo`. Movement rows and Existing Navy use the same order: coordinate, then ships with no fleet, then whole fleets. Size is catalog ship class, smaller first. Ships in a fleet stay together, and fleets are ordered by those ship sizes, smaller first.
+- The Flt cell holds the fleet chip and `Move Fleet` / `Reset Fleet`. That column stays wide enough that the button does not cover MP. MP stays in its own column.
 - The old flat Movement picker is gone. `filteredMovementItemsForMap` is still built for Movement selection and disabled-row checks.
 
 ## TS18 order creation path
@@ -172,7 +173,7 @@ Key source:
 
 - Existing Army/Navy factories attach many methods directly to scope.
 - Movement selection uses a separate one-row-per-commander table (duplicated commander markup).
-- Wide right pane uses a 1050px minimum army-table width and may need horizontal scrolling.
+- Movement tables use a fixed layout at the host width. The overlay is inset so it does not add a page scrollbar. The wide pane does not force a minimum table width. Navy movement column widths other than Flt and MP use nth-child, so adding a column means updating those rules.
 - Existing Army directive and Turn Maps both touch shared `masterData.turnReport`; watchers handle load races.
 - Nested boarding, form-federation, and fleet-assignment modals stack above the Movement host; z-index and close behavior must stay consistent when changing the shell.
 - Full .NET build may be unavailable locally if `Microsoft.WebApplication.targets` is missing from the installed SDK path.

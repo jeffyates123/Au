@@ -52,6 +52,30 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
     $scope.modelBattleArmyLoadError = "";
     $scope.modelBattleArmyLoading = false;
     $scope.selectedModelBattleArmyItem = null;
+    $scope.testBattleTerrains = ["B", "G", "H", "K", "S"];
+    $scope.testBattle = {
+        isOpen: false,
+        terrainId: "B",
+        busy: false,
+        fought: false,
+        error: "",
+        winnerLabel: "",
+        sides: {
+            A: createTestBattleSide(),
+            B: createTestBattleSide()
+        }
+    };
+
+    function createTestBattleSide() {
+        return {
+            state: "",
+            armyRows: [],
+            selectedTroop: null,
+            loading: false,
+            error: "",
+            brigade: null
+        };
+    }
 
     $scope.normalizeStateCode = function (value) {
         return ((value || "") + "").trim().toUpperCase();
@@ -64,6 +88,11 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
         }
 
         return null;
+    };
+
+    $scope.selectSavedBattle = function (battleNo) {
+        $scope.testBattle.isOpen = false;
+        $scope.selectBattle(battleNo);
     };
 
     $scope.selectBattle = function (battleNo) {
@@ -368,6 +397,7 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
     };
 
     $scope.onModelBattleButtonClick = function () {
+        $scope.testBattle.isOpen = false;
         if (!$scope.modelBattleCreate.isArming && !$scope.isSelectedBattleModelBattle()) {
             $scope.modelBattleCreate.isArming = true;
             $scope.modelBattleCreate.error = "";
@@ -794,6 +824,10 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
     };
 
     $scope.formatBattalionDisplay = function (brigade, battalionNo) {
+        if (!brigade) {
+            return "- -- ---";
+        }
+
         var type = ((brigade["batt" + battalionNo + "Type"] || "") + "").trim();
         if (!type || type === "--") {
             return "- -- ---";
@@ -1273,6 +1307,242 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
         });
     };
 
+    $scope.getTestBattleStateOptions = function () {
+        var options = [];
+        angular.forEach($scope.getRulesCatalogStates(), function (stateRow) {
+            var stateCode = $scope.normalizeStateCode(stateRow && (stateRow.State || stateRow.state));
+            if (!stateCode) {
+                return;
+            }
+
+            var stateName = ((stateRow && (stateRow.StateName || stateRow.stateName)) || stateCode).toString().trim();
+            options.push({
+                state: stateCode,
+                label: stateCode + " - " + stateName
+            });
+        });
+        options.sort(function (left, right) {
+            return left.state.localeCompare(right.state);
+        });
+        return options;
+    };
+
+    $scope.mapTestBattleArmyRows = function (rows) {
+        return (rows || []).map(function (row) {
+            return {
+                itemNo: row.itemNo != null ? row.itemNo : row.ItemNo,
+                name: row.name != null ? row.name : row.Name,
+                shortName: row.shortName != null ? row.shortName : row.ShortName,
+                ef: row.ef != null ? row.ef : row.EF
+            };
+        }).filter(function (row) {
+            return row.shortName;
+        }).sort(function (left, right) {
+            return (left.itemNo || 0) - (right.itemNo || 0);
+        });
+    };
+
+    $scope.clearTestBattleResult = function () {
+        $scope.testBattle.fought = false;
+        $scope.testBattle.winnerLabel = "";
+        $scope.testBattle.error = "";
+    };
+
+    $scope.onTestBattleStateChanged = function (sideKey) {
+        var side = $scope.testBattle.sides[sideKey];
+        if (!side) {
+            return;
+        }
+
+        side.brigade = $scope.createEmptyModelBattleBrigadeRow(side.state, "Brigade");
+        side.brigade.isModelBuilder = false;
+        side.armyRows = [];
+        side.selectedTroop = null;
+        side.error = "";
+        $scope.clearTestBattleResult();
+        if (!side.state) {
+            return;
+        }
+
+        side.loading = true;
+        var requestedState = side.state;
+        rulesCatalogFactory.getArmyList(requestedState).then(function (rows) {
+            if ($scope.normalizeStateCode($scope.testBattle.sides[sideKey].state) !== $scope.normalizeStateCode(requestedState)) {
+                return;
+            }
+
+            side.armyRows = $scope.mapTestBattleArmyRows(rows);
+            side.selectedTroop = side.armyRows.length ? side.armyRows[0] : null;
+        }, function () {
+            side.error = "Could not load troops.";
+        }).finally(function () {
+            side.loading = false;
+        });
+    };
+
+    $scope.ensureTestBattleDefaults = function () {
+        if (!$scope.testBattle.isOpen) {
+            return;
+        }
+        if ($scope.testBattle.sides.A.state && $scope.testBattle.sides.B.state) {
+            return;
+        }
+
+        var options = $scope.getTestBattleStateOptions();
+        if (!options.length) {
+            return;
+        }
+
+        var playerState = $scope.getModelBattleSideAState();
+        var armyA = options[0];
+        for (var i = 0; i < options.length; i++) {
+            if (options[i].state === playerState) {
+                armyA = options[i];
+                break;
+            }
+        }
+        var armyB = options[0];
+        for (var j = 0; j < options.length; j++) {
+            if (options[j].state !== armyA.state) {
+                armyB = options[j];
+                break;
+            }
+        }
+
+        $scope.testBattle.sides.A.state = armyA.state;
+        $scope.testBattle.sides.B.state = armyB.state;
+        $scope.onTestBattleStateChanged("A");
+        $scope.onTestBattleStateChanged("B");
+    };
+
+    $scope.openTestBattle = function () {
+        $scope.modelBattleCreate.isArming = false;
+        if ($scope.testBattle.isOpen) {
+            $scope.testBattle.isOpen = false;
+            return;
+        }
+        $scope.testBattle.isOpen = true;
+        if (($scope.testBattleTerrains || []).indexOf($scope.testBattle.terrainId) < 0) {
+            $scope.testBattle.terrainId = "B";
+        }
+        $scope.ensureTestBattleDefaults();
+    };
+
+    $scope.findFirstEmptyTestBattleSlot = function (brigade) {
+        for (var slot = 1; slot <= 7; slot++) {
+            var type = (($scope.readBrigadeSlotField(brigade, slot, "Type") || "") + "").trim();
+            if (!type || type === MODEL_BATTLE_EMPTY_BATT) {
+                return slot;
+            }
+        }
+
+        return 0;
+    };
+
+    $scope.writeTestBattleBattalion = function (brigade, slot, armyItem) {
+        var type = ((armyItem && armyItem.shortName) || "").trim();
+        if (!type) {
+            return;
+        }
+
+        var ef = parseInt(armyItem.ef, 10);
+        if (isNaN(ef) || ef <= 0) {
+            ef = 3;
+        }
+
+        $scope.writeBrigadeSlotField(brigade, slot, "Type", type);
+        $scope.writeBrigadeSlotField(brigade, slot, "EF", ef);
+        $scope.writeBrigadeSlotField(brigade, slot, "Size", RECRUITS_PER_BATTALION);
+        $scope.clearTestBattleResult();
+    };
+
+    $scope.addTestBattleBattalion = function (sideKey) {
+        var side = $scope.testBattle.sides[sideKey];
+        if (!side || !side.brigade || !side.selectedTroop) {
+            return;
+        }
+
+        var slot = $scope.findFirstEmptyTestBattleSlot(side.brigade);
+        if (!slot) {
+            side.error = "Brigade is full.";
+            return;
+        }
+
+        side.error = "";
+        $scope.writeTestBattleBattalion(side.brigade, slot, side.selectedTroop);
+    };
+
+    $scope.paintTestBattleBattalion = function (sideKey, slot) {
+        var side = $scope.testBattle.sides[sideKey];
+        if (!side || !side.brigade || !side.selectedTroop) {
+            return;
+        }
+
+        side.error = "";
+        $scope.writeTestBattleBattalion(side.brigade, slot, side.selectedTroop);
+    };
+
+    $scope.clearTestBattleBattalion = function (sideKey, slot, $event) {
+        if ($event && $event.preventDefault) {
+            $event.preventDefault();
+        }
+        if ($event && $event.stopPropagation) {
+            $event.stopPropagation();
+        }
+
+        var side = $scope.testBattle.sides[sideKey];
+        if (!side || !side.brigade) {
+            return;
+        }
+
+        $scope.writeBrigadeSlotField(side.brigade, slot, "Type", MODEL_BATTLE_EMPTY_BATT);
+        $scope.writeBrigadeSlotField(side.brigade, slot, "EF", null);
+        $scope.writeBrigadeSlotField(side.brigade, slot, "Size", null);
+        side.error = "";
+        $scope.clearTestBattleResult();
+    };
+
+    $scope.fightTestBattle = function () {
+        var armyA = $scope.testBattle.sides.A;
+        var armyB = $scope.testBattle.sides.B;
+        $scope.testBattle.error = "";
+        if (!armyA.state || !armyB.state) {
+            $scope.testBattle.error = "Choose a state for each army.";
+            return;
+        }
+        if (!$scope.hasAnyModelBattleBattalion(armyA.brigade) || !$scope.hasAnyModelBattleBattalion(armyB.brigade)) {
+            $scope.testBattle.error = "Each army needs a battalion.";
+            return;
+        }
+
+        var terrainId = $scope.testBattle.terrainId || "";
+        $scope.testBattle.busy = true;
+        $q.all([
+            $scope.getTerrainFactorLookup(),
+            $scope.getArmyLookupForState(armyA.state),
+            $scope.getArmyLookupForState(armyB.state)
+        ]).then(function (results) {
+            armyA.brigade.state = armyA.state;
+            armyB.brigade.state = armyB.state;
+            $scope.calculateBrigadeMathValues(armyA.brigade, results[1] || {}, terrainId);
+            $scope.calculateBrigadeMathValues(armyB.brigade, results[2] || {}, terrainId);
+            var totalA = armyA.brigade.calcTotal || 0;
+            var totalB = armyB.brigade.calcTotal || 0;
+            if (totalA === totalB) {
+                $scope.testBattle.winnerLabel = "Draw. Army A " + totalA + ", Army B " + totalB + ".";
+            } else if (totalA > totalB) {
+                $scope.testBattle.winnerLabel = "Winner Army A. Army A " + totalA + ", Army B " + totalB + ".";
+            } else {
+                $scope.testBattle.winnerLabel = "Winner Army B. Army A " + totalA + ", Army B " + totalB + ".";
+            }
+            $scope.testBattle.fought = true;
+        }, function () {
+            $scope.testBattle.error = "Could not fight this battle.";
+        }).finally(function () {
+            $scope.testBattle.busy = false;
+        });
+    };
+
     $scope.loadMathBattles = function (preferredBattleNo) {
         if (!$scope.masterData.turnId || $scope.masterData.turnId === "Unknown") {
             $scope.mathBattles = [];
@@ -1321,6 +1591,7 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
         return $scope.masterData.turnId;
     }, function (newTurnId, oldTurnId) {
         if (newTurnId && newTurnId !== oldTurnId) {
+            $scope.testBattle.isOpen = false;
             $scope.loadMathBattles();
         }
     });
@@ -1338,6 +1609,7 @@ austerlitzModule.controller("mathBattlesController", function ($scope, $q, maste
     }, function () {
         $scope.rebuildModelBattleSideBOptions();
         $scope.syncModelBattleSideBSelection();
+        $scope.ensureTestBattleDefaults();
     });
 
     $scope.loadMathBattles();

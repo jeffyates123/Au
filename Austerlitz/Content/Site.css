@@ -432,12 +432,34 @@ textarea {
 .turnMapsMovementXPaneBody {
     max-height: calc(100vh - 150px);
     padding: 8px;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
-.turnMapsMovementXPaneBody > existing-army > .landUnitsExistingArmyPane {
-    min-width: 1050px;
+.turnMapsMovementXPaneBody > existing-army > .landUnitsExistingArmyPane,
+.turnMapsMovementXPaneBody > existing-navy > .existingNavyPane {
+    min-width: 0;
     margin-bottom: 0;
+}
+
+.turnMapsMovementXPaneBody .landUnitsTableWrap {
+    overflow-x: hidden;
+}
+
+.turnMapsMovementXPaneBody .landUnitsTable {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsColName,
+.turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsNameCol {
+    width: 92px;
+}
+
+.turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsColBattalion,
+.turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsBattalionCol {
+    width: 60px;
 }
 
 /* Mode-specific master widths */
@@ -1336,6 +1358,93 @@ textarea {
     vertical-align: middle;
 }
 
+.intelligenceSpyHeader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.intelligenceSpyMonthSelect {
+    width: 140px;
+    height: 28px;
+    padding: 2px 8px;
+}
+
+.landUnitsTable.intelligenceSpyTable,
+.landUnitsTable.intelligenceNeedsTable {
+    min-width: 0;
+    width: 100%;
+}
+
+.intelligenceSpyTable td:last-child,
+.intelligenceNeedsTable td:last-child {
+    white-space: normal;
+}
+
+.userSettingsPanel h2 .screenUsageInfo,
+.turnMapsPaneHeader h3 .screenUsageInfo,
+.existingArmyHostModal h3 .screenUsageInfo,
+.landUnitsModalHeader h3 .screenUsageInfo,
+.landUnitsModalHeader h4 .screenUsageInfo,
+.landUnitsSectionHeader .screenUsageInfo {
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.intelligenceDiploGrid {
+    width: auto;
+    margin-top: 10px;
+}
+
+.intelligenceDiploGrid > thead > tr > th,
+.intelligenceDiploGrid > tbody > tr > th,
+.intelligenceDiploGrid > tbody > tr > td {
+    width: 28px;
+    min-width: 28px;
+    padding: 2px 0;
+    text-align: center;
+    font-size: 12px;
+}
+
+.intelligenceDiploPlayer {
+    background: #d9e6f7;
+    font-weight: bold;
+}
+
+.intelligenceDiploSelf {
+    background: #fff;
+}
+
+.intelligenceDiploUnknown {
+    background: #d0d0d0;
+    color: #333;
+}
+
+.intelligenceDiploPeace {
+    background: #fff;
+    color: #222;
+}
+
+.intelligenceDiploWar {
+    background: #f4c7c3;
+    color: #7a1f1f;
+}
+
+.intelligenceDiploColonialWar {
+    background: #fff2c8;
+    color: #6a5300;
+}
+
+.intelligenceDiploAlliance {
+    background: #cfe8cf;
+    color: #1d5c1d;
+}
+
+.intelligenceChangeTable {
+    width: auto;
+}
+
 .landUnitsSubtitle {
     display: flex;
     align-items: center;
@@ -1451,31 +1560,40 @@ textarea {
     padding-top: 8px;
 }
 
+.landUnitsTaxRevenuePane .landUnitsTableWrap {
+    overflow-x: hidden;
+}
+
 .landUnitsTaxRevenuePane .landUnitsTaxRevenueTable {
     min-width: 0;
-    width: max-content;
-    table-layout: auto;
+    width: 100%;
+    table-layout: fixed;
 }
 
 .landUnitsTaxRevenuePane .landUnitsTaxRevenueTable > thead > tr > th,
 .landUnitsTaxRevenuePane .landUnitsTaxRevenueTable > tbody > tr > td {
-    padding: 6px 8px;
+    padding: 3px 4px;
     text-align: right;
 }
 
 .landUnitsTaxRevenuePane .landUnitsTaxRevenueLabelCol {
-    min-width: 190px;
+    width: 190px;
+    min-width: 0;
     text-align: left !important;
     font-weight: bold;
+    white-space: normal;
 }
 
 .landUnitsTaxRevenuePane .landUnitsTaxRevenueCountryCol {
-    min-width: 130px;
+    min-width: 0;
     white-space: nowrap;
 }
 
 .landUnitsTaxRevenueSphereSelector {
-    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
 }
 
 .landUnitsTaxRevenueSphereSelector .radio-inline {
@@ -1483,18 +1601,19 @@ textarea {
 }
 
 .landUnitsTaxRevenueProductionSection {
-    margin-top: 18px;
+    margin-top: 8px;
 }
 
 .landUnitsTaxRevenueProductionTitle {
-    margin: 18px 0 6px;
+    margin: 10px 0 4px;
     font-size: 14px;
     font-weight: bold;
     text-align: center;
 }
 
 .landUnitsProductionMatrixTable .landUnitsTaxRevenueLabelCol {
-    min-width: 140px;
+    width: 140px;
+    min-width: 0;
 }
 
 .landUnitsProductionMatrixTotal > td {
@@ -1565,6 +1684,34 @@ textarea {
 
 .landUnitsTable > tbody > tr:hover {
     background: #f7f7f7;
+}
+
+.landUnitsTable.intelligenceDiploGrid,
+.landUnitsTable.intelligenceChangeTable {
+    min-width: 0;
+    width: auto;
+}
+
+.landUnitsTable.intelligenceDiploGrid > thead > tr > th,
+.landUnitsTable.intelligenceDiploGrid > tbody > tr > th,
+.landUnitsTable.intelligenceDiploGrid > tbody > tr > td {
+    width: 28px;
+    min-width: 28px;
+    padding: 2px 0;
+    text-align: center;
+}
+
+.landUnitsTable.intelligenceDiploGrid > thead > tr > th.intelligenceDiploPlayer,
+.landUnitsTable.intelligenceDiploGrid > tbody > tr > th.intelligenceDiploPlayer {
+    background: #d9e6f7;
+}
+
+.landUnitsTable.intelligenceDiploGrid > tbody > tr > td.intelligenceDiploPeace {
+    background: #fff;
+}
+
+.landUnitsTable.intelligenceDiploGrid > tbody > tr > td.intelligenceDiploUnknown {
+    background: #d0d0d0;
 }
 
 .landUnitsIdCol {
@@ -2143,10 +2290,6 @@ textarea {
     line-height: 1;
 }
 
-.transportGoodsNote {
-    margin: 4px 0 8px;
-}
-
 .transportGoodsTable > thead > tr > th,
 .transportGoodsTable > tbody > tr > td {
     text-align: center;
@@ -2257,6 +2400,77 @@ textarea {
     width: 72px;
     white-space: nowrap;
     text-align: left;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th,
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td,
+.landUnitsMovementSelectionTable.navyMerchantsTable > thead > tr > th,
+.landUnitsMovementSelectionTable.navyMerchantsTable > tbody > tr > td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.landUnitsMovementSelectionTable .navyMovementFleetCol {
+    width: 132px;
+    white-space: nowrap;
+}
+
+.landUnitsMovementSelectionTable .navyMovementFleetCol .btn {
+    margin-left: 4px;
+}
+
+.landUnitsMovementSelectionTable .navyMovementMpCol {
+    width: 40px;
+    text-align: center;
+}
+
+.landUnitsMovementSelectionTable .navyLoadedCol {
+    width: 40px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(1),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(1),
+.landUnitsMovementSelectionTable.navyMerchantsTable > thead > tr > th:nth-child(1),
+.landUnitsMovementSelectionTable.navyMerchantsTable > tbody > tr > td:nth-child(1) {
+    width: 48px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(2),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(2),
+.landUnitsMovementSelectionTable.navyMerchantsTable > thead > tr > th:nth-child(2),
+.landUnitsMovementSelectionTable.navyMerchantsTable > tbody > tr > td:nth-child(2) {
+    width: 40px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(4),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(4),
+.landUnitsMovementSelectionTable.navyMerchantsTable > thead > tr > th:nth-child(3),
+.landUnitsMovementSelectionTable.navyMerchantsTable > tbody > tr > td:nth-child(3) {
+    width: 56px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(8),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(8) {
+    width: 48px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(9),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(9),
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(10),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(10) {
+    width: 40px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(11),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(11) {
+    width: 52px;
+}
+
+.landUnitsMovementSelectionTable.navyWarshipsTable > thead > tr > th:nth-child(12),
+.landUnitsMovementSelectionTable.navyWarshipsTable > tbody > tr > td:nth-child(12),
+.landUnitsMovementSelectionTable.navyMerchantsTable > thead > tr > th:nth-child(14),
+.landUnitsMovementSelectionTable.navyMerchantsTable > tbody > tr > td:nth-child(14) {
+    width: 68px;
 }
 
 .navyLoadedMarkers {
@@ -2637,11 +2851,14 @@ textarea {
 
 .existingArmyHostModal {
     top: 30px;
-    right: 30px;
+    right: auto;
     bottom: 30px;
     left: 30px;
-    width: auto;
+    box-sizing: border-box;
+    width: calc(100% - 76px);
+    max-width: calc(100% - 76px);
     margin-left: 0;
+    overflow: hidden;
 }
 
 .existingArmyHostModalBody {
@@ -2773,11 +2990,6 @@ textarea {
 
 .landUnitsFederationInput {
     width: 90px;
-}
-
-.landUnitsFederationHint {
-    color: #777777;
-    font-size: 11px;
 }
 
 .landUnitsFormFederationError {
@@ -2988,6 +3200,63 @@ textarea {
 
 .mathBattlesPage {
     max-width: 100%;
+}
+
+.mathBattlesPage h2 .screenUsageInfo {
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.mathBattleSelectorLabel {
+    font-weight: 600;
+    margin-right: 4px;
+}
+
+.mathBattleSelector .btn.mathBattleModeButton.active {
+    background: #d9e6f7;
+    border-color: #8eadd4;
+    color: #1d3b66;
+}
+
+.mathBattleTest {
+    border: 1px solid #ddd;
+    background: #fff;
+    padding: 10px;
+    margin-bottom: 12px;
+}
+
+.mathBattleTestTerrain {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mathBattleTestSides {
+    display: flex;
+    gap: 16px;
+}
+
+.mathBattleTestSide {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #eee;
+    padding: 8px;
+}
+
+.mathBattleTestSideHeader,
+.mathBattleTestTroopRow,
+.mathBattleTestSlots {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.mathBattleTestScore {
+    font-weight: 600;
 }
 
 .mathBattleSelector {

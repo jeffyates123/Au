@@ -27,11 +27,11 @@ Sea battle import writes normalized report snapshots into
 `TR_SeaBattles`, `TR_SeaBattleShips`, `TR_SeaBattleLongRangeActions`,
 `TR_SeaBattleBoardingActions`, and `TR_SeaBattleMerchantCaptures`.
 
-The turn ID follows `AU-{gameNo}{state}{turn}`. Import failures are surfaced with the `loadTurnReport:` context; preserve that context when changing errors.
+The stored turn ID is `{gameNo}{state}{month}{year}`, for example `137GMay1808`. The sidebar shows the game as `AU-{gameNo}`. Import failures are surfaced with the `loadTurnReport:` context; preserve that context when changing errors.
 
 ## Change safety
 
-- Keep parser ordering: later parsers can depend on earlier imported rows.
+- Keep parser ordering: later parsers can depend on earlier imported rows. State relationships are loaded immediately after spies, because those lines sit between the spy list and army positions. The playing nation's own row is taken from the page 1 `War to` / `Neutral to` / `Trade to` / `Alliance to` line.
 - Test with a representative file in `Turns/`.
 - Include naval fixtures with repeated page headers (for example
   `Turns/136F0508.txt` and `Turns/307G0008_11.txt`) when changing sea-battle

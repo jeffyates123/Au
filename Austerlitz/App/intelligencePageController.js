@@ -1,7 +1,7 @@
 "use strict";
 
 austerlitzModule.controller("intelligencePageController", function ($scope, $location) {
-  var intelligenceTabs = { taxRevenue: true };
+  var intelligenceTabs = { taxRevenue: true, spyReports: true, productionNeeds: true };
 
   $scope.activeIntelligenceTab = "taxRevenue";
 

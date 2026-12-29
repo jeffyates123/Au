@@ -14,7 +14,8 @@ Use this index before changing an application feature. Read only the matching sc
 | Route or screen | Handoff |
 | --- | --- |
 | Load/Import | [Home and turnsheet viewer](home-and-turnsheet-viewer.md) |
-| Economy: Europe, Caribbean, India. Tax Revenue is the first Intelligence tab | [Economy](economy.md) |
+| Economy: Europe, Caribbean, India | [Economy](economy.md) |
+| Intelligence: Tax Revenue, Spy Reports, Production Needs | [Intelligence](intelligence.md) |
 | Army: Set-Up Brigades, Existing Army, Intelligence | [Army](army.md) |
 | Navy: Set-Up Navy, Existing Navy | [Navy](navy.md) |
 | Trade: Trading, Auto-Trading, Baggage Trains, Merchant Ships, Trading Cities, Transport Goods | [Trade](trade.md) |
@@ -25,6 +26,7 @@ Use this index before changing an application feature. Read only the matching sc
 | Turnsheet read-only screens | [Home and turnsheet viewer](home-and-turnsheet-viewer.md) |
 | Errors | [Turn order errors](turn-order-errors.md) |
 | User Settings | [User settings](user-settings.md) |
+| Diplomacy and Battles | Placeholder screens only. No feature handoff yet. |
 
 ## Shared workflows
 

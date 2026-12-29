@@ -33,9 +33,9 @@ namespace Austerlitz.Services
                 lineLocation = LoadMerchantShips(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadBaggageTrains(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadSpies(lineList, lineLocation, auDB, turnId);
+                lineLocation = LoadStateRelationships(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadArmyPositions(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadEpidemics(lineList, lineLocation, auDB, turnId);
-                lineLocation = LoadStateRelationships(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadTradingPortsAndCities(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadMathBattles(lineList, lineLocation, auDB, turnId);
                 lineLocation = LoadSeaBattles(lineList, lineLocation, auDB, turnId);

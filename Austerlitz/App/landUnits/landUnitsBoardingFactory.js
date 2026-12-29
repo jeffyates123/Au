@@ -246,11 +246,22 @@ austerlitzModule.factory(
               return ship && ship.kind;
             },
           });
+          var shipFleetLookup =
+            turnAssignmentResolverFactory.buildEffectiveShipFleetLookup(
+              ships,
+              formFederationRows,
+            );
 
           angular.forEach(commanderOptions, function (option) {
+            var assignedFleetNo = shipFleetLookup[option.fleetNo];
             option.currentBrigadeCapacity = option.currentUnitCapacity;
             option.currentBrigadeCapacityWholeUp = option.currentUnitCapacityWholeUp;
             option.wouldExceedForCurrentBrigade = option.wouldExceedForCurrentUnit;
+            option.assignedFleetNo = navyFleetValidationFactory.isAssignedFleetNo(
+              assignedFleetNo,
+            )
+              ? assignedFleetNo
+              : "";
           });
 
           return commanderOptions;

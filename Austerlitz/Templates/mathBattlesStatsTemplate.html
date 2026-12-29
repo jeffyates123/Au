@@ -1,5 +1,13 @@
 <section class="mathBattlesPage mathBattlesStatsPage">
-  <h2>Unit STats</h2>
+  <h2>
+    <button
+      type="button"
+      class="screenUsageInfo"
+      title="SIM Matchup uses sections 7.2.7 and 7.2.8. The random factor uses midpoint 2. Movement, defensive fire, and elevation are not applied."
+      aria-label="SIM Matchup uses sections 7.2.7 and 7.2.8. The random factor uses midpoint 2. Movement, defensive fire, and elevation are not applied."
+    >i</button>
+    Unit Stats
+  </h2>
   <div class="form-inline mathBattleStatePicker">
     <label for="mathBattlesStatsNationSelectId">Nation:&nbsp;</label>
     <select id="mathBattlesStatsNationSelectId"
@@ -191,10 +199,6 @@
           </tr>
         </tbody>
       </table>
-      <div class="mathBattleMatchupFootnote" title="Sections 7.2.7 and 7.2.8. z(1-3) uses midpoint 2. Movement, defensive fire, and elevation are not applied.">
-        Figures follow sections 7.2.7 and 7.2.8. Random factor uses the midpoint 2.
-      </div>
-
       <button type="button" class="btn btn-default btn-xs mathBattleMatchupToggle" ng-click="toggleMatchupMultipliers()">
         {{showMatchupMultipliers ? 'Hide raw multipliers' : 'Show raw multipliers'}}
       </button>

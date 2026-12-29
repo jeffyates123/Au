@@ -126,10 +126,10 @@ All state reports for the current game/month
 
 ### Related intelligence screen
 
-- `App/intelligenceController.js`
-- `App/intelligence/intelligenceBoardingFactory.js`
+- `/Section/Intelligence`: `App/intelligencePageController.js`, `Templates/intelligenceTemplate.html`, and [Intelligence](docs/handoffs/intelligence.md)
+- Army Intelligence tab and TS20 spy boarding: `App/intelligenceController.js`, `App/intelligence/intelligenceBoardingFactory.js`
 
-These own the standalone Intelligence tab and TS20 spy boarding/unloading actions. The map does not reuse that controller; it reads the same report and TS20 data independently.
+The map does not reuse those controllers. It reads the same report and TS20 data independently.
 
 ## Important integration points
 

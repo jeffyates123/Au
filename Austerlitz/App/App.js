@@ -7,11 +7,11 @@
         })
         .when('/TurnMaps', {
             controller: 'turnMapsController',
-            templateUrl: '/Templates/turnMapsTemplate.html?v=20261212i'
+            templateUrl: '/Templates/turnMapsTemplate.html?v=20261229a'
         })
         .when('/UserSettings', {
             controller: 'userSettingsController',
-            templateUrl: '/Templates/userSettingsTemplate.html'
+            templateUrl: '/Templates/userSettingsTemplate.html?v=20261229a'
         })
         .when('/TurnSheet', {
             controller: 'turnSheetAllSectionsController',
@@ -27,11 +27,11 @@
         })
         .when('/Military/MathBattles', {
             controller: 'mathBattlesController',
-            templateUrl: '/Templates/mathBattlesTemplate.html'
+            templateUrl: '/Templates/mathBattlesTemplate.html?v=20261229a'
         })
         .when('/Military/MathBattles/Stats', {
             controller: 'mathBattlesStatsController',
-            templateUrl: '/Templates/mathBattlesStatsTemplate.html?v=20261208j'
+            templateUrl: '/Templates/mathBattlesStatsTemplate.html?v=20261229a'
         })
         .when('/Military/SeaBattles', {
             controller: 'seaBattlesController',
@@ -43,7 +43,7 @@
         })
         .when('/Section/Trade', {
             controller: 'tradeController',
-            templateUrl: '/Templates/tradeTemplate.html?v=20261213m'
+            templateUrl: '/Templates/tradeTemplate.html?v=20261229b'
         })
         .when('/Section/Economy', {
             controller: 'economyController',
@@ -51,7 +51,7 @@
         })
         .when('/Section/Intelligence', {
             controller: 'intelligencePageController',
-            templateUrl: '/Templates/intelligenceTemplate.html'
+            templateUrl: '/Templates/intelligenceTemplate.html?v=20261229a'
         })
         .when('/Section/Errors', {
             controller: 'errorsController',

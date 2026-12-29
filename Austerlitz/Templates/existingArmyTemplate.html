@@ -1171,12 +1171,18 @@
   <div class="landUnitsModal landUnitsBoardingModal" ng-show="boardingModal.isOpen">
     <div class="landUnitsModalHeader">
       <div>
-        <h3>Board Brigade</h3>
+        <h3>
+          <button
+            type="button"
+            class="screenUsageInfo"
+            ng-if="!isCommanderBoardingUnit(boardingModal.brigade)"
+            title="Select a brigade, then board it on a fleet."
+            aria-label="Select a brigade, then board it on a fleet."
+          >i</button>
+          Board Brigade
+        </h3>
         <div class="landUnitsModalSubtitle">
           {{boardingModal.brigade.position}}
-          <span ng-if="!isCommanderBoardingUnit(boardingModal.brigade)">
-            — select a brigade, then board it on a fleet
-          </span>
         </div>
       </div>
       <button type="button" class="close" ng-click="closeBoardingModal()">
@@ -1255,6 +1261,7 @@
               <th>
                 {{isCommanderBoardingUnit(boardingModal.brigade) ? 'Ship' : 'Fleet'}}
               </th>
+              <th ng-if="isCommanderBoardingUnit(boardingModal.brigade)">Fleet</th>
               <th>X/Y</th>
               <th ng-if="isCommanderBoardingUnit(boardingModal.brigade)">Name</th>
               <th>MP</th>
@@ -1289,6 +1296,7 @@
           <tbody>
             <tr ng-repeat="fleet in boardingModal.fleets track by fleet.fleetNo">
               <td>{{fleet.fleetNo}}</td>
+              <td ng-if="isCommanderBoardingUnit(boardingModal.brigade)">{{fleet.assignedFleetNo || '-'}}</td>
               <td>{{fleet.position}}</td>
               <td ng-if="isCommanderBoardingUnit(boardingModal.brigade)">{{fleet.shipName}}</td>
               <td>{{fleet.mp}}</td>
@@ -1422,7 +1430,15 @@
   >
     <div class="landUnitsModalHeader">
       <div>
-        <h3>Form Federation</h3>
+        <h3>
+          <button
+            type="button"
+            class="screenUsageInfo"
+            title="Use 0 to remove federation or 61-90 for land federations."
+            aria-label="Use 0 to remove federation or 61-90 for land federations."
+          >i</button>
+          Form Federation
+        </h3>
         <div class="landUnitsModalSubtitle">
           {{formFederationModal.brigade.id}}
           {{formFederationModal.brigade.name}} -
@@ -1455,9 +1471,6 @@
         >
           Next
         </button>
-        <span class="landUnitsFederationHint"
-          >Use 0 to remove federation or 61-90 for land federations</span
-        >
       </div>
 
       <div

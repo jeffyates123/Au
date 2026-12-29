@@ -47,11 +47,6 @@ namespace Austerlitz.Services
                     }
                 }
 
-                if (parsedRelationshipLines.Count == 0)
-                {
-                    return originalLineLocation;
-                }
-
                 var relationshipBySourceAndTarget = new Dictionary<string, ParsedRelationshipPair>(StringComparer.OrdinalIgnoreCase);
                 foreach (var relationshipLine in parsedRelationshipLines)
                 {
@@ -66,6 +61,12 @@ namespace Austerlitz.Services
                             Relationship = targetRelationship.Value
                         };
                     }
+                }
+
+                AddOwnTurnRelationships(lineList, turnId, relationshipBySourceAndTarget);
+                if (relationshipBySourceAndTarget.Count == 0)
+                {
+                    return originalLineLocation;
                 }
 
                 foreach (var relationship in relationshipBySourceAndTarget.Values)
@@ -85,6 +86,59 @@ namespace Austerlitz.Services
             catch (Exception ex)
             {
                 throw new Exception("loadStateRelationships: " + ex.Message, ex);
+            }
+        }
+
+        private static void AddOwnTurnRelationships(ArrayList lineList, string turnId, Dictionary<string, ParsedRelationshipPair> relationshipBySourceAndTarget)
+        {
+            if (lineList == null || string.IsNullOrWhiteSpace(turnId) || turnId.Length < 4)
+            {
+                return;
+            }
+
+            var ownState = turnId.Substring(3, 1).ToUpperInvariant();
+            if (ownState.Length != 1 || ownState[0] < 'A' || ownState[0] > 'Z')
+            {
+                return;
+            }
+
+            var headerPattern = new Regex(
+                @"War to:\s*(?<war>.*?)\s+Neutral to:\s*(?<neutral>.*?)\s+Trade to:\s*(?<trade>.*?)\s+Alliance to:\s*(?<alliance>.*)$",
+                RegexOptions.IgnoreCase);
+            foreach (var line in lineList)
+            {
+                var lineText = (line ?? string.Empty).ToString();
+                var headerMatch = headerPattern.Match(lineText);
+                if (!headerMatch.Success)
+                {
+                    continue;
+                }
+
+                AddOwnRelationshipGroup(relationshipBySourceAndTarget, ownState, headerMatch.Groups["war"].Value, 1);
+                AddOwnRelationshipGroup(relationshipBySourceAndTarget, ownState, headerMatch.Groups["neutral"].Value, 2);
+                AddOwnRelationshipGroup(relationshipBySourceAndTarget, ownState, headerMatch.Groups["trade"].Value, 3);
+                AddOwnRelationshipGroup(relationshipBySourceAndTarget, ownState, headerMatch.Groups["alliance"].Value, 4);
+                return;
+            }
+        }
+
+        private static void AddOwnRelationshipGroup(Dictionary<string, ParsedRelationshipPair> relationshipBySourceAndTarget, string ownState, string statesText, int relationship)
+        {
+            var stateMatches = Regex.Matches(statesText ?? string.Empty, @"[A-Za-z]");
+            foreach (Match stateMatch in stateMatches)
+            {
+                var targetState = (stateMatch.Value ?? string.Empty).Trim().ToUpperInvariant();
+                if (string.IsNullOrWhiteSpace(targetState) || targetState == ownState)
+                {
+                    continue;
+                }
+
+                relationshipBySourceAndTarget[ownState + "|" + targetState] = new ParsedRelationshipPair
+                {
+                    SourceState = ownState,
+                    TargetState = targetState,
+                    Relationship = relationship
+                };
             }
         }
 

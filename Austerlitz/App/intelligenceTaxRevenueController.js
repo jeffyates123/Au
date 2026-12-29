@@ -7,6 +7,9 @@ austerlitzModule.controller(
     $q,
     masterData,
     turnDataLoaderService,
+    turnReportFactory,
+    turnSheetFactory,
+    turnHistoryFactory,
     rulesCatalogFactory,
     economyConfigFactory,
     economyParseUtilsFactory,
@@ -59,6 +62,10 @@ austerlitzModule.controller(
     $scope.selectedProductionMatrix = null;
     $scope.isTaxRevenueLoading = false;
     $scope.taxRevenueLoadError = null;
+    $scope.destroyedSites = [];
+    $scope.gainedCoordinateRows = [];
+    $scope.populationRaisedRows = [];
+    $scope.populationReducedRows = [];
 
     function getCitizensForCoordinate(coord) {
       var density = toInt(coord && (coord.population != null ? coord.population : coord.Population), 0);
@@ -105,9 +112,6 @@ austerlitzModule.controller(
         });
 
       rows.sort(function (left, right) {
-        if (left.stateName !== right.stateName) {
-          return left.stateName.localeCompare(right.stateName);
-        }
         return left.state.localeCompare(right.state);
       });
       return rows;
@@ -296,10 +300,10 @@ austerlitzModule.controller(
         var population = toInt(coord.population != null ? coord.population : coord.Population, 0);
         var minPopulation = toInt(rule.minPopulation != null ? rule.minPopulation : rule.MinPopulation, 0);
         var maxPopulation = toInt(rule.maxPopulation != null ? rule.maxPopulation : rule.MaxPopulation, 0);
-        var statusKey = population < minPopulation ? "underpopulated" : "working";
-        if (statusKey === "working" && maxPopulation > 0 && population > maxPopulation) {
-          return;
-        }
+        var outsideLimits =
+          population < minPopulation ||
+          (maxPopulation > 0 && population > maxPopulation);
+        var statusKey = outsideLimits ? "underpopulated" : "working";
 
         var maintenance = toInt(rule.maintenance != null ? rule.maintenance : rule.Maintenance, 0);
         [sphereKey, "total"].forEach(function (matrixKey) {
@@ -442,6 +446,195 @@ austerlitzModule.controller(
       $scope.taxRevenueRows = rows;
     }
 
+    function coordinateKey(x, y) {
+      return x + "_" + y;
+    }
+
+    function productionSiteSymbol(coord) {
+      var symbol = toText(
+        coord && (coord.productionSite != null ? coord.productionSite : coord.ProductionSite),
+        "",
+      ).toUpperCase();
+      if (!symbol || symbol === "." || symbol === " ") {
+        return "";
+      }
+      return symbol;
+    }
+
+    function coordinateStateRaw(coord) {
+      return toText(coord && (coord.state != null ? coord.state : coord.State), "");
+    }
+
+    function populationDensity(coord) {
+      var raw = toText(coord && (coord.population != null ? coord.population : coord.Population), "");
+      if (!/^\d+$/.test(raw)) {
+        return null;
+      }
+      return parseInt(raw, 10);
+    }
+
+    function sphereCountRows(countsBySphere) {
+      return productionSphereConfig.map(function (sphere) {
+        return {
+          key: sphere.key,
+          label: sphere.label,
+          valuesByState: countsBySphere[sphere.key],
+        };
+      });
+    }
+
+    function emptySphereCounts(countries) {
+      var counts = {};
+      productionSphereConfig.forEach(function (sphere) {
+        counts[sphere.key] = createEmptyTotalsByCountry(countries);
+      });
+      return counts;
+    }
+
+    function sphereKeyForCoordinate(x, y) {
+      var i;
+      for (i = 0; i < productionSphereConfig.length; i++) {
+        if (inBounds(x, y, sphereByTab[productionSphereConfig[i].key])) {
+          return productionSphereConfig[i].key;
+        }
+      }
+      return "";
+    }
+
+    function siteLabel(symbol, productionSiteRules) {
+      var rules = buildProductionRulesBySymbol(productionSiteRules)[symbol] || [];
+      var rule = rules[0];
+      if (!rule) {
+        return symbol;
+      }
+      return toText(rule.siteType != null ? rule.siteType : rule.SiteType, symbol) || symbol;
+    }
+
+    function indexCoordinates(coordinates) {
+      var byKey = {};
+      (coordinates || []).forEach(function (coord) {
+        if (!coord) {
+          return;
+        }
+        var x = toInt(coord.x != null ? coord.x : coord.X, 0);
+        var y = toInt(coord.y != null ? coord.y : coord.Y, 0);
+        if (x <= 0 || y <= 0) {
+          return;
+        }
+        byKey[coordinateKey(x, y)] = coord;
+      });
+      return byKey;
+    }
+
+    function buildMapChanges(currentCoordinates, previousCoordinates, productionSiteRules, countries) {
+      var currentByKey = indexCoordinates(currentCoordinates);
+      var previousByKey = indexCoordinates(previousCoordinates);
+      var countryLookup = {};
+      (countries || []).forEach(function (country) {
+        countryLookup[country.state] = true;
+      });
+      var destroyed = [];
+      Object.keys(previousByKey).forEach(function (key) {
+        var previous = previousByKey[key];
+        var symbol = productionSiteSymbol(previous);
+        if (!symbol) {
+          return;
+        }
+        var current = currentByKey[key];
+        if (productionSiteSymbol(current)) {
+          return;
+        }
+        var x = toInt(previous.x != null ? previous.x : previous.X, 0);
+        var y = toInt(previous.y != null ? previous.y : previous.Y, 0);
+        var sphereKey = sphereKeyForCoordinate(x, y);
+        destroyed.push({
+          x: x,
+          y: y,
+          state: normalizeStateCode(coordinateStateRaw(previous)),
+          site: siteLabel(symbol, productionSiteRules),
+          sphere: sphereKey ? productionSphereConfig.filter(function (sphere) {
+            return sphere.key === sphereKey;
+          })[0].label : "",
+        });
+      });
+      destroyed.sort(function (left, right) {
+        if (left.state !== right.state) {
+          return left.state.localeCompare(right.state);
+        }
+        if (left.y !== right.y) {
+          return left.y - right.y;
+        }
+        return left.x - right.x;
+      });
+
+      var gained = emptySphereCounts(countries);
+      var populationRaised = emptySphereCounts(countries);
+      var populationReduced = emptySphereCounts(countries);
+      Object.keys(currentByKey).forEach(function (key) {
+        var current = currentByKey[key];
+        var x = toInt(current.x != null ? current.x : current.X, 0);
+        var y = toInt(current.y != null ? current.y : current.Y, 0);
+        var sphereKey = sphereKeyForCoordinate(x, y);
+        if (!sphereKey || !gained[sphereKey]) {
+          return;
+        }
+        var rawState = coordinateStateRaw(current);
+        var letter = rawState.length === 1 ? rawState.charAt(0) : "";
+        var currentState = normalizeStateCode(rawState);
+        if (letter >= "a" && letter <= "z") {
+          var gainedState = letter.toUpperCase();
+          if (countryLookup[gainedState]) {
+            gained[sphereKey][gainedState] += 1;
+          }
+        }
+        var previous = previousByKey[key];
+        if (!previous || !countryLookup[currentState]) {
+          return;
+        }
+        var currentPopulation = populationDensity(current);
+        var previousPopulation = populationDensity(previous);
+        if (currentPopulation == null || previousPopulation == null) {
+          return;
+        }
+        if (currentPopulation === previousPopulation + 1) {
+          populationRaised[sphereKey][currentState] += 1;
+        } else if (currentPopulation <= previousPopulation - 1) {
+          populationReduced[sphereKey][currentState] += 1;
+        }
+      });
+
+      $scope.destroyedSites = destroyed;
+      $scope.gainedCoordinateRows = sphereCountRows(gained);
+      $scope.populationRaisedRows = sphereCountRows(populationRaised);
+      $scope.populationReducedRows = sphereCountRows(populationReduced);
+    }
+
+    function ensureTurnsList() {
+      if (masterData.turnsList && masterData.turnsList.length) {
+        return $q.when(masterData.turnsList);
+      }
+      return turnSheetFactory.getAllTurnsList().then(function (turnsList) {
+        masterData.turnsList = turnsList || [];
+        return masterData.turnsList;
+      });
+    }
+
+    function loadPreviousCoordinates() {
+      var turnsList = masterData && masterData.turnsList ? masterData.turnsList : [];
+      var previousTurnId = turnHistoryFactory.getPreviousTurnId(turnsList, masterData.turnId);
+      if (!previousTurnId) {
+        return $q.when([]);
+      }
+      return turnReportFactory.getMapCoordinates(previousTurnId).then(
+        function (rows) {
+          return flattenMapCoordinates(rows || []);
+        },
+        function () {
+          return [];
+        },
+      );
+    }
+
     function ensureTurnReportLoaded() {
       var hasMapCoordinates =
         $scope.masterData &&
@@ -511,6 +704,10 @@ austerlitzModule.controller(
         $scope.taxRevenueBaseRows = [];
         $scope.productionMatrices = {};
         $scope.selectedProductionMatrix = null;
+        $scope.destroyedSites = [];
+        $scope.gainedCoordinateRows = [];
+        $scope.populationRaisedRows = [];
+        $scope.populationReducedRows = [];
         $scope.taxRevenueLoadError = "Select a turn to view tax revenue details.";
         return;
       }
@@ -518,16 +715,20 @@ austerlitzModule.controller(
       $scope.isTaxRevenueLoading = true;
       $scope.taxRevenueLoadError = null;
 
-      $q
-        .all([
-          ensureTurnReportLoaded(),
-          ensureRefStatesLoaded(),
-          rulesCatalogFactory.getRefProductionSites(),
-        ])
+      ensureTurnsList()
+        .then(function () {
+          return $q.all([
+            ensureTurnReportLoaded(),
+            ensureRefStatesLoaded(),
+            rulesCatalogFactory.getRefProductionSites(),
+            loadPreviousCoordinates(),
+          ]);
+        })
         .then(function (results) {
           var turnReport = results[0] || {};
           var refStates = results[1] || [];
           var productionSiteRules = results[2] || [];
+          var previousCoordinates = results[3] || [];
           var countries = buildCountryRows(refStates);
           var coordinates = flattenMapCoordinates(
             turnReport.mapCoordinates || turnReport.MapCoordinates || [],
@@ -536,6 +737,7 @@ austerlitzModule.controller(
           $scope.taxRevenueCountries = countries;
           calculateTaxRevenue(countries, coordinates);
           buildProductionMatrices(countries, coordinates, productionSiteRules);
+          buildMapChanges(coordinates, previousCoordinates, productionSiteRules, countries);
         })
         .catch(function (error) {
           $scope.taxRevenueCountries = [];
@@ -543,6 +745,10 @@ austerlitzModule.controller(
           $scope.taxRevenueBaseRows = [];
           $scope.productionMatrices = {};
           $scope.selectedProductionMatrix = null;
+          $scope.destroyedSites = [];
+          $scope.gainedCoordinateRows = [];
+          $scope.populationRaisedRows = [];
+          $scope.populationReducedRows = [];
           $scope.taxRevenueLoadError =
             (error && error.data) || "Unable to load tax revenue intelligence data.";
         })

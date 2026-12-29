@@ -263,8 +263,15 @@
             <div class="turnMapsMovementXPane">
                 <div class="landUnitsModalHeader turnMapsPaneHeader">
                     <div>
-                        <h3>Movement</h3>
-                        <div class="landUnitsModalSubtitle">Select an army unit, ship, federation, or fleet to move.</div>
+                        <h3>
+                            <button
+                                type="button"
+                                class="screenUsageInfo"
+                                title="Select an army unit, ship, federation, or fleet to move."
+                                aria-label="Select an army unit, ship, federation, or fleet to move."
+                            >i</button>
+                            Movement
+                        </h3>
                     </div>
                     <button type="button" class="close" ng-click="closeMovementPickerModal()"><span>&times;</span></button>
                 </div>
@@ -349,8 +356,15 @@
         ng-if="!isIntelligenceMode() && shouldShowMovementXPickerModal()">
         <div class="landUnitsModalHeader">
             <div>
-                <h3>Movement</h3>
-                <div class="landUnitsModalSubtitle">Select an army unit, ship, federation, or fleet to move.</div>
+                <h3>
+                    <button
+                        type="button"
+                        class="screenUsageInfo"
+                        title="Select an army unit, ship, federation, or fleet to move."
+                        aria-label="Select an army unit, ship, federation, or fleet to move."
+                    >i</button>
+                    Movement
+                </h3>
             </div>
             <button type="button" class="close" ng-click="closeMovementPickerModal()">
                 <span>&times;</span>

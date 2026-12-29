@@ -16,7 +16,7 @@ austerlitzModule.directive("existingNavy", function () {
       isMovementFleetMoved: "&?",
       onFormFederationSaved: "&",
     },
-    templateUrl: "/Templates/existingNavyTemplate.html?v=20261212a",
+    templateUrl: "/Templates/existingNavyTemplate.html?v=20261229b",
     controller: function (
       $scope,
       $q,
@@ -93,16 +93,157 @@ austerlitzModule.directive("existingNavy", function () {
         );
       };
 
+      function navyShipSizeKey(ship) {
+        var ref =
+          typeof $scope.getRefShipByType === "function"
+            ? $scope.getRefShipByType(ship && ship.type)
+            : null;
+        var shipClass = ref ? parseInt(ref.shipClass, 10) : NaN;
+        var typeNo = parseInt(ship && ship.type, 10);
+        if (isNaN(typeNo) || typeNo <= 0) {
+          typeNo = 999;
+        }
+        if (isNaN(shipClass) || shipClass <= 0) {
+          shipClass = typeNo;
+        }
+
+        return {
+          shipClass: shipClass,
+          typeNo: typeNo,
+          id: parseInt(ship && ship.id, 10) || 0,
+        };
+      }
+
+      function compareNavyShipSize(left, right) {
+        if (left.shipClass !== right.shipClass) {
+          return left.shipClass - right.shipClass;
+        }
+        if (left.typeNo !== right.typeNo) {
+          return left.typeNo - right.typeNo;
+        }
+        return left.id - right.id;
+      }
+
+      function navyFleetNo(ship) {
+        var fleet = parseInt(ship && ship.fleet, 10);
+        return !isNaN(fleet) && fleet > 0 ? fleet : 0;
+      }
+
+      function navyCoordinateKey(ship) {
+        return (parseInt(ship.x, 10) || 0) + ":" + (parseInt(ship.y, 10) || 0);
+      }
+
+      function sortNavyShipsForDisplay(rows) {
+        var fleetShips = {};
+        angular.forEach(
+          ($scope.warshipRows || []).concat($scope.merchantRows || []),
+          function (ship) {
+            if (!$scope.matchesNavyPositionOrSphereFilter(ship)) {
+              return;
+            }
+            var fleet = navyFleetNo(ship);
+            if (!fleet) {
+              return;
+            }
+            var key = navyCoordinateKey(ship) + ":" + fleet;
+            if (!fleetShips[key]) {
+              fleetShips[key] = [];
+            }
+            fleetShips[key].push(navyShipSizeKey(ship));
+          },
+        );
+        angular.forEach(fleetShips, function (keys) {
+          keys.sort(compareNavyShipSize);
+        });
+
+        function compareFleetSize(leftKeys, rightKeys) {
+          var length = Math.min(leftKeys.length, rightKeys.length);
+          var index;
+          for (index = 0; index < length; index++) {
+            var compared = compareNavyShipSize(leftKeys[index], rightKeys[index]);
+            if (compared !== 0) {
+              return compared;
+            }
+          }
+          return leftKeys.length - rightKeys.length;
+        }
+
+        return (rows || []).slice().sort(function (left, right) {
+          var leftX = parseInt(left.x, 10) || 0;
+          var rightX = parseInt(right.x, 10) || 0;
+          if (leftX !== rightX) {
+            return leftX - rightX;
+          }
+          var leftY = parseInt(left.y, 10) || 0;
+          var rightY = parseInt(right.y, 10) || 0;
+          if (leftY !== rightY) {
+            return leftY - rightY;
+          }
+
+          var leftFleet = navyFleetNo(left);
+          var rightFleet = navyFleetNo(right);
+          if ((leftFleet === 0) !== (rightFleet === 0)) {
+            return leftFleet === 0 ? -1 : 1;
+          }
+          if (!leftFleet) {
+            return compareNavyShipSize(
+              navyShipSizeKey(left),
+              navyShipSizeKey(right),
+            );
+          }
+
+          var fleetCompare = compareFleetSize(
+            fleetShips[navyCoordinateKey(left) + ":" + leftFleet] || [],
+            fleetShips[navyCoordinateKey(right) + ":" + rightFleet] || [],
+          );
+          if (fleetCompare !== 0) {
+            return fleetCompare;
+          }
+          if (leftFleet !== rightFleet) {
+            return leftFleet - rightFleet;
+          }
+          return compareNavyShipSize(
+            navyShipSizeKey(left),
+            navyShipSizeKey(right),
+          );
+        });
+      }
+
+      var cachedWarshipDisplayRows = [];
+      var cachedMerchantDisplayRows = [];
+
+      function reuseNavyDisplayRows(previousRows, nextRows) {
+        if (!previousRows || previousRows.length !== nextRows.length) {
+          return nextRows;
+        }
+        for (var i = 0; i < nextRows.length; i++) {
+          if (previousRows[i] !== nextRows[i]) {
+            return nextRows;
+          }
+        }
+        return previousRows;
+      }
+
       $scope.filteredWarshipRows = function () {
-        return ($scope.warshipRows || []).filter(
+        var rows = ($scope.warshipRows || []).filter(
           $scope.matchesNavyPositionOrSphereFilter,
         );
+        cachedWarshipDisplayRows = reuseNavyDisplayRows(
+          cachedWarshipDisplayRows,
+          sortNavyShipsForDisplay(rows),
+        );
+        return cachedWarshipDisplayRows;
       };
 
       $scope.filteredMerchantRows = function () {
-        return ($scope.merchantRows || []).filter(
+        var rows = ($scope.merchantRows || []).filter(
           $scope.matchesNavyPositionOrSphereFilter,
         );
+        cachedMerchantDisplayRows = reuseNavyDisplayRows(
+          cachedMerchantDisplayRows,
+          sortNavyShipsForDisplay(rows),
+        );
+        return cachedMerchantDisplayRows;
       };
 
       function loadRefShips() {

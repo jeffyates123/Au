@@ -61,7 +61,7 @@ The Trading picker city list uses those columns plus Owned (`Yes` or `No`).
 
 ## Transport Goods
 
-The tab lists every barracks and shipyard from the turn report. Quantities start from that report and replay every current TS01 row, so goods moved this turn show up as they are added or removed. Fortress size is display only.
+The tab lists every barracks and shipyard from the turn report. Quantities start from that report and replay every current TS01 row, so goods moved this turn show up as they are added or removed. Fortress size is display only. The usage note sits on the Barracks and Shipyards `(i)` icon.
 
 TS01 stays at the bottom, all 10 orders. A blank order can be filled in and is saved. Rows with a turn-sheet section number, and economy warehouse-to-warehouse money transfers, are calculated by other entries this turn and cannot be edited or cleared. Clearing a manual row empties that order.
 

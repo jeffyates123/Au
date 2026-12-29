@@ -18,7 +18,7 @@ austerlitzModule.directive("existingArmy", function () {
       pickerSphereFilter: "=?",
       movementBoardedOnly: "@",
     },
-    templateUrl: "/Templates/existingArmyTemplate.html?v=20261212e",
+    templateUrl: "/Templates/existingArmyTemplate.html?v=20261229b",
     controller: function (
       $scope,
       $q,

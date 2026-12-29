@@ -8,7 +8,7 @@ Austerlitz is an ASP.NET MVC application hosting an AngularJS single-page applic
 
 - Client routes and controllers: `App/App.js`
 - Shell, navigation, turn selector, and build-fund banner: `Views/Shared/_Layout.cshtml`
-- Shared selected-turn state: `App/masterDataFactory.js`
+- Shared selected-turn state and Wide Screen preference: `App/masterDataFactory.js`
 - Turn/report loading: `App/turnDataLoaderService.js`
 - MVC and Web API routing: `App_Start/RouteConfig.cs`, `App_Start/WebApiConfig.cs`
 

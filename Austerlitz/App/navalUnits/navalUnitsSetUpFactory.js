@@ -483,12 +483,6 @@ austerlitzModule.factory(
             );
           return;
         }
-        console.log(
-          "Navy costs recalc",
-          "buildGroups=" + groupedRows.length,
-          "keptRows=" + keptRows.length,
-          "managedRows=" + managedRows.length,
-        );
         if (overflowCount > 0) {
           $scope.navyTsCostWarnings = [
             "Navy build cost rows exceed TS_01 capacity by " +

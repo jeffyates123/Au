@@ -1,5 +1,13 @@
 <section class="mathBattlesPage">
-  <h2>Mathematical Battles</h2>
+  <h2>
+    <button
+      type="button"
+      class="screenUsageInfo"
+      title="Battles opens a saved battle. Model New Battle saves a model from your army. Test Battle compares two brigades and does not save. Add places the selected troop at its table EF and 800 men. Click a battalion to replace it. Double-click clears it. Fight uses the same points as Calculate Battle."
+      aria-label="Battles opens a saved battle. Model New Battle saves a model from your army. Test Battle compares two brigades and does not save. Add places the selected troop at its table EF and 800 men. Click a battalion to replace it. Double-click clears it. Fight uses the same points as Calculate Battle."
+    >i</button>
+    Mathematical Battles
+  </h2>
 
   <div class="alert alert-info landUnitsAlert" ng-show="mathBattleLoading">
     Loading mathematical battles...
@@ -7,18 +15,19 @@
   <div class="alert alert-danger landUnitsAlert" ng-show="mathBattleLoadError">
     {{mathBattleLoadError}}
   </div>
-  <div class="alert alert-warning landUnitsAlert" ng-show="!mathBattleLoading && !mathBattleLoadError && !mathBattles.length">
+  <div class="alert alert-warning landUnitsAlert" ng-show="!testBattle.isOpen && !mathBattleLoading && !mathBattleLoadError && !mathBattles.length">
     No mathematical battles found for this turn.
   </div>
 
   <div>
     <div class="mathBattleSelector">
+      <span class="mathBattleSelectorLabel">Battles</span>
       <button
         type="button"
         class="btn btn-default btn-sm"
         ng-repeat="battle in mathBattles track by battle.mathBattleNo"
-        ng-class="{ active: selectedBattleNo === battle.mathBattleNo, mathBattleEstimatedButton: battle.isEstimated }"
-        ng-click="selectBattle(battle.mathBattleNo)"
+        ng-class="{ active: !testBattle.isOpen && selectedBattleNo === battle.mathBattleNo, mathBattleEstimatedButton: battle.isEstimated }"
+        ng-click="selectSavedBattle(battle.mathBattleNo)"
       >
         {{battle.mathBattleNo}}
       </button>
@@ -28,8 +37,73 @@
               ng-disabled="modelBattleCreate.isCreating || ((modelBattleCreate.isArming || isSelectedBattleModelBattle()) && !canCreateModelBattle())">
         {{getModelBattleButtonLabel()}}
       </button>
+      <button type="button"
+              class="btn btn-default btn-sm mathBattleModeButton"
+              ng-class="{ active: testBattle.isOpen }"
+              ng-click="openTestBattle()">
+        Test Battle
+      </button>
     </div>
-    <div class="mathBattleModelCreateRow" ng-if="shouldShowModelBattlePicker()">
+    <div class="mathBattleTest" ng-if="testBattle.isOpen">
+      <div class="mathBattleTestTerrain">
+        <span class="mathBattleSelectorLabel">Terrain</span>
+        <label class="radio-inline" ng-repeat="terrainId in testBattleTerrains track by terrainId">
+          <input type="radio" name="testBattleTerrain" ng-model="testBattle.terrainId" ng-value="terrainId" ng-change="clearTestBattleResult()" />
+          {{terrainId}}
+        </label>
+        <button type="button"
+                class="btn btn-primary btn-sm"
+                ng-click="fightTestBattle()"
+                ng-disabled="testBattle.busy">
+          {{testBattle.busy ? 'Fighting...' : 'Fight'}}
+        </button>
+        <strong ng-if="testBattle.fought">{{testBattle.winnerLabel}}</strong>
+      </div>
+      <div class="text-danger" ng-if="testBattle.error">{{testBattle.error}}</div>
+      <div class="mathBattleTestSides">
+        <div class="mathBattleTestSide" ng-repeat="sideKey in ['A', 'B'] track by sideKey">
+          <div class="mathBattleTestSideHeader">
+            <span class="mathBattleSelectorLabel">Army {{sideKey}}</span>
+            <select class="form-control input-sm mathBattleModelStateSelect"
+                    ng-model="testBattle.sides[sideKey].state"
+                    ng-change="onTestBattleStateChanged(sideKey)"
+                    ng-options="option.state as option.label for option in getTestBattleStateOptions()">
+            </select>
+          </div>
+          <div class="alert alert-info" ng-show="testBattle.sides[sideKey].loading">Loading troops...</div>
+          <div class="text-danger" ng-if="testBattle.sides[sideKey].error">{{testBattle.sides[sideKey].error}}</div>
+          <div class="mathBattleTestTroopRow">
+            <select class="form-control input-sm mathBattleModelTroopSelect"
+                    ng-model="testBattle.sides[sideKey].selectedTroop"
+                    ng-options="row as ((row.shortName || '') + '  EF ' + row.ef) for row in testBattle.sides[sideKey].armyRows">
+            </select>
+            <button type="button"
+                    class="btn btn-default btn-sm"
+                    ng-click="addTestBattleBattalion(sideKey)"
+                    ng-disabled="!testBattle.sides[sideKey].selectedTroop">
+              Add
+            </button>
+          </div>
+          <div class="mathBattleTestSlots">
+            <button type="button"
+                    class="landUnitsBattalionChip landUnitsBattalionChipButton"
+                    ng-repeat="slot in [1,2,3,4,5,6,7] track by slot"
+                    ng-click="paintTestBattleBattalion(sideKey, slot)"
+                    ng-dblclick="clearTestBattleBattalion(sideKey, slot, $event)">
+              {{formatBattalionDisplay(testBattle.sides[sideKey].brigade, slot)}}
+            </button>
+          </div>
+          <div class="mathBattleTestScore" ng-if="testBattle.fought">
+            LR {{testBattle.sides[sideKey].brigade.calcLR}}
+            Art {{testBattle.sides[sideKey].brigade.calcArtillery}}
+            HC {{testBattle.sides[sideKey].brigade.calcHC}}
+            Total {{testBattle.sides[sideKey].brigade.calcTotal}}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mathBattleModelCreateRow" ng-if="shouldShowModelBattlePicker() && !testBattle.isOpen">
       <span class="mathBattleModelCreateLabel">Army B:</span>
       <select class="form-control input-sm mathBattleModelStateSelect"
               ng-model="modelBattleCreate.sideBState"
@@ -41,17 +115,19 @@
     </div>
     <div class="text-danger" ng-if="modelBattleCreate.error">{{modelBattleCreate.error}}</div>
 
-    <div class="landUnitsTabs">
+    <div class="landUnitsTabs" ng-show="!testBattle.isOpen">
       <button type="button" class="landUnitsTabButton" ng-class="{ active: activeBattleTab === 'initial' }" ng-click="selectBattleTab('initial')">Initial</button>
       <button type="button" class="landUnitsTabButton" ng-class="{ active: activeBattleTab === 'result' }" ng-click="selectBattleTab('result')">Result</button>
       <button type="button" class="landUnitsTabButton" ng-class="{ active: activeBattleTab === 'final' }" ng-click="selectBattleTab('final')">Final</button>
     </div>
 
-    <div class="landUnitsTabPane" ng-show="activeBattleTab === 'initial' || activeBattleTab === 'final'">
+    <div class="landUnitsTabPane" ng-show="!testBattle.isOpen && (activeBattleTab === 'initial' || activeBattleTab === 'final')">
         <div class="mathBattleStatePicker">
+            <span class="mathBattleSelectorLabel">Side</span>
             <label ng-repeat="state in getBattleSides() track by state" class="radio-inline">
                 <input id="selectedStateMathId" type="radio" name="mathBattleSide" ng-checked="selectedState === state" ng-click="setSelectedState(state)" /> {{state}}
             </label>
+            <span class="mathBattleSelectorLabel" ng-if="shouldShowCalculateBattle()">Terrain</span>
             <select id="mathBattleTerrainSelectId" class="form-control input-sm mathBattleTerrainSelect"
                     ng-if="shouldShowCalculateBattle()"
                     ng-model="selectedCalcTerrainId"
@@ -182,7 +258,7 @@
       </div>
     </div>
 
-    <div class="landUnitsTabPane" ng-show="activeBattleTab === 'result'">
+    <div class="landUnitsTabPane" ng-show="!testBattle.isOpen && activeBattleTab === 'result'">
       <div class="mathBattleResultBlock" ng-if="getSelectedBattle()">
         <div><strong>Mathematical battle No. {{getSelectedBattle().mathBattleNo}}</strong></div>
         <div>Battle-Field: {{getSelectedBattle().x}} / {{getSelectedBattle().y}} Terrain: {{getSelectedBattle().terrain}}</div>

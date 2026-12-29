@@ -18,6 +18,8 @@
 
 The Initial, Result, and Final tabs represent distinct battle states. Imported, estimated, model, and federation-replacement battles have different provenance; preserve it. Combat calculations use terrain and troop-type factors. JSON names such as `LR1` and `H2H1` are compatibility-sensitive.
 
+The battle-number buttons open a saved battle. Model New Battle still saves a model from the current state's army against one other state. Test Battle sits to the right of Model New Battle and does not save. Clicking Test Battle again closes it. Changing the selected turn also closes it. It compares one brigade from each of two states. Each brigade can hold up to seven battalions. Each state can be any nation. Terrain is B, G, H, K, or S. A battalion takes the troop-table EF and 800 men. Fight uses `calculateBrigadeMathValues`, the same LR, artillery, HC, and total points as Calculate Battle. The higher total wins. Equal totals are a draw. Saved battles, estimates, and model battles stay as they are.
+
 Estimated-battle loss allocation is isolated in the calculator partial. Keep its calculation order, rounding, casualty caps, and legacy `CalcArtileery` spelling unchanged unless accompanied by focused regression coverage.
 
 ### SIM matchup assumptions
@@ -42,7 +44,7 @@ Range 1 is the adjacent square. It scores the distance-1 fire table and hand-to-
 
 ## Verify
 
-Load an imported battle, create or save an estimate if the change affects persistence, check all battle-state tabs, and confirm the Stats route still renders from the selected nation's army list.
+Load an imported battle, create or save an estimate if the change affects persistence, check all battle-state tabs, and confirm the Stats route still renders from the selected nation's army list. Open Test Battle, give each army a battalion, fight, click Test Battle again to close it, and confirm the saved battle buttons still open Initial, Result, and Final.
 
 For SIM matchup verification on `/Military/MathBattles/Stats`:
 

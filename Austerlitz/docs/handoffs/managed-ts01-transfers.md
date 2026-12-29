@@ -10,12 +10,12 @@ Some feature actions automatically create TS01 Transfer Goods rows to represent 
 - Shared setup helpers: `App/setUpBrigadesSharedFactory.js`
 - Utilities: `App/ts01TransferGoodsUtilsFactory.js`
 - Army setup caller: `App/landUnits/landUnitsSetUpBrigadesFactory.js`
-- Turn Maps setup caller: `App/turnMaps/turnMapsSetUpBrigadesFactory.js`
-- Navy callers: `App/navalUnits/*.js`
+- Turn Maps TS01 builder: `App/turnMaps/turnMapsTsTransferBuilderFactory.js`
+- Navy callers: `App/navalUnits/navalUnitsSetUpFactory.js`, `App/navalUnits/navalUnitsRepairFactory.js`
 
 ## Rules
 
-Managed rows track ownership/order numbers in localStorage so updates replace the correct companion cost row. A feature may edit only its own managed rows; it must not clear or overwrite user rows or rows owned by another feature.
+Army managed rows track ownership/order numbers in localStorage so updates replace the correct companion cost row. Navy rebuilds its TS09 and TS10 cost rows from the current orders and `TurnSheetSectionNo`, without that Army localStorage key. A feature may edit only its own managed rows; it must not clear or overwrite user rows or rows owned by another feature.
 
 Clear turn orders delete `managedTs01Rows` entries for that turn. Spreadsheet import clears that memory only when TS01 import succeeds (TS01 is not in `failedSections`). Restoring a savepoint clears it as well. The next setup pass must rediscover its rows from the turnsheet, not from order numbers that belonged to a replaced sheet.
 

@@ -285,12 +285,15 @@
     </div>
 
     <div class="landUnitsSectionHeader tradeCitiesSectionHeader">
+      <button
+        type="button"
+        class="screenUsageInfo"
+        title="Quantities include this turn's TS01 transfers. Fill a blank TS01 order to add a transfer. Calculated rows stay locked."
+        aria-label="Quantities include this turn's TS01 transfers. Fill a blank TS01 order to add a transfer. Calculated rows stay locked."
+      >i</button>
       <span class="landUnitsSectionTitle">Barracks and Shipyards</span>
       <span class="landUnitsSectionMeta">{{transportBarracksRows.length}}</span>
     </div>
-    <p class="text-muted transportGoodsNote">
-      Quantities include goods added and removed by this turn's TS01 transfers.
-    </p>
     <div class="landUnitsTableWrap">
       <table class="table landUnitsTable transportGoodsTable">
         <thead>
@@ -333,9 +336,6 @@
       <span class="landUnitsSectionTitle">TS01 - Transfer Goods</span>
       <span class="landUnitsSectionMeta">{{transportGoodsRows.length}}</span>
     </div>
-    <p class="text-muted transportGoodsNote">
-      Fill a blank order to add a transfer. Orders calculated by other entries this turn stay locked.
-    </p>
     <div class="landUnitsTableWrap">
       <table class="table landUnitsTable transportGoodsTable">
         <thead>

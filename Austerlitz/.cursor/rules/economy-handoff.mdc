@@ -1,6 +1,6 @@
 ---
 description: Economy screen and computed summary handoff guidance
-globs: "{App/economyController.js,App/intelligencePageController.js,App/intelligenceTaxRevenueController.js,Templates/economyTemplate.html,Templates/intelligenceTemplate.html,Controllers/TurnReportApiController.EconomySummary.cs,Services/TurnReportImportService.Economy.cs,Austerlitz.DAL/TR_Economy*.cs}"
+globs: "{App/economyController.js,App/economy/**,Templates/economyTemplate.html,Controllers/TurnReportApiController.EconomySummary.cs,Services/TurnReportImportService.Economy.cs,Austerlitz.DAL/TR_Economy*.cs}"
 alwaysApply: false
 ---
 
