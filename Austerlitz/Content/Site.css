@@ -461,12 +461,17 @@ textarea {
 
 .turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsColBattalion,
 .turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsBattalionCol {
+    width: 60px;
+}
+
+.appLaptopLayout .turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsColBattalion,
+.appLaptopLayout .turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsBattalionCol {
     width: 74px;
     overflow: visible;
 }
 
-.turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsToggleCol,
-.turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsColToggle {
+.appLaptopLayout .turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsToggleCol,
+.appLaptopLayout .turnMapsMovementXPaneBody .landUnitsExistingArmyTable .landUnitsColToggle {
     width: 58px;
     overflow: visible;
 }
@@ -1767,10 +1772,10 @@ textarea {
     width: 48px;
 }
 
-.turnMapsMovementXPaneBody .landUnitsExistingArmySpiesTable .landUnitsPositionCol,
-.existingArmyHostModal .landUnitsExistingArmySpiesTable .landUnitsPositionCol,
-.turnMapsMovementXPaneBody .landUnitsSpyReportCol,
-.existingArmyHostModal .landUnitsSpyReportCol {
+.appLaptopLayout .turnMapsMovementXPaneBody .landUnitsExistingArmySpiesTable .landUnitsPositionCol,
+.appLaptopLayout .existingArmyHostModal .landUnitsExistingArmySpiesTable .landUnitsPositionCol,
+.appLaptopLayout .turnMapsMovementXPaneBody .landUnitsSpyReportCol,
+.appLaptopLayout .existingArmyHostModal .landUnitsSpyReportCol {
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
@@ -1779,8 +1784,8 @@ textarea {
 
 .appLaptopLayout .turnMapsMovementXPaneBody .landUnitsBaggageTrainTable > thead > tr > th,
 .appLaptopLayout .turnMapsMovementXPaneBody .landUnitsBaggageTrainTable > tbody > tr > td,
-.existingArmyHostModal .landUnitsBaggageTrainTable > thead > tr > th,
-.existingArmyHostModal .landUnitsBaggageTrainTable > tbody > tr > td {
+.appLaptopLayout .existingArmyHostModal .landUnitsBaggageTrainTable > thead > tr > th,
+.appLaptopLayout .existingArmyHostModal .landUnitsBaggageTrainTable > tbody > tr > td {
     padding-left: 1px;
     padding-right: 1px;
     overflow: visible;
@@ -3031,6 +3036,12 @@ textarea {
 
 .existingArmyHostModal .landUnitsTable > thead > tr > th,
 .existingArmyHostModal .landUnitsTable > tbody > tr > td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.appLaptopLayout .existingArmyHostModal .landUnitsTable > thead > tr > th,
+.appLaptopLayout .existingArmyHostModal .landUnitsTable > tbody > tr > td {
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
@@ -3039,18 +3050,32 @@ textarea {
 
 .existingArmyHostModal .landUnitsMovementFederationCol {
     min-width: 0;
+    width: 112px;
+}
+
+.appLaptopLayout .existingArmyHostModal .landUnitsMovementFederationCol {
     width: 128px;
     overflow: visible;
 }
 
 .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsColFed,
 .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsFedCol {
+    width: 112px;
+}
+
+.appLaptopLayout .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsColFed,
+.appLaptopLayout .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsFedCol {
     width: 128px;
     overflow: visible;
 }
 
 .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsColBattalion,
 .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsBattalionCol {
+    width: 62px;
+}
+
+.appLaptopLayout .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsColBattalion,
+.appLaptopLayout .existingArmyHostModal .landUnitsExistingArmyTable .landUnitsBattalionCol {
     width: 78px;
     overflow: visible;
 }
