@@ -218,15 +218,6 @@ austerlitzModule.factory('turnMapsProductionSitesFactory', function (stateColorF
                 return isSingleLowercaseLetter ? stateCode.toUpperCase() : '';
             };
 
-            $scope.intelligencePaletteByBucket = {
-                critical: '#000000',
-                high: '#d62828',
-                mediumHigh: '#ffb703',
-                medium: '#008000',
-                low: '#7ccf8a',
-                normal: '#ffffff'
-            };
-
             $scope.getCoordinateIntelligenceStatus = function (coord) {
                 if (!coord) {
                     return { status: 'none', siteName: '' };

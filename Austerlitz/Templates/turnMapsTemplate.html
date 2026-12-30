@@ -248,20 +248,22 @@
                 </div>
 
                 <div class="map-slider-row-laptop" ng-if="isLaptopLayout()">
+                    <span class="map-slider-value-laptop">Y {{selectedMapChoice.minY}}-{{selectedMapChoice.maxY}}</span>
                     <div class="map-y-slider-laptop">
                         <div range-slider
                              min="selectedMapChoice.rangeMinY" max="selectedMapChoice.rangeMaxY"
                              model-min="selectedMapChoice.minY" model-max="selectedMapChoice.maxY"
                              step="1"
-                             style="width:280px">
+                             style="width:220px">
                         </div>
                     </div>
+                    <span class="map-slider-value-laptop">X {{selectedMapChoice.minX}}-{{selectedMapChoice.maxX}}</span>
                     <div class="map-x-slider">
                         <div range-slider
                              min="selectedMapChoice.rangeMinX" max="selectedMapChoice.rangeMaxX"
                              model-min="selectedMapChoice.minX" model-max="selectedMapChoice.maxX"
                              step="1"
-                             style="width:280px">
+                             style="width:220px">
                         </div>
                     </div>
                     <span class="coordinate-details" ng-show="selectedCoordinateDetails" title="{{selectedCoordinateDetails}}">
@@ -289,8 +291,8 @@
                             <button
                                 type="button"
                                 class="screenUsageInfo"
-                                title="{{getMovementPickerUsageTitle()}}"
-                                aria-label="{{getMovementPickerUsageTitle()}}"
+                                title="Select an army unit, ship, federation, or fleet to move."
+                                aria-label="Select an army unit, ship, federation, or fleet to move."
                             >i</button>
                             Movement
                         </h3>
@@ -382,8 +384,8 @@
                     <button
                         type="button"
                         class="screenUsageInfo"
-                        title="{{getMovementPickerUsageTitle()}}"
-                        aria-label="{{getMovementPickerUsageTitle()}}"
+                        title="Select an army unit, ship, federation, or fleet to move."
+                        aria-label="Select an army unit, ship, federation, or fleet to move."
                     >i</button>
                     Movement
                 </h3>

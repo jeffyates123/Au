@@ -7,7 +7,7 @@
         })
         .when('/TurnMaps', {
             controller: 'turnMapsController',
-            templateUrl: '/Templates/turnMapsTemplate.html?v=20261229g'
+            templateUrl: '/Templates/turnMapsTemplate.html?v=20261230a'
         })
         .when('/UserSettings', {
             controller: 'userSettingsController',

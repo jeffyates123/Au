@@ -147,8 +147,6 @@ The map does not reuse those controllers. It reads the same report and TS20 data
 - Previous-map comparison is unavailable when the strict prior-month turn is missing from `turnsList`; the affected coordinate simply has no production-site-change signal.
 - The lowercase state-code convention is assumed to mean a new owner.
 - Ring colours and widths are hard-coded in `getIntelligenceCriteria()`. A new condition needs an explicit filter, ring, and tooltip decision there.
-- `intelligencePaletteByBucket` is currently unused. Backgrounds come from `stateColorFactory`; rings come from the criteria.
-- Previous-turn production-site comparison depends on having the strict previous-month turn in `turnsList`; when missing, the filter simply finds no match.
 - Each map-cell render calls several helpers that independently recompute `getIntelligenceVisualInfo()`. Keep this in mind before adding more data lookups or enabling wider map views.
 - No automated UI tests exist for this mode.
 

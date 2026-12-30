@@ -410,16 +410,6 @@ austerlitzModule.controller('turnMapsController', function (
             && $scope.isMovementPickerPanelMode();
     };
 
-    $scope.getMovementPickerUsageTitle = function () {
-        var title = 'Select an army unit, ship, federation, or fleet to move.';
-        var warnings = $scope.masterData && $scope.masterData.movementReplayWarnings;
-        if (!warnings || !warnings.length) {
-            return title;
-        }
-
-        return title + ' ' + warnings.join(' ');
-    };
-
     function readMovementXCoordinate(item, fieldNames) {
         if (!item) return null;
 

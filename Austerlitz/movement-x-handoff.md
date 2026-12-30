@@ -174,7 +174,6 @@ Key source:
 - Existing Army/Navy factories attach many methods directly to scope.
 - Movement selection uses a separate one-row-per-commander table (duplicated commander markup).
 - Movement tables use a fixed layout at the host width. The overlay is inset so it does not add a page scrollbar. The wide pane does not force a minimum table width. Navy movement column widths other than Flt and MP use nth-child, so adding a column means updating those rules. Movement navy Condition, Goods, and Money columns stay in the table and hide until a ship or fleet is selected, so those nth-child widths stay stable.
-- Movement replay warnings collapse to one line in the picker. The full warning list is on the Movement header `(i)`.
 - Existing Army directive and Turn Maps both touch shared `masterData.turnReport`; watchers handle load races.
 - Nested boarding, form-federation, and fleet-assignment modals stack above the Movement host; z-index and close behavior must stay consistent when changing the shell.
 - Full .NET build may be unavailable locally if `Microsoft.WebApplication.targets` is missing from the installed SDK path.

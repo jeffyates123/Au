@@ -44,7 +44,7 @@ Do not add screen-only assumptions to the directive. Map Movement behavior lives
 
 ## Verify
 
-Create an order in each changed action, reload the turn, and confirm replay on Existing Army. For directive changes, also open Turn Maps Movement in both overlay and pane layouts. Confirm Federation Summary **Load Cap** is non-zero for federations with brigades once the army list has loaded. Weights come from `armyListByShortName`. A missing troop type still counts as infantry weight. On Laptop, Existing Army tables fit the page width, brigade and commander names wrap instead of clipping, the spies Boarded column stays readable, list headers stay visible while the page scrolls, and Board Brigade / Form Federation stay inside the viewport. In the Movement pane, replay warnings collapse to one line and the full list is on the Movement header `(i)`.
+Create an order in each changed action, reload the turn, and confirm replay on Existing Army. For directive changes, also open Turn Maps Movement in both overlay and pane layouts. Confirm Federation Summary **Load Cap** is non-zero for federations with brigades once the army list has loaded. Weights come from `armyListByShortName`. A missing troop type still counts as infantry weight. On Laptop, Existing Army tables fit the page width, brigade and commander names wrap instead of clipping, the spies Boarded column stays readable, list headers stay visible while the page scrolls, Board Brigade / Form Federation stay inside the viewport, and Set-Up Brigades order names such as Increase Brigade XP (Train) stay fully visible. In the Movement pane and overlay, replay warnings list every order that could not be replayed, battalion chips stay readable, and Move Fed stays fully visible.
 
 ## Related handoffs
 

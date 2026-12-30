@@ -7,12 +7,9 @@
     {{loadError}}
   </div>
 
-  <div class="alert alert-warning landUnitsAlert" ng-show="replayWarnings.length && !isMovementSelectionMode()">
+  <div class="alert alert-warning landUnitsAlert" ng-show="replayWarnings.length">
     <strong>Some saved turn orders could not be replayed:</strong>
     <div ng-repeat="warning in replayWarnings track by $index">{{warning}}</div>
-  </div>
-  <div class="alert alert-warning landUnitsAlert landUnitsReplayWarningCompact" ng-show="replayWarnings.length && isMovementSelectionMode()">
-    {{replayWarnings.length}} saved turn orders could not be replayed.
   </div>
 
   <div
@@ -728,7 +725,7 @@
           <th class="landUnitsIdCol">Spy</th>
           <th class="landUnitsPositionCol">Pos</th>
           <th class="landUnitsPositionCol">Boarded</th>
-          <th>Report</th>
+          <th class="landUnitsSpyReportCol">Report</th>
           <th class="landUnitsMpCol">MP</th>
           <th class="landUnitsToggleCol">Board</th>
         </tr>
@@ -742,7 +739,7 @@
           <td class="landUnitsIdCol">{{spy.itemNo}}</td>
           <td class="landUnitsPositionCol" title="{{isMovementSelectionMode() ? getMovementTablePositionTitle(spy) : ''}}">{{isMovementSelectionMode() ? getMovementTablePosition(spy) : (spy.position || '-')}}</td>
           <td class="landUnitsPositionCol">{{formatSpyBoarded(spy)}}</td>
-          <td>{{spy.report || '-'}}</td>
+          <td class="landUnitsSpyReportCol">{{spy.report || '-'}}</td>
           <td class="landUnitsMpCol">{{spy.mp != null ? spy.mp : '-'}}</td>
           <td class="landUnitsToggleCol">
             <button
@@ -773,7 +770,7 @@
 
   <div class="landUnitsTableWrap" ng-if="isMovementSelectionMode() ? filteredBaggageTrainRows().length : baggageTrainRows.length">
     <table
-      class="table landUnitsTable"
+      class="table landUnitsTable landUnitsBaggageTrainTable"
       ng-class="{ landUnitsMovementSelectionTable: isMovementSelectionMode() }"
     >
       <thead>
