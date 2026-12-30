@@ -18,7 +18,7 @@ austerlitzModule.directive("existingArmy", function () {
       pickerSphereFilter: "=?",
       movementBoardedOnly: "@",
     },
-    templateUrl: "/Templates/existingArmyTemplate.html?v=20261229b",
+    templateUrl: "/Templates/existingArmyTemplate.html?v=20261229d",
     controller: function (
       $scope,
       $q,
@@ -402,6 +402,16 @@ austerlitzModule.directive("existingArmy", function () {
           $scope.refreshCommanderPairRows();
           $scope.refreshFederationSummaryPairRows();
         },
+      );
+
+      $scope.$watch(
+        "replayWarnings",
+        function (warnings) {
+          if ($scope.masterData) {
+            $scope.masterData.movementReplayWarnings = warnings || [];
+          }
+        },
+        true,
       );
 
       $scope.initExistingArmy(false);

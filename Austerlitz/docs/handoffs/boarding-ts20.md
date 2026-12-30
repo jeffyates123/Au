@@ -24,7 +24,7 @@ On Existing Army and Movement, Board for a brigade lists every brigade at that c
 
 ## Verify
 
-For the changed item type, board and unload it, reload the selected turn, inspect TS20, and test one other host that uses the shared logic.
+For the changed item type, board and unload it, reload the selected turn, inspect TS20, and test one other host that uses the shared logic. On Laptop, Board Brigade stays inside the viewport.
 
 ## Related handoffs
 

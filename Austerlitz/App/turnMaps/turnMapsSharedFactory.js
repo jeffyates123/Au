@@ -109,11 +109,20 @@ austerlitzModule.factory('turnMapsSharedFactory', function () {
             };
 
             $scope.getMapCellStyle = function (col) {
+                var style = {
+                    width: ($scope.mapCellWidth || 24) + 'px',
+                    height: ($scope.mapCellHeight || 12) + 'px'
+                };
+
                 if ($scope.isIntelligenceMode && $scope.isIntelligenceMode() && $scope.getIntelligenceCellStyle) {
-                    return $scope.getIntelligenceCellStyle(col);
+                    var intelligenceStyle = $scope.getIntelligenceCellStyle(col) || {};
+                    angular.extend(style, intelligenceStyle);
+                    style.width = ($scope.mapCellWidth || 24) + 'px';
+                    style.height = ($scope.mapCellHeight || 12) + 'px';
+                    return style;
                 }
                 if (!$scope.isTradeOverlayEnabled || !$scope.isTradeOverlayEnabled() || !col || col.x <= 0 || col.y <= 0) {
-                    return {};
+                    return style;
                 }
 
                 var shadows = [];
@@ -130,10 +139,10 @@ austerlitzModule.factory('turnMapsSharedFactory', function () {
                 if (hasCarrier) {
                     shadows.unshift('inset 0 0 0 2px #000');
                 }
-                if (!shadows.length) {
-                    return {};
+                if (shadows.length) {
+                    style['box-shadow'] = shadows.join(', ');
                 }
-                return { 'box-shadow': shadows.join(', ') };
+                return style;
             };
 
             $scope.getJumpOffPointText = function (coord) {

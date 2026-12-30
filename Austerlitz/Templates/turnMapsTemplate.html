@@ -1,5 +1,5 @@
 <div class="turn-maps-page">
-    <div class="window" ng-class="{ 'turnMapsWideWindow': shouldShowMovementXPickerPanel() }">
+    <div class="window" ng-class="{ 'turnMapsWideWindow': shouldShowMovementXPickerPanel(), 'turnMapsLaptopWindow': isLaptopLayout() }">
         <!-- Map and controls -->
         <div class="detail turnMapsMainDetail">
 
@@ -42,7 +42,7 @@
                            ng-checked="selectedMapOptions.indexOf('Trade') > -1"
                            ng-click="toggleSelection('Trade')" /> Trade
                 </label>
-                <span class="coordinate-details" ng-show="selectedCoordinateDetails">
+                <span class="coordinate-details" ng-if="!isLaptopLayout()" ng-show="selectedCoordinateDetails" title="{{selectedCoordinateDetails}}">
                     {{selectedCoordinateDetails}}
                 </span>
             </div>
@@ -214,12 +214,12 @@
             <!-- Map sliders and grid -->
             <div class="map-panel-area">
                 <div class="map-grid-row">
-                    <div>
+                    <div class="map-grid-scroll">
                         <table class="turnMapTable" id="mapPanel">
                             <tbody>
                                 <tr></tr>
                                 <tr ng-repeat="cols in mapCoordinates">
-                                    <td class="turnMapCoord" style="width:24px;height:12px;"
+                                    <td class="turnMapCoord"
                                         ng-repeat="col in cols | filter: filterMapFn"
                                         ng-dblclick="coordinateDblClick(col.x, col.y)"
                                         ng-click="coordinateClick(col.x, col.y)"
@@ -237,7 +237,7 @@
                         </table>
                     </div>
 
-                    <div class="map-y-slider">
+                    <div class="map-y-slider" ng-if="!isLaptopLayout()">
                         <div range-slider
                              min="selectedMapChoice.rangeMinY" max="selectedMapChoice.rangeMaxY"
                              model-min="selectedMapChoice.minY" model-max="selectedMapChoice.maxY"
@@ -247,7 +247,29 @@
                     </div>
                 </div>
 
-                <div class="map-x-slider">
+                <div class="map-slider-row-laptop" ng-if="isLaptopLayout()">
+                    <div class="map-y-slider-laptop">
+                        <div range-slider
+                             min="selectedMapChoice.rangeMinY" max="selectedMapChoice.rangeMaxY"
+                             model-min="selectedMapChoice.minY" model-max="selectedMapChoice.maxY"
+                             step="1"
+                             style="width:280px">
+                        </div>
+                    </div>
+                    <div class="map-x-slider">
+                        <div range-slider
+                             min="selectedMapChoice.rangeMinX" max="selectedMapChoice.rangeMaxX"
+                             model-min="selectedMapChoice.minX" model-max="selectedMapChoice.maxX"
+                             step="1"
+                             style="width:280px">
+                        </div>
+                    </div>
+                    <span class="coordinate-details" ng-show="selectedCoordinateDetails" title="{{selectedCoordinateDetails}}">
+                        {{selectedCoordinateDetails}}
+                    </span>
+                </div>
+
+                <div class="map-x-slider" ng-if="!isLaptopLayout()">
                     <div range-slider
                          min="selectedMapChoice.rangeMinX" max="selectedMapChoice.rangeMaxX"
                          model-min="selectedMapChoice.minX" model-max="selectedMapChoice.maxX"
@@ -267,8 +289,8 @@
                             <button
                                 type="button"
                                 class="screenUsageInfo"
-                                title="Select an army unit, ship, federation, or fleet to move."
-                                aria-label="Select an army unit, ship, federation, or fleet to move."
+                                title="{{getMovementPickerUsageTitle()}}"
+                                aria-label="{{getMovementPickerUsageTitle()}}"
                             >i</button>
                             Movement
                         </h3>
@@ -360,8 +382,8 @@
                     <button
                         type="button"
                         class="screenUsageInfo"
-                        title="Select an army unit, ship, federation, or fleet to move."
-                        aria-label="Select an army unit, ship, federation, or fleet to move."
+                        title="{{getMovementPickerUsageTitle()}}"
+                        aria-label="{{getMovementPickerUsageTitle()}}"
                     >i</button>
                     Movement
                 </h3>

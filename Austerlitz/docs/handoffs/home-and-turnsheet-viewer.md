@@ -23,7 +23,7 @@ The sidebar `Home` link (`/`) is not an AngularJS template route. Do not use it 
 
 ## Verify
 
-Load a report or spreadsheet, confirm its status, then navigate to both the all-sections and a single-section viewer.
+Load a report or spreadsheet, confirm its status, then navigate to both the all-sections and a single-section viewer. On Laptop, a long Turnsheet table keeps its column headers visible while the page scrolls.
 
 ## Related handoffs
 

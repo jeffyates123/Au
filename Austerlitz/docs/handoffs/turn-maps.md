@@ -6,6 +6,8 @@ Route `/TurnMaps` renders regional maps and overlays for Terrain, State, Product
 
 The TS18 strip is shown in Terrain, State, and Movement, and hidden in Production Site, Inc. Pop. Density, and Intelligence. The Army/Navy picker opens only in Movement mode. Changing Mode closes it. Intelligence replaces the order strip with filter checkboxes and does not open the picker or edit TS18. Filter highlighting is in [Intelligence map](../../intelligence-map-handoff.md). The Movement pane and overlay keep the usage note on the header `(i)` icon.
 
+Laptop layout fits map cell width to the current pane with an 18px floor, and fits row height to leftover viewport height so the Y and X sliders stay on screen, with a 15px floor. Wide layout keeps 24px by 12px cells. Laptop starts on the last Laptop map, or the regional map for the selected state when none is stored. Wide starts on the last Wide map, or Europe Full for Europe states. The last map is stored separately as `austerlitz.userSettings.lastMapLaptop` and `austerlitz.userSettings.lastMapWide`. The right-side Movement pane is 420px wide and opens only when the remaining map width still fits the chosen region at the current cell floor. Otherwise Movement uses a shrinkable overlay. On Laptop that overlay sits on the right so the map stays visible. On Laptop the Y and X sliders share one compact row under the map, and the selected coordinate details sit on that same row. Europe Full on Laptop pans sideways, and the X and Y coordinate labels stay stuck to the top and left of the map.
+
 ## Main files
 
 - Host controller/template: `App/turnMapsController.js`, `Templates/turnMapsTemplate.html`
@@ -20,8 +22,8 @@ Movement Show adds a Trade tick box beside State, Population, Prod.Site, Owner, 
 
 Movement embeds reusable Existing Army and Existing Navy views:
 
-- Overlay host: `existingArmyHostModal` (narrow / non-panel). It is inset from the viewport and does not add a page scrollbar.
-- Right pane host: `turnMapsMovementXPane` (wide screen). Army and navy tables fit the pane width.
+- Overlay host: `existingArmyHostModal` (when the pane does not fit). On Laptop it is a right-side overlay. It does not add a page scrollbar.
+- Right pane host: `turnMapsMovementXPane` when remaining map width still fits the chosen region. Army and navy tables fit the pane width.
 - Both pass `modal-mode` and `movement-selection`
 - Navy `Move Fleet` / `Reset Fleet` stays in the Flt column and does not cover MP.
 
@@ -29,7 +31,7 @@ Selection, filtering, disabled-row highlighting, shipyard Army/Navy toggle, and 
 
 ## Verify
 
-Switch every overlay and region. For movement changes, select an item, route it, reload the turn, and check TS18. Test Movement in both the modal and the wide-pane picker.
+Switch every overlay and region. For movement changes, select an item, route it, reload the turn, and check TS18. Test Movement in both the overlay and the pane picker, on Laptop and Wide layouts. On Laptop at 1366 by 768, Europe West shows Y 1 to 40 at 15px row height with the Y and X sliders visible, including with the Movement pane open. Europe Full keeps the coordinate labels visible while the map pans. Reload Turn Maps and confirm the last Laptop or Wide map returns.
 
 ## Related handoffs
 

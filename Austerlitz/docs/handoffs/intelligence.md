@@ -24,7 +24,7 @@ Tax Revenue deep link: `/Section/Intelligence?tab=taxRevenue`. Spy Reports and P
 
 ## Verify
 
-Open Intelligence for a loaded turn. Tax Revenue still shows country columns, plus destroyed sites and coordinates gained against the previous month. Confirm a site above its maximum population is listed under UNDERPOPULATED. Spy Reports shows the current month's spies, the diplomacy grid, and an earlier month from the dropdown. Production Needs shows one short row per country with territory.
+On Laptop, Intelligence tables fit the page width. Open Intelligence for a loaded turn. Tax Revenue still shows country columns, plus destroyed sites and coordinates gained against the previous month. Confirm a site above its maximum population is listed under UNDERPOPULATED. Spy Reports shows the current month's spies, the diplomacy grid, and an earlier month from the dropdown. On Laptop the diplomacy grid uses the leftover page width. Production Needs shows one short row per country with territory.
 
 ## Related handoffs
 

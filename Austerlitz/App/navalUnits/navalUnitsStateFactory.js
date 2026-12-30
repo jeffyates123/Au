@@ -20,6 +20,7 @@ austerlitzModule.factory("navalUnitsStateFactory", function () {
         merchantRows: [],
         merchantPairRows: [],
         fleetSummaryPairRows: [],
+        fleetSummaryRows: [],
         warshipsSectionCollapsed: getStoredBool(
           "austerlitz.navy.warshipsSectionCollapsed",
         ),

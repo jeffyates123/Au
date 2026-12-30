@@ -23,6 +23,10 @@ austerlitzModule.factory('turnMapsConfigFactory', function () {
         { name: 'Movement', state: true, population: true, productionSite: true, owner: false, terrain: false, bonus: false }
     ];
     var wideScreenMinViewportWidth = 1500;
+    var laptopMapCellMinWidth = 18;
+    var laptopMapCellMinHeight = 15;
+    var wideMapCellWidth = 24;
+    var wideMapCellHeight = 12;
 
     return {
         createInitialState: function () {
@@ -33,6 +37,12 @@ austerlitzModule.factory('turnMapsConfigFactory', function () {
                 rhsColWidth: 'col-md-12',
                 mapChoice: choices,
                 selectedMapChoice: choices[1],
+                laptopMapCellMinWidth: laptopMapCellMinWidth,
+                laptopMapCellMinHeight: laptopMapCellMinHeight,
+                wideMapCellWidth: wideMapCellWidth,
+                wideMapCellHeight: wideMapCellHeight,
+                mapCellWidth: wideMapCellWidth,
+                mapCellHeight: wideMapCellHeight,
                 mapOptions: ['State', 'Population', 'ProductionSite', 'Owner', 'Terrain', 'Bonus'],
                 selectedMapOptions: ['State', 'Population', 'ProductionSite'],
                 intelligenceFilterOptions: [
@@ -68,6 +78,22 @@ austerlitzModule.factory('turnMapsConfigFactory', function () {
 
         getWideScreenMinViewportWidth: function () {
             return wideScreenMinViewportWidth;
+        },
+
+        getLaptopMapCellMinWidth: function () {
+            return laptopMapCellMinWidth;
+        },
+
+        getLaptopMapCellMinHeight: function () {
+            return laptopMapCellMinHeight;
+        },
+
+        getWideMapCellWidth: function () {
+            return wideMapCellWidth;
+        },
+
+        getWideMapCellHeight: function () {
+            return wideMapCellHeight;
         }
     };
 });

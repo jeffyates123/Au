@@ -444,6 +444,7 @@ austerlitzModule.factory(
         for (var i = 0; i < summaries.length; i += 2) {
           pairRows.push({ left: summaries[i], right: summaries[i + 1] || null });
         }
+        $scope.fleetSummaryRows = summaries;
         $scope.fleetSummaryPairRows = pairRows;
         $scope.refreshShipLoadedMarkers();
       };

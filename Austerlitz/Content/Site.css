@@ -184,6 +184,7 @@ textarea {
     color: black;
     font-size:9px;
     font-family:'Courier New';
+    width: max-content;
 }
 
 .turnMapBorder {
@@ -404,14 +405,15 @@ textarea {
 }
 
 .window.turnMapsWideWindow .turnMapsMainDetail {
-    flex: 0 0 calc(50% - 5px);
-    max-width: calc(50% - 5px);
+    flex: 1 1 auto;
+    max-width: none;
 }
 
 .turnMapsPickerPane {
-    flex: 0 0 calc(50% - 5px);
-    max-width: calc(50% - 5px);
-    min-width: 0;
+    flex: 0 0 420px;
+    width: 420px;
+    min-width: 420px;
+    max-width: 420px;
     border: 1px solid #d0d0d0;
     border-radius: 3px;
     background: #ffffff;
@@ -685,6 +687,29 @@ textarea {
     margin-left: 6px;
 }
 
+.map-slider-row-laptop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 0;
+}
+
+.appLaptopLayout .map-slider-row-laptop .ngrs-value {
+    display: none;
+}
+
+.appLaptopLayout .map-slider-row-laptop .ngrs-range-slider {
+    margin: 0;
+}
+
+.map-y-slider-laptop {
+    margin-top: 0;
+}
+
+.map-grid-scroll {
+    max-width: 100%;
+}
+
 .movementGridStyle {
     border: 1px solid rgb(212,212,212);
     width: 100%; 
@@ -754,8 +779,8 @@ textarea {
 }
 
 .mapOrdersModal {
-    width: 760px;
-    margin-left: -380px;
+    width: min(760px, calc(100vw - 32px));
+    margin-left: calc(min(760px, calc(100vw - 32px)) / -2);
 }
 
 .mapOrdersModalBody {
@@ -1667,6 +1692,53 @@ textarea {
     background: #fff;
 }
 
+.appLaptopLayout .landUnitsTable {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.appLaptopLayout .landUnitsTable > thead > tr > th,
+.appLaptopLayout .landUnitsTable > tbody > tr > td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.appLaptopLayout .landUnitsTable > thead > tr > th {
+    white-space: normal;
+    overflow: visible;
+    word-break: break-word;
+}
+
+.appLaptopLayout .turnMapsPickerPane .landUnitsTable > thead > tr > th,
+.appLaptopLayout .turnMapsPickerPane .landUnitsTable > tbody > tr > td {
+    padding: 4px 2px;
+    font-size: 10px;
+}
+
+.appLaptopLayout .landUnitsNameCol,
+.appLaptopLayout .navyWarshipsTable > tbody > tr > td:nth-child(3) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.appLaptopLayout .landUnitsExistingArmySpiesTable .landUnitsPositionCol {
+    width: 68px;
+}
+
+.appLaptopLayout .tradeTurnSheetsTable > tbody > tr > td:nth-child(2),
+.appLaptopLayout .tradeTurnSheetsTable > tbody > tr > td:nth-child(8),
+.appLaptopLayout .tradeTurnSheetsTable > tbody > tr > td:nth-child(14) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.appLaptopLayout .economyProductionTable > tbody > tr > td:first-child {
+    white-space: normal;
+}
+
 .landUnitsTable > thead > tr > th {
     padding: 8px 8px;
     color: #555;
@@ -2225,6 +2297,11 @@ textarea {
     min-width: 1100px;
     width: 100%;
     table-layout: auto;
+}
+
+.appLaptopLayout .tradeTurnSheetsTable {
+    min-width: 0;
+    table-layout: fixed;
 }
 
 .tradeTurnSheetsTable > thead > tr > th:nth-child(2),
@@ -2810,13 +2887,13 @@ textarea {
 }
 
 .landUnitsFormFederationModal {
-    width: 760px;
-    margin-left: -380px;
+    width: min(760px, calc(100vw - 32px));
+    margin-left: calc(min(760px, calc(100vw - 32px)) / -2);
 }
 
 .existingNavyFleetModal {
-    width: 760px;
-    margin-left: -380px;
+    width: min(760px, calc(100vw - 32px));
+    margin-left: calc(min(760px, calc(100vw - 32px)) / -2);
     max-height: calc(100vh - 120px);
     display: flex;
     flex-direction: column;
@@ -2845,8 +2922,8 @@ textarea {
 }
 
 .landUnitsBoardingModal {
-    width: 1120px;
-    margin-left: -560px;
+    width: min(1120px, calc(100vw - 32px));
+    margin-left: calc(min(1120px, calc(100vw - 32px)) / -2);
 }
 
 .existingArmyHostModal {
@@ -3139,6 +3216,10 @@ textarea {
 .landUnitsBoardingTableWrap .landUnitsTable {
     margin-bottom: 0;
     min-width: 760px;
+}
+
+.appLaptopLayout .landUnitsBoardingTableWrap .landUnitsTable {
+    min-width: 0;
 }
 
 .landUnitsBoardingTableWrap .landUnitsBoardingBrigadeTable {
@@ -3879,4 +3960,196 @@ textarea {
 
 .economyTotalsWrap {
     margin-top: 8px;
+}
+
+.appLaptopLayout .appSidebar {
+    width: 108px;
+    padding: 10px 8px;
+}
+
+.appLaptopLayout .appSidebarCountry {
+    font-size: 13px;
+}
+
+.appLaptopLayout .appSidebarNav a {
+    padding: 6px 4px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.appLaptopLayout .appSidebarTurnsheetAction {
+    font-size: 10px;
+    white-space: normal;
+    line-height: 1.2;
+}
+
+.appLaptopLayout .appMainContent {
+    margin-left: 108px;
+}
+
+.appLaptopLayout .existingArmyHostModal {
+    top: 40px;
+    right: 12px;
+    bottom: 12px;
+    left: auto;
+    width: min(520px, calc(100vw - 140px));
+    max-width: min(520px, calc(100vw - 140px));
+}
+
+.appLaptopLayout .turn-maps-page {
+    padding: 4px 6px 0;
+}
+
+.appLaptopLayout .map-toolbar-row,
+.appLaptopLayout .map-orders-row {
+    gap: 1px;
+    margin-bottom: 4px;
+    padding: 2px 1px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.appLaptopLayout .map-toolbar-row select,
+.appLaptopLayout .map-orders-row .btn {
+    height: 20px;
+    padding: 0 4px;
+    font-size: 10px;
+}
+
+.appLaptopLayout .map-order-input {
+    height: 20px;
+    padding: 0 1px;
+    font-size: 10px;
+}
+
+.appLaptopLayout .map-order-input-xs {
+    width: 16px;
+}
+
+.appLaptopLayout .map-order-input-xs:not(.map-order-input-direction) {
+    width: 22px;
+}
+
+.appLaptopLayout .map-order-value-sm {
+    width: 48px;
+}
+
+.appLaptopLayout .map-orders-group + .map-orders-group {
+    margin-left: 2px;
+    padding-left: 3px;
+}
+
+.appLaptopLayout .map-overlay-toggle,
+.appLaptopLayout .control-label-sm {
+    font-size: 10px;
+}
+
+.appLaptopLayout .map-overlay-toggle {
+    margin: 0;
+}
+
+.appLaptopLayout .map-slider-row-laptop .coordinate-details {
+    margin-left: 0;
+    font-size: 11px;
+}
+
+.appLaptopLayout .turnMapsMainDetail {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.appLaptopLayout .map-grid-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.appLaptopLayout .turnMapTable tr:first-child .turnMapCoord {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f4f1ea;
+}
+
+.appLaptopLayout .turnMapTable .turnMapCoord:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #f4f1ea;
+}
+
+.appLaptopLayout .turnMapTable tr:first-child .turnMapCoord:first-child {
+    z-index: 3;
+}
+
+.appLaptopLayout .turnMapTable,
+.appLaptopLayout .turnMapTable tr {
+    font-size: 0;
+    line-height: 1;
+}
+
+.appLaptopLayout .turnMapCoord {
+    font-size: 0;
+    line-height: 1;
+    overflow: hidden;
+    vertical-align: top;
+}
+
+.appLaptopLayout .turnMapCoord > div,
+.appLaptopLayout .turnMapBorder {
+    font-size: 10px;
+}
+
+.appLaptopLayout .turnMapBorder {
+    margin-bottom: 0;
+    font-weight: normal;
+}
+
+.appLaptopLayout .turnMapTable tr:first-child .turnMapCoord,
+.appLaptopLayout .turnMapTable .turnMapCoord:first-child {
+    overflow: visible;
+}
+
+.appLaptopLayout .turnMapCoord > div {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.appLaptopLayout .landUnitsPage .landUnitsTableWrap,
+.appLaptopLayout .ts-table-wrap {
+    overflow: visible;
+}
+
+.appLaptopLayout .landUnitsPage .landUnitsTable > thead > tr > th,
+.appLaptopLayout .ts-html-table > thead > tr > th {
+    position: sticky;
+    top: 32px;
+    z-index: 3;
+    background: #fff;
+}
+
+.appLaptopLayout .ts-html-table > thead > tr > th {
+    background: #eee8df;
+}
+
+.appLaptopLayout .landUnitsTable.intelligenceDiploGrid {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.appLaptopLayout .landUnitsTable.intelligenceDiploGrid > thead > tr > th,
+.appLaptopLayout .landUnitsTable.intelligenceDiploGrid > tbody > tr > th,
+.appLaptopLayout .landUnitsTable.intelligenceDiploGrid > tbody > tr > td {
+    width: auto;
+    min-width: 0;
+    height: 36px;
+    font-size: 14px;
+}
+
+.landUnitsReplayWarningCompact {
+    margin-bottom: 6px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

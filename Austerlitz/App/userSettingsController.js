@@ -3,7 +3,7 @@
 austerlitzModule.controller('userSettingsController', function ($scope, $rootScope, masterData) {
     $scope.masterData = masterData;
     $scope.userSettings = {
-        wideScreenEnabled: masterData.getWideScreenEnabled ? masterData.getWideScreenEnabled() : true
+        wideScreenEnabled: masterData.getWideScreenEnabled ? masterData.getWideScreenEnabled() : false
     };
 
     $scope.onWideScreenChanged = function () {

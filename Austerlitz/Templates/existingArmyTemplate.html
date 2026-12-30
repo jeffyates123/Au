@@ -7,9 +7,12 @@
     {{loadError}}
   </div>
 
-  <div class="alert alert-warning landUnitsAlert" ng-show="replayWarnings.length">
+  <div class="alert alert-warning landUnitsAlert" ng-show="replayWarnings.length && !isMovementSelectionMode()">
     <strong>Some saved turn orders could not be replayed:</strong>
     <div ng-repeat="warning in replayWarnings track by $index">{{warning}}</div>
+  </div>
+  <div class="alert alert-warning landUnitsAlert landUnitsReplayWarningCompact" ng-show="replayWarnings.length && isMovementSelectionMode()">
+    {{replayWarnings.length}} saved turn orders could not be replayed.
   </div>
 
   <div

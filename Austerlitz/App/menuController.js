@@ -1,4 +1,4 @@
-﻿austerlitzModule.controller("menuController", function ($scope, $q, $location, $route, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory, turnSheetSectionsFactory) {
+﻿austerlitzModule.controller("menuController", function ($scope, $q, $location, $route, $window, $rootScope, turnSheetFactory, rulesCatalogFactory, turnDataLoaderService, turnReportFactory, turnHistoryFactory, stateColorFactory, masterData, ts01TransferGoodsUtilsFactory, turnSheetSectionsFactory) {
     $scope.masterData = masterData;
     $scope.sidebarGameNoOptions = [];
     $scope.sidebarStateOptions = [];
@@ -808,4 +808,42 @@
         var currentPath = ($location.path() || '').toLowerCase();
         return currentPath === '/home';
     };
+
+    $scope.isLaptopLayout = function () {
+        if ($scope.masterData && $scope.masterData.getWideScreenEnabled) {
+            return $scope.masterData.getWideScreenEnabled() !== true;
+        }
+
+        return !($scope.masterData && $scope.masterData.wideScreenEnabled === true);
+    };
+
+    $scope.$on('userSettings:wideScreenChanged', function () {
+        if ($scope.masterData && $scope.masterData.getWideScreenEnabled) {
+            $scope.masterData.getWideScreenEnabled();
+        }
+    });
+
+    var onLayoutViewportResize = function () {
+        if (!$scope.masterData || !$scope.masterData.refreshWideScreenFromViewport) {
+            return;
+        }
+
+        if ($scope.masterData.hasStoredWideScreenPreference && $scope.masterData.hasStoredWideScreenPreference()) {
+            return;
+        }
+
+        $scope.$evalAsync(function () {
+            var wasWide = $scope.masterData.wideScreenEnabled === true;
+            var isWide = $scope.masterData.refreshWideScreenFromViewport();
+            if (wasWide !== isWide) {
+                $rootScope.$broadcast('userSettings:wideScreenChanged', { isEnabled: isWide });
+            }
+        });
+    };
+
+    angular.element($window).on('resize', onLayoutViewportResize);
+
+    $scope.$on('$destroy', function () {
+        angular.element($window).off('resize', onLayoutViewportResize);
+    });
 });

@@ -59,8 +59,8 @@ This is separate from Army > Existing Army, which always renders inline (no moda
   - Army/Navy toggle only on land next to sea: a barracks, or production site `&` or `$`. An inland `&` or `$` does not show it. Sea never shows it. A toggle square with only ships opens on Navy
   - no unit starts yellow-selected (`movementXPickerShowCurrentSelection` starts false)
 - Display mode (`orderUi.movementPickerDisplayMode`):
-  - `panel` when wide-screen setting is on, Mode is Movement, and viewport width ≥ `wideScreenMinViewportWidth` (1500 from `turnMapsConfigFactory`)
-  - otherwise `modal` overlay
+  - `panel` when Mode is Movement and the remaining map width still fits the chosen region at the current cell floor
+  - otherwise `modal` overlay. On Laptop the overlay is a shrinkable right-side panel so the map stays visible
 - Intelligence mode forces the picker closed and does not show Movement hosts.
 - Row click selects the individual unit (brigade / commander / spy / baggage train / ship). A unit already in a federation (61–90) moves only with that federation: the click shows the federation route, or starts a federation move when it has none. A ship already in a fleet (11–30) moves only with that fleet. Removing it from the federation or fleet makes the row move that unit or ship on its own again.
 - `Move Fed` selects that federation for a new move and shows where it can move. The movement table stays filtered to the coordinate that was clicked. If that federation has no movement summary, the click does nothing.
@@ -173,7 +173,8 @@ Key source:
 
 - Existing Army/Navy factories attach many methods directly to scope.
 - Movement selection uses a separate one-row-per-commander table (duplicated commander markup).
-- Movement tables use a fixed layout at the host width. The overlay is inset so it does not add a page scrollbar. The wide pane does not force a minimum table width. Navy movement column widths other than Flt and MP use nth-child, so adding a column means updating those rules.
+- Movement tables use a fixed layout at the host width. The overlay is inset so it does not add a page scrollbar. The wide pane does not force a minimum table width. Navy movement column widths other than Flt and MP use nth-child, so adding a column means updating those rules. Movement navy Condition, Goods, and Money columns stay in the table and hide until a ship or fleet is selected, so those nth-child widths stay stable.
+- Movement replay warnings collapse to one line in the picker. The full warning list is on the Movement header `(i)`.
 - Existing Army directive and Turn Maps both touch shared `masterData.turnReport`; watchers handle load races.
 - Nested boarding, form-federation, and fleet-assignment modals stack above the Movement host; z-index and close behavior must stay consistent when changing the shell.
 - Full .NET build may be unavailable locally if `Microsoft.WebApplication.targets` is missing from the installed SDK path.

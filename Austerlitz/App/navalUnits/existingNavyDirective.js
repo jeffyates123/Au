@@ -16,7 +16,7 @@ austerlitzModule.directive("existingNavy", function () {
       isMovementFleetMoved: "&?",
       onFormFederationSaved: "&",
     },
-    templateUrl: "/Templates/existingNavyTemplate.html?v=20261229b",
+    templateUrl: "/Templates/existingNavyTemplate.html?v=20261229d",
     controller: function (
       $scope,
       $q,
@@ -46,6 +46,18 @@ austerlitzModule.directive("existingNavy", function () {
 
       $scope.isMovementSelectionMode = function () {
         return $scope.movementSelection === "true";
+      };
+
+      $scope.isLaptopLayout = function () {
+        return !($scope.masterData && $scope.masterData.wideScreenEnabled === true);
+      };
+
+      $scope.hasSelectedMovementShip = function () {
+        return (
+          $scope.isMovementSelectionMode() &&
+          $scope.selectedMovementItemNo != null &&
+          $scope.selectedMovementItemNo !== ""
+        );
       };
 
       $scope.selectMovementShip = function (ship, selectionType) {
@@ -309,6 +321,7 @@ austerlitzModule.directive("existingNavy", function () {
           $scope.warshipRows = [];
           $scope.merchantRows = [];
           $scope.fleetSummaryPairRows = [];
+          $scope.fleetSummaryRows = [];
           loadedTurnId = null;
           return $q.when();
         }
@@ -334,6 +347,7 @@ austerlitzModule.directive("existingNavy", function () {
               $scope.warshipRows = [];
               $scope.merchantRows = [];
               $scope.fleetSummaryPairRows = [];
+              $scope.fleetSummaryRows = [];
             },
           )
           .finally(function () {

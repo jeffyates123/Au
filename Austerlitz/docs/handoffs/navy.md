@@ -25,11 +25,13 @@ Warship and merchant rows show Load Cap for that ship. The value is the ship typ
 
 Existing Navy and the Movement navy list use the same order: coordinate, then ships with no fleet, then whole fleets. Ship size is the catalog ship class, smaller first. A class 1 brig comes before a class 4 battleship. Ships in a fleet stay together. Fleets are ordered by those ship sizes, smaller first.
 
-In Movement, the Flt cell holds the fleet chip and Move Fleet or Reset Fleet. That column is wide enough that the button does not cover MP. The Navy page has no Move Fleet button.
+In Movement, the Flt cell holds the fleet chip and Move Fleet or Reset Fleet. That column is wide enough that the button does not cover MP. The Navy page has no Move Fleet button. In the Movement navy list, Condition, Goods, and Money stay hidden until a ship or fleet is selected.
+
+On Laptop, Fleet Summary shows one fleet per row. Wide Screen keeps two fleets on each summary row.
 
 ## Verify
 
-Create or replay a ship build/repair, check its TS01 companion rows, reload Existing Navy, and open the Movement picker if the directive changed.
+Create or replay a ship build/repair, check its TS01 companion rows, reload Existing Navy, and open the Movement picker if the directive changed. On Laptop, Existing Navy tables fit the page width, warship names wrap instead of clipping, Fleet Summary is one fleet per row, list headers stay visible while the page scrolls, and the fleet assignment modal stays inside the viewport. In Movement, confirm Condition, Goods, and Money appear only after a ship is selected.
 
 ## Related handoffs
 

@@ -7,19 +7,19 @@
         })
         .when('/TurnMaps', {
             controller: 'turnMapsController',
-            templateUrl: '/Templates/turnMapsTemplate.html?v=20261229a'
+            templateUrl: '/Templates/turnMapsTemplate.html?v=20261229g'
         })
         .when('/UserSettings', {
             controller: 'userSettingsController',
-            templateUrl: '/Templates/userSettingsTemplate.html?v=20261229a'
+            templateUrl: '/Templates/userSettingsTemplate.html?v=20261229c'
         })
         .when('/TurnSheet', {
             controller: 'turnSheetAllSectionsController',
-            templateUrl: '/Templates/turnSheetAllSectionsTemplate.html'
+            templateUrl: '/Templates/turnSheetAllSectionsTemplate.html?v=20261229d'
         })
         .when('/TurnSheet/:section', {
             controller: 'turnSheetReadOnlySectionController',
-            templateUrl: '/Templates/turnSheetSectionTemplate.html'
+            templateUrl: '/Templates/turnSheetSectionTemplate.html?v=20261229d'
         })
         .when('/Military/Brigades', {
             controller: 'landUnitsController',
@@ -51,7 +51,7 @@
         })
         .when('/Section/Intelligence', {
             controller: 'intelligencePageController',
-            templateUrl: '/Templates/intelligenceTemplate.html?v=20261229a'
+            templateUrl: '/Templates/intelligenceTemplate.html?v=20261229d'
         })
         .when('/Section/Errors', {
             controller: 'errorsController',

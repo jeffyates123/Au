@@ -124,9 +124,24 @@ austerlitzModule.factory('turnMapsMapSelectionFactory', function (turnMapsConfig
             }
         }
 
+        var isWideScreen = $scope.isWideScreenEnabled ? $scope.isWideScreenEnabled() : true;
+        if (isWideScreen && (preferredMapId === 'EW' || preferredMapId === 'EM' || preferredMapId === 'EE')) {
+            preferredMapChoice = $scope.findMapChoiceById('E') || preferredMapChoice;
+        }
+
+        var storedMapId = $scope.masterData && $scope.masterData.getLastMapId
+            ? $scope.masterData.getLastMapId(isWideScreen)
+            : null;
+        var storedMapChoice = storedMapId ? $scope.findMapChoiceById(storedMapId) : null;
+        if (storedMapChoice) {
+            preferredMapChoice = storedMapChoice;
+        }
+
         if (preferredMapChoice) {
             $scope.selectedMapChoice = preferredMapChoice;
         }
+
+        $scope.mapChoicePersistenceReady = true;
     };
 
     $scope.handleSelectedStateChange = function () {

@@ -389,12 +389,22 @@ austerlitzModule.factory('turnMapsOrderNavigationFactory', function () {
             }
         }
 
-        $scope.refreshMovementPickerDisplayMode();
+        if ($scope.refreshTurnMapsLayout) {
+            $scope.refreshTurnMapsLayout();
+        } else {
+            $scope.refreshMovementPickerDisplayMode();
+        }
         $scope.orderUi.movementPickerModal.isOpen = true;
+        if ($scope.refreshTurnMapsLayout) {
+            $scope.refreshTurnMapsLayout();
+        }
     };
 
     $scope.closeMovementPickerModal = function () {
         $scope.orderUi.movementPickerModal.isOpen = false;
+        if ($scope.refreshTurnMapsLayout) {
+            $scope.refreshTurnMapsLayout();
+        }
     };
 
     $scope.clearMovementRouteSegments = function (movementRow) {

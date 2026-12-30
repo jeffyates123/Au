@@ -286,6 +286,90 @@ austerlitzModule.controller('turnMapsController', function (
         return $scope.masterData ? $scope.masterData.wideScreenEnabled !== false : true;
     };
 
+    $scope.isLaptopLayout = function () {
+        return $scope.isWideScreenEnabled() !== true;
+    };
+
+    $scope.getSidebarWidth = function () {
+        return $scope.isLaptopLayout() ? 108 : 164;
+    };
+
+    $scope.getMapColumnCount = function () {
+        var mapChoice = $scope.selectedMapChoice;
+        if (!mapChoice) {
+            return 41;
+        }
+
+        return (mapChoice.maxX - mapChoice.minX + 1) + 1;
+    };
+
+    $scope.getMapRowCount = function () {
+        var mapChoice = $scope.selectedMapChoice;
+        if (!mapChoice) {
+            return 41;
+        }
+
+        return (mapChoice.maxY - mapChoice.minY + 1) + 1;
+    };
+
+    $scope.getMapCellFloorWidth = function () {
+        if ($scope.isLaptopLayout()) {
+            return $scope.laptopMapCellMinWidth || 18;
+        }
+
+        return $scope.wideMapCellWidth || 24;
+    };
+
+    $scope.getRegionMinMapWidth = function () {
+        return ($scope.getMapColumnCount() * $scope.getMapCellFloorWidth()) + 36;
+    };
+
+    $scope.getAvailableContentWidth = function () {
+        return Math.max(0, $scope.getViewportWidth() - $scope.getSidebarWidth() - 16);
+    };
+
+    $scope.canShowMovementPickerPanel = function () {
+        var availableWidth = $scope.getAvailableContentWidth();
+        var paneMinWidth = 420;
+        return (availableWidth - paneMinWidth - 10) >= $scope.getRegionMinMapWidth();
+    };
+
+    $scope.refreshMapCellSize = function () {
+        if (!$scope.isLaptopLayout()) {
+            $scope.mapCellWidth = $scope.wideMapCellWidth || 24;
+            $scope.mapCellHeight = $scope.wideMapCellHeight || 12;
+            return;
+        }
+
+        var minWidth = $scope.laptopMapCellMinWidth || 18;
+        var minHeight = $scope.laptopMapCellMinHeight || 15;
+        var maxWidth = $scope.wideMapCellWidth || 24;
+        var detail = $window.document ? $window.document.querySelector('.turnMapsMainDetail') : null;
+        var availableWidth = detail && detail.clientWidth
+            ? detail.clientWidth - 16
+            : $scope.getAvailableContentWidth() - 24;
+        var fittedWidth = Math.floor(availableWidth / Math.max(1, $scope.getMapColumnCount()));
+        $scope.mapCellWidth = Math.max(minWidth, Math.min(maxWidth, fittedWidth));
+
+        var table = $window.document ? $window.document.getElementById('mapPanel') : null;
+        var tableTop = table ? table.getBoundingClientRect().top : 120;
+        var sliderRow = $window.document ? $window.document.querySelector('.map-slider-row-laptop') : null;
+        var sliderReserve = sliderRow ? sliderRow.offsetHeight + 2 : 28;
+        var leftoverHeight = Math.max(0, ($window.innerHeight || 0) - tableTop - sliderReserve);
+        var fittedHeight = Math.floor(leftoverHeight / Math.max(1, $scope.getMapRowCount()));
+        $scope.mapCellHeight = Math.max(minHeight, fittedHeight);
+    };
+
+    $scope.refreshTurnMapsLayout = function () {
+        $scope.refreshMovementPickerDisplayMode();
+        $timeout(function () {
+            $scope.refreshMapCellSize();
+            $timeout(function () {
+                $scope.refreshMapCellSize();
+            }, 50);
+        }, 0);
+    };
+
     $scope.refreshMovementPickerDisplayMode = function () {
         if ($scope.isIntelligenceMode && $scope.isIntelligenceMode()) {
             $scope.orderUi.movementPickerDisplayMode = 'modal';
@@ -293,10 +377,9 @@ austerlitzModule.controller('turnMapsController', function (
             return;
         }
 
-        var shouldUsePanel = $scope.isWideScreenEnabled()
-            && $scope.isMovementXMode()
+        var shouldUsePanel = $scope.isMovementXMode()
             && !$scope.isProductionSiteMode()
-            && $scope.getViewportWidth() >= $scope.wideScreenMinViewportWidth;
+            && $scope.canShowMovementPickerPanel();
 
         $scope.orderUi.movementPickerDisplayMode = shouldUsePanel ? 'panel' : 'modal';
 
@@ -325,6 +408,16 @@ austerlitzModule.controller('turnMapsController', function (
         return $scope.orderUi.movementPickerModal.isOpen
             && $scope.isMovementXMode()
             && $scope.isMovementPickerPanelMode();
+    };
+
+    $scope.getMovementPickerUsageTitle = function () {
+        var title = 'Select an army unit, ship, federation, or fleet to move.';
+        var warnings = $scope.masterData && $scope.masterData.movementReplayWarnings;
+        if (!warnings || !warnings.length) {
+            return title;
+        }
+
+        return title + ' ' + warnings.join(' ');
     };
 
     function readMovementXCoordinate(item, fieldNames) {
@@ -1093,9 +1186,13 @@ austerlitzModule.controller('turnMapsController', function (
         } else if (mapId) {
             $scope.masterData.bannerMapSphere = 'europe';
         }
+        if ($scope.mapChoicePersistenceReady && mapId && $scope.masterData && $scope.masterData.setLastMapId) {
+            $scope.masterData.setLastMapId(mapId, $scope.isWideScreenEnabled());
+        }
         $scope.refreshFilteredMovementItemsForMap();
         $scope.tryApplyInitialMovementOrderSelection();
         $scope.focusCurrentOrder();
+        $scope.refreshTurnMapsLayout();
     }, true);
 
     $scope.$watch(
@@ -1205,12 +1302,15 @@ austerlitzModule.controller('turnMapsController', function (
         if (payload && payload.isEnabled !== undefined) {
             $scope.masterData.wideScreenEnabled = payload.isEnabled === true;
         }
-        $scope.refreshMovementPickerDisplayMode();
+        if ($scope.applyMapChoiceForSelectedState) {
+            $scope.applyMapChoiceForSelectedState();
+        }
+        $scope.refreshTurnMapsLayout();
     });
 
     var onViewportResize = function () {
         $scope.$evalAsync(function () {
-            $scope.refreshMovementPickerDisplayMode();
+            $scope.refreshTurnMapsLayout();
         });
     };
 
@@ -1305,6 +1405,7 @@ austerlitzModule.controller('turnMapsController', function (
         $scope.selectedState = selectedState || $scope.stateList[3];
         $scope.refreshIntelligenceCompareState();
         $scope.applyMapChoiceForSelectedState();
+        $scope.refreshTurnMapsLayout();
         if (typeof $scope.recalculateTransferGoodsForSetUpBrigades === 'function') {
             $scope.recalculateTransferGoodsForSetUpBrigades();
         }
@@ -1315,7 +1416,7 @@ austerlitzModule.controller('turnMapsController', function (
         $scope.refreshMovementGridTypeValues();
     });
 
-    $scope.refreshMovementPickerDisplayMode();
+    $scope.refreshTurnMapsLayout();
     $scope.refreshFilteredMovementItemsForMap();
     $scope.loadPreviousMapCoordinates();
 });
